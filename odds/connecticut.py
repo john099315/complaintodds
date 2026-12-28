@@ -5,7 +5,7 @@ conclusion, so a complaint is first rebuilt from its rows. Recovery is recorded 
 """
 from collections import defaultdict
 
-from .config import CT_LINES, CT_SEGMENTS, CT_SUBREASONS, STATES, WINDOW_MONTHS
+from .config import CT_LINES, CT_SEGMENTS_BY_LINE, CT_SUBREASONS, STATES, WINDOW_MONTHS
 from .model import parse_date, window_start
 from .shape import RawLine, add, assemble
 
@@ -32,15 +32,17 @@ def build(rows):
         p = pairs.get(key)
         if p is None:
             p = pairs[key] = {"closed": closed, "opened": parse_date(r["opened"]), "topics": set(), "segs": set(),
-                              "justified": False, "amount": 0.0}
+                              "justified": False, "overturned": False, "amount": 0.0}
         t = CT_SUBREASONS.get(r["subreason"])
         if t:
             p["topics"].add(t)
-        s = CT_SEGMENTS.get(r["subcoverage"]) if line == "auto" else None
+        s = CT_SEGMENTS_BY_LINE.get(line, {}).get(r["subcoverage"])
         if s:
             p["segs"].add(s)
         if r["conclusion"].strip() == "Justified":
             p["justified"] = True
+        if r["disposition"].strip() == "Company Position Overturned":
+            p["overturned"] = True
         p["amount"] = max(p["amount"], _amount(r["recovery"]))
     if latest is None:
         raise ValueError("Connecticut: no usable rows")
@@ -56,6 +58,8 @@ def build(rows):
             flags.add("money")
         if p["justified"]:
             flags.add("justified")
+        if p["overturned"]:
+            flags.add("overturned")
         days = (p["closed"] - p["opened"]).days if p["opened"] else None
         company = raw[line].company(company_name)
         company["names"][company_name] += 1
@@ -72,4 +76,5 @@ def build(rows):
             f["amount"] += p["amount"]
     for (line, _), f in files.items():
         add(raw[line], f["flags"], f["topics"], f["segs"], f["year"], f["days"], f["amount"])
-    return assemble(cfg, start, latest, raw, list(CT_SEGMENTS.values()))
+    order = [label for segs in CT_SEGMENTS_BY_LINE.values() for label in segs.values()]
+    return assemble(cfg, start, latest, raw, list(dict.fromkeys(order)))

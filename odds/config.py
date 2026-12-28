@@ -145,13 +145,36 @@ CT_SUBREASONS = {
     "Diminished Value": "diminished-value", "Labor Rate": "labor-rate", "Storage Fees": "storage-fees",
     "Contributory Comparative Negligence": "shared-fault",
     "After Market Parts/Unsatisfactory Settlement": "aftermarket-parts",
+    "Medical Necessity Denial": "medical-necessity", "UR MEDICALLY NECESSARY DENIAL": "medical-necessity",
+    "Medical Necessity": "medical-necessity", "Medically Necessary": "medical-necessity",
+    "Surprise Billing": "balance-billing", "No Surprise Billing Act": "balance-billing",
+    "Authorization Dispute": "prior-authorization",
+    "Co-pay, Deductible, and Co-Insurance Issues": "cost-sharing",
+    "Provider Listing Dispute": "provider-directory",
+    "Pharmacy Benefits": "prescriptions",
+    "Mental Health Parity": "mental-health",
+    "Participating Provider Availability/Timely Access to Care": "network-access", "In-network Exception": "network-access",
 }
-CT_LINES = {"Individual Private Passenger": "auto", "Homeowners": "home"}
+# Connecticut files health complaints under three coverage labels: the market (group, individual) or plain "A & H".
+CT_LINES = {"Individual Private Passenger": "auto", "Homeowners": "home", "A & H": "health", "Group": "health", "Individual": "health"}
 CT_SEGMENTS = OrderedDict([
     ("Liability", "Liability, a claim against another driver's policy"),
     ("Collision", "Collision"),
     ("Comprehensive", "Comprehensive"),
 ])
+CT_SEGMENTS_BY_LINE = {
+    "auto": CT_SEGMENTS,
+    "health": OrderedDict([
+        ("Health Exchange", "Health exchange plans"), ("Exchange", "Health exchange plans"),
+        ("Self Funded/ERISA", "Self-funded employer plans"),
+        ("Long Term Care", "Long-term care"),
+        ("Dental", "Dental"), ("Dental Exchange", "Dental"),
+        ("Medicare Supplement(Policies or Certs)", "Medicare supplement"), ("Medicare Supplement Plan N", "Medicare supplement"),
+        ("Medicare Supplement Plan G", "Medicare supplement"), ("Medicare Supplement Plan F", "Medicare supplement"),
+        ("Medicare Select", "Medicare supplement"),
+        ("Disability Income", "Disability income"),
+    ]),
+}
 
 STATES = OrderedDict([
     ("tx", {
@@ -204,14 +227,20 @@ STATES = OrderedDict([
         "file_label": "the Connecticut Insurance Department",
         "file_extra": " You can also email its Consumer Affairs Division at insurance@ct.gov or call 800-203-3447.",
         "primary": "money",
-        "metrics": OrderedDict([("money", "Money recovered"), ("justified", "Found justified")]),
-        "short": {"money": "Money recovered", "justified": "Justified"},
+        "metrics": OrderedDict([("money", "Money recovered"), ("justified", "Found justified"), ("overturned", "Company overturned")]),
+        "short": {"money": "Money recovered", "justified": "Justified", "overturned": "Overturned"},
         "primary_phrase": "ended with money recovered for the person who complained",
         "segment_title": "Type of coverage",
         "min_company": 30, "min_topic": 60, "min_topic_page": 100, "min_topic_company": 10,
         "definitions": [
             ("Money recovered", "Connecticut recorded a dollar amount recovered for the person who complained."),
             ("Found justified", "Connecticut closed the complaint with the conclusion Justified."),
+            ("Company overturned", "Connecticut closed the complaint with the disposition Company Position Overturned."),
         ],
+        "line_notes": {
+            "health": "Some of these files are requests for an outside review of a denial, which Connecticut records with its complaints. "
+                      "Files about self-funded employer plans are shown as their own group. Connecticut's file also holds a few thousand "
+                      "closed records with no type of insurance and no outcome filled in, most of them naming health insurers. Those are left out.",
+        },
     }),
 ])

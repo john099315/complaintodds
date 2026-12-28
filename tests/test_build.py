@@ -121,7 +121,8 @@ class ConnecticutTests(Small):
             ct_row(3, "Beta Insurance Company (The)", 250.5, "Diminished Value"),
             ct_row(4, "Beta Insurance Company (The)", 0, "Claim Delay", status="Open", closed=""),
             ct_row(5, "Gamma Mutual", 9000, "Claim Denial", cov="Homeowners", subcov="Hazard"),
-            ct_row(6, "Delta Health", 700, "Denial", cov="A & H"),
+            ct_row(6, "Delta Health", 700, "Medical Necessity Denial", cov="A & H", subcov="Health Exchange"),
+            ct_row(6, "Delta Health", 700, "Denial", cov="Group", subcov="Health Only"),
         ]
 
     def test_counts(self):
@@ -139,7 +140,11 @@ class ConnecticutTests(Small):
         names = [c["name"] for c in auto["companies"]]
         self.assertIn("The Beta Insurance Company", names)
         self.assertEqual(st["lines"]["home"]["all"].money()["max"], 9000)
-        self.assertEqual(set(st["lines"]), {"auto", "home"})
+        self.assertEqual(set(st["lines"]), {"auto", "home", "health"})
+        health = st["lines"]["health"]
+        self.assertEqual((health["all"].n, health["all"].m["money"]), (1, 1))     # one file under two coverage labels
+        self.assertEqual(health["topics"]["medical-necessity"].n, 1)
+        self.assertEqual(health["segments"]["Health exchange plans"].n, 1)
 
 
 class HelperTests(unittest.TestCase):
