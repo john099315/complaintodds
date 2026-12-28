@@ -3,6 +3,12 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
+  // The menu of states. It is hidden until this script runs, then goes to the state the reader picks.
+  Array.prototype.forEach.call(document.querySelectorAll("select.go"), function (s) {
+    s.hidden = false;
+    s.addEventListener("change", function () { if (s.value) { location.href = s.value; } });
+    window.addEventListener("pageshow", function () { s.selectedIndex = 0; });
+  });
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function fmt(n) { return Number(n).toLocaleString("en-US"); }
   function p0(x) { return Math.floor(x + 0.5) + "%"; }

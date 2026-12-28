@@ -11,7 +11,7 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import urlencode, urlparse
 
-from . import config, deadlines
+from . import config, deadlines, directory
 from .config import FAMILIES_READ
 from .config import (CELL_MIN, COMPANY_TITLE_MAX, CONTACT_EMAIL, FIND_DEFAULT, LICENSE_NAME, LICENSE_URL, LINES, REPO_URL, SITE_NAME,
                      SITE_URL, TITLE_MAX, TOPICS, WHO_RUNS)
@@ -993,6 +993,182 @@ class Site:
             return f"<span{c}>{text}</span>"
         return f'<a{c} href="{self.rel(cur, to)}">{text}</a>'
 
+    # ---------- every state ----------
+    def on_site(self, entry):
+        """The state of this site that an entry of the directory is, when the site counts its records. None otherwise."""
+        return next((st for st in self.states if st["slug"] == entry["slug"]), None)
+
+    def state_select(self, cur, first, ident=""):
+        """A menu that goes to a state's page when the reader picks one. The page script shows it; without script
+        it stays hidden, and the link to the list of states beside it does the same job."""
+        with_records = [e for e in directory.DIRECTORY.values() if self.on_site(e)]
+        opt = lambda e: f'<option value="{self.rel(cur, e["slug"] + "/")}">{esc(e["name"])}</option>'      # noqa: E731
+        return (f'<select class="go"{" id=" + chr(34) + ident + chr(34) if ident else ""} aria-label="Go to a state" hidden>'
+                f'<option value="" selected>{esc(first)}</option>'
+                '<optgroup label="Complaint records counted here">' + "".join(opt(e) for e in with_records) + "</optgroup>"
+                '<optgroup label="Every state">' + "".join(opt(e) for e in directory.DIRECTORY.values()) + "</optgroup></select>")
+
+    def kinds_count(self):
+        """How many of the departments publish what: (a record of every complaint, yearly figures or files by company, the rest)."""
+        kinds = [directory.kind(e) for e in directory.DIRECTORY.values()]
+        records = kinds.count("records")
+        by_company = kinds.count("files") + kinds.count("index")
+        return records, by_company, len(kinds) - records - by_company
+
+    def records_example(self, st):
+        """One state's records in a sentence, for a page about a state that publishes none."""
+        ln = next(iter(st["lines"].values()))
+        said = f"In {st['name']}, {pc(ln['all'].rate(st['primary']))} of {ln['adj']} insurance complaints {st['primary_phrase']}."
+        d = ln["all"].median_days()
+        if d is not None:
+            said += f" Half were closed within {days_text(d)} of being filed."
+        return said
+
+    def why_block(self, cur):
+        """Why the records matter, in four plain points, each with a figure from the records themselves."""
+        st0 = self.states[0]
+        lines = list(st0["lines"].values())
+        prim = st0["primary"]
+        first, last = lines[0], lines[-1]
+        points = [f"<b>You can see what usually happens before you spend the time.</b> In {esc(st0['name'])}, "
+                  f"{pc(first['all'].rate(prim))} of {first['adj']} insurance complaints {st0['primary_phrase']}."
+                  + (f" For {last['adj']} insurance it was {pc(last['all'].rate(prim))}." if last is not first else "")]
+        if any(ln["all"].median_days() is not None for ln in lines):
+            wait = self.wait_text(st0)
+            points.append(f"<b>You can see how long it takes.</b> In {esc(st0['name'])}, {esc(wait[0].lower() + wait[1:])}"
+                          + (f" {esc(self.recent_wait_text(st0))}" if self.recent_wait_text(st0) else ""))
+        points.append("<b>You can check one insurer against the rest.</b> The same records show how complaints against each "
+                      "company ended, and which problems its customers complained about.")
+        records, by_company, rest = self.kinds_count()
+        points.append(f"<b>You can see what is kept out of view.</b> We read the complaint pages of all "
+                      f"{len(directory.DIRECTORY)} insurance departments, in 50 states and the District of Columbia. "
+                      f"{spelled(records)} publish a record of every "
+                      f"complaint, which is what it takes to count how complaints ended. {spelled(by_company)} more publish "
+                      f"yearly figures for each company. For the other {rest} we have found nothing a reader can count"
+                      + ("" if directory.CHECKED else " so far") + ". "
+                      + self.a(cur, "states/", "See every state") + ".")
+        return ('<section class="sec"><h2>Why these records matter</h2><p class="sub">An insurance department will tell you how '
+                "to file a complaint. It will not tell you how complaints like yours usually end. Its records do.</p>"
+                '<div class="prose"><ul>' + "".join(f"<li>{x}</li>" for x in points) + "</ul></div></section>")
+
+    def directory_page(self, e):
+        """A state whose complaint records this site does not count: where to file, what its department says and what it publishes."""
+        cur = e["slug"] + "/"
+        state, reg, k = e["name"], e["regulator"], directory.kind(e)
+        place = directory.place(e)                  # the name inside a sentence: "the District of Columbia"
+        Place = place[0].upper() + place[1:]
+        if k in ("index", "files"):
+            lead = (f"{Place} publishes complaint figures for each insurance company, but not a record of every complaint. A "
+                    "reader can compare insurers there, and still cannot count how complaints ended or how long they took.")
+        elif directory.CHECKED:
+            lead = (f"We looked for {place}'s complaint records in {directory.READ} and found none published. Without them, nobody "
+                    f"outside the department can count how complaints there ended or how long they took.")
+        else:
+            lead = (f"{Place} does not publish a record of every complaint, so nobody outside the department can count how "
+                    f"complaints there ended or how long they took. We are still checking what else the department publishes.")
+        builder = (f'<a href="{self.rel(cur, "file-a-complaint/")}?{esc(urlencode({"s": state}))}">complaint summary builder</a>')
+        phones = "".join(f"<li>{esc(label)}: <b>{esc(number)}</b></li>" for label, number in e["phones"])
+        phone_note = (f' Phone numbers are from the <a href="{directory.NAIC_DIRECTORY}">NAIC\'s directory of insurance '
+                      "departments</a>." if e["phones_from"] == "naic" else "")
+        body = [
+            f'<section class="head"><p class="kicker">{esc(state)} · {esc(reg)}</p><h1>Insurance complaints in {esc(place)}</h1>'
+            f'<p class="lead">{esc(lead)}</p><p class="lead">This page says where to file a complaint in {esc(place)}, what the '
+            "department says about its process and what it publishes.</p></section>",
+            f'<section class="sec"><h2>File a complaint in {esc(place)}</h2><ol class="steps">'
+            f"<li><span>{esc(FIND_DEFAULT)}</span></li>"
+            f"<li><span>Write a short summary with dates. The {builder} drafts one from your answers.</span></li>"
+            f'<li><span>File it with <a href="{esc(e["file_url"])}">the {esc(reg)}</a>. Filing is free.'
+            + (f" {esc(e['note'])}" if e["note"] else "") + "</span></li></ol>"
+            f'<div class="prose"><p>To ask a question first, call the department:</p><ul>{phones}</ul></div></section>',
+        ]
+        if e["says"]:
+            body.append('<section class="sec"><h2>What the department says about its process</h2><div class="prose"><ul>'
+                        + "".join(f"<li>{esc(x)}</li>" for x in e["says"]) + "</ul></div></section>")
+        found = "".join(f'<li>{esc(text)} <a href="{esc(url)}">See it at the source</a>.</li>' for _, text, url in e["publishes"])
+        if not any(kk in ("index", "files", "other") for kk, _, _ in e["publishes"]):
+            found = ((f"<li>We found no complaint figures published by the {esc(reg)}. We read its complaint page, searched the "
+                      "catalog of state open-data portals and searched the department's site for complaint reports. "
+                      if directory.CHECKED else
+                      f"<li>So far we have found no complaint figures published by the {esc(reg)}. We read its complaint page and "
+                      "searched the catalog of state open-data portals. We are now checking each department's reports one by one "
+                      "and will update this page. ")
+                     + f"If you know of a report we missed, write to {MAIL}.</li>") + found
+        body.append(f'<section class="sec"><h2>What {esc(place)} publishes about complaints</h2><div class="prose"><ul>{found}'
+                    "<li>The NAIC, the association of state insurance regulators, collects closed complaints from every state. Its "
+                    f'<a href="{directory.NAIC_SEARCH}">Consumer Insurance Search</a> gives complaint figures for a company.</li>'
+                    "</ul></div></section>")
+        shown = "".join(f"<li>{esc(self.records_example(st))} " + self.a(cur, self.p_state(st), f"See {st['name']}") + ".</li>"
+                        for st in self.states)
+        body.append('<section class="sec"><h2>What the records show where a state publishes them</h2>'
+                    '<p class="sub">A complaint that ended with payment does not prove the complaint caused the payment, and another '
+                    f"state's figures do not predict {esc(place)}'s.</p>"
+                    f'<div class="prose"><ul>{shown}<li>' + self.a(cur, "states/", "What every state publishes") + ".</li></ul></div></section>")
+        body.append(f'<p class="note">Read in {directory.READ} on the department\'s own page: <a href="{esc(e["file_url"])}">'
+                    f"{esc(reg)}</a>.{phone_note} Departments change their pages and their phone numbers, and theirs are the ones "
+                    f"that count. Nothing here is legal advice. To cite this page: {SITE_NAME}, {SITE_URL}/{cur}.</p>")
+        title = fit(f"{state} insurance complaints: where to file and what is published", f"{state} insurance complaints: where to file")
+        desc = fit(f"Where to file an insurance complaint in {place}, the department's consumer phone line, and what {place} "
+                   "publishes about complaints against insurers.",
+                   f"Where to file an insurance complaint in {place}, the department's phone line, and what it publishes "
+                   "about complaints against insurers.", limit=160)
+        self.emit(cur, title, desc, "\n".join(body), [(state, cur)])
+
+    def states_page(self):
+        """Every state on one page: what its department publishes about complaints, and its consumer phone line."""
+        cur = "states/"
+        records, by_company, rest = self.kinds_count()
+        rows = []
+        for e in directory.DIRECTORY.values():
+            k = directory.kind(e)
+            label = directory.KINDS[k] if k else ("Nothing found" if directory.CHECKED else "Nothing found so far")
+            st = self.on_site(e)
+            what = label + (", counted on this site" if st else "")
+            rank = (list(directory.KINDS).index(k) if k else len(directory.KINDS))
+            rows.append([td(self.a(cur, e["slug"] + "/", esc(e["name"])), "name", e["name"]),
+                         td(esc(what), "", rank, "What it publishes"),
+                         td(esc(e["phones"][0][1]), "num", None, "Consumer phone")])
+        heads = [("State", "", "text"), ("What it publishes about complaints", "", "num"), ("Consumer phone", "num", "text")]
+        body = [
+            '<section class="head"><p class="kicker">50 states and the District of Columbia</p>'
+            "<h1>Insurance complaints, state by state</h1>"
+            '<p class="lead">Every state has an insurance department that takes complaints against insurers. What each one publishes '
+            f"about those complaints differs a great deal. We read every department's complaint page in {directory.READ}.</p>"
+            f'<p class="cta">{self.state_select(cur, "Go to a state", "go-state")}</p></section>',
+            '<section class="sec"><h2>What we found</h2><div class="prose"><ul>'
+            f"<li><b>{spelled(records)} states publish a record of every complaint</b>: "
+            + " and ".join(self.a(cur, e["slug"] + "/", esc(e["name"])) for e in directory.DIRECTORY.values() if directory.kind(e) == "records")
+            + ". Only records like these let anyone count how complaints ended and how long they took. This site counts them.</li>"
+            f"<li><b>{spelled(by_company)} publish yearly figures or files for each company</b>: "
+            + ", ".join(self.a(cur, e["slug"] + "/", esc(e["name"])) for e in directory.DIRECTORY.values()
+                        if directory.kind(e) in ("files", "index"))
+            + ". These let a reader compare insurers. Each state measures in its own way, so they cannot be set side by side.</li>"
+            + (f"<li><b>For the other {rest} we found no complaint figures</b> a reader can count. That is what our search found, not "
+               "proof that nothing exists. " if directory.CHECKED else
+               f"<li><b>For the other {rest} we have found no complaint figures so far</b>. We are checking each department's "
+               "reports one by one and will update each state's page. ")
+            + f"If you know of a report we missed, write to {MAIL}.</li></ul></div></section>",
+            '<section class="sec"><h2>Every state</h2><p class="sub">Each state\'s page says where to file, gives the department\'s '
+            "phone line and links to whatever it publishes.</p>"
+            + table("What each state publishes about insurance complaints", heads, rows, sortable=True, tid="states", first=(0, "asc"))
+            + "</section>",
+            '<section class="sec"><h2>How we checked</h2><div class="prose"><ul>'
+            "<li>We read each department's complaint page, and its home page where that led to it.</li>"
+            "<li>We searched the catalog that lists the datasets of state open-data portals for complaints against insurers.</li>"
+            + ("<li>We searched each department's site for the complaint index and complaint ratio reports that some publish.</li>"
+               if directory.CHECKED else
+               "<li>We are now searching each department's site for the complaint reports that some publish. Until that is done, "
+               "a state marked as nothing found may still have a report.</li>")
+            +
+            f'<li>Phone numbers are from each department\'s own page or, where a state\'s page says so, from the <a href="{directory.NAIC_DIRECTORY}">'
+            "NAIC's directory of insurance departments</a>.</li>"
+            "<li>The NAIC collects closed complaints from every state and publishes figures for each company in its "
+            f'<a href="{directory.NAIC_SEARCH}">Consumer Insurance Search</a>. This site does not copy them.</li></ul></div></section>',
+        ]
+        desc = (f"Where to file an insurance complaint in every state, and what each state publishes about complaints: "
+                f"{records} publish every complaint, {by_company} publish yearly figures by company.")
+        self.emit(cur, "Insurance complaints by state: where to file and what is published", desc, "\n".join(body),
+                  [("All states", cur)])
+
     # ---------- layout ----------
     def emit(self, path, title, desc, body, crumbs=(), listed=True, file_name="index.html", base="", ld=(), st=None, scripts=(),
              lang="en", alt=()):
@@ -1005,8 +1181,8 @@ class Site:
         pre = "../" * path.count("/")
         suffix = f" | {SITE_NAME}"         # the site's name goes after the title only when both fit
         full = title + suffix if path != "" and len(title) + len(suffix) <= TITLE_MAX else title
-        nav = "".join(self.a(path, self.p_state(st), esc(st["name"])) for st in self.states)
-        nav += self.a(path, "file-a-complaint/", "File a complaint") + self.a(path, "method/", "How to read this")
+        nav = (self.state_select(path, "State") + self.a(path, "states/", "All states")
+               + self.a(path, "file-a-complaint/", "File a complaint") + self.a(path, "method/", "How to read this"))
         if self.preview:
             nav = ""
         head = [
@@ -1069,7 +1245,9 @@ class Site:
                 head.append('<script type="application/ld+json">' + json.dumps(ld) + "</script>")
         brand = self.a(path, "", "Complaint<b>Odds</b>", "brand")
         tag = '<span class="tag">Preview</span>' if self.preview else ""
-        foot_nav = (self.a(path, "method/", "How to read this") + self.a(path, "words/", "Words explained")
+        foot_nav = ("".join(self.a(path, self.p_state(s_), esc(s_["name"])) for s_ in self.states)
+                    + self.a(path, "states/", "All states")
+                    + self.a(path, "method/", "How to read this") + self.a(path, "words/", "Words explained")
                     + self.a(path, "data/", "Use the data") + self.a(path, "findings/", "Findings") + self.a(path, "about/", "About")
                     + self.a(path, "privacy/", "Privacy"))
         # Each state's records end on their own day. A page about one state gives that state's day and its question pages.
@@ -3121,6 +3299,13 @@ class Site:
             '<p class="more" id="r-more"></p></div>'
             f'<script id="lookup-data" type="application/json">{self.lookup_data()}</script>{self.home_families(cur)}</section>',
         ]
+        if not self.preview:
+            body.append('<section class="sec" id="states"><h2>Every state has a page</h2>'
+                        '<p class="sub">Where to file a complaint, the department\'s phone line and what the state publishes about '
+                        "complaints. For states that publish a record of every complaint, this site counts how they ended.</p>"
+                        f'<div class="controls"><div><label for="go-state">Your state</label>{self.state_select(cur, "Choose a state", "go-state")}</div></div>'
+                        '<p class="more">' + self.a(cur, "states/", "All states on one page") + "</p></section>")
+            body.append(self.why_block(cur))
         tiles = []
         for st in self.states:
             for ln in st["lines"].values():
@@ -3526,6 +3711,13 @@ class Site:
                 out.append(link(f"Cómo presentar una queja contra una aseguradora en {state}", self.p_guia(st),
                                 "the same guide in Spanish"))
             out.append("")
+        records, by_company, rest = self.kinds_count()
+        out += ["## Every state", "",
+                link("Insurance complaints, state by state", "states/",
+                     f"where to file in each of {len(directory.DIRECTORY)} jurisdictions and what each department publishes: "
+                     f"{records} publish every complaint, {by_company} publish yearly figures by company"), ""]
+        out += [link(f"Insurance complaints in {e['name']}", e["slug"] + "/", "where to file and what the state publishes")
+                for e in directory.DIRECTORY.values() if not self.on_site(e)] + [""]
         out += ["## Reading the numbers", "",
                 link("How to read these numbers", "method/", "definitions, sources and limits"),
                 link("What the words mean", "words/", "insurance and complaint-record words in everyday language"),
@@ -3568,6 +3760,10 @@ class Site:
                     self.company_page(st, ln, co, i)
                 for t in ln["topic_pages"]:
                     self.topic_page(st, ln, t)
+        for e in directory.DIRECTORY.values():
+            if not self.on_site(e):
+                self.directory_page(e)
+        self.states_page()
         self.file_page()
         self.method_page()
         self.words_page()

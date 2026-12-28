@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import build                                          # noqa: E402
-from odds import config, connecticut, deadlines, texas, texas_policies          # noqa: E402
+from odds import config, connecticut, deadlines, directory, texas, texas_policies          # noqa: E402
 from odds.model import Tally, clean_name, name_forms, name_key, per_100k, slugify, unique_slugs, window_start   # noqa: E402
 from odds.render import (ABOUT, DEADLINE_NOTICE, PAID_LINK, Site, fit, gap, moved, moved_text, more_or_fewer, ordinal,    # noqa: E402
                          rate_text, up_or_down, year_change)
@@ -1159,7 +1159,9 @@ class DeadlinePageTests(Small):
             self.assertIn(words, said)
         # a date that looks late is never stated as a fact, and the page gives no advice beyond the complaint steps
         for never in ("has missed", "missed the deadline", "broke the law.", "you should", "You should", "hire", "sue ", "entitled"):
-            self.assertNotIn(never, said.replace("is not proof that the insurer broke the law.", ""))
+            # the page's own words: the header's menu of states (New Hampshire) is not part of them
+            own = text(main_of(self.raw))
+            self.assertNotIn(never, own.replace("is not proof that the insurer broke the law.", ""))
         nxt = self.raw.split('<section class="sec" id="next">')[1].split("</section>")[0]
         self.assertIn('<ol class="steps">', nxt)                        # the same three steps the other pages give
         self.assertIn('href="../../file-a-complaint/"', nxt)
@@ -2142,6 +2144,144 @@ class SpanishGuideTests(Small):
         self.assertNotIn("español", pages["connecticut/index.html"])
         self.assertIn("texas/queja-de-seguros/index.html", pages)
         check_links(self, pages)
+
+
+class EveryStateTests(Small):
+    """Every state has a page and a place in the menu, whether or not it publishes complaint records."""
+
+    def setUp(self):
+        super().setUp()
+        self.pages = Site([texas.build(bigger_texas()), connecticut.build(bigger_connecticut())], date(2026, 12, 27)).build()
+        self.entries = list(directory.DIRECTORY.values())
+
+    def test_the_directory_names_fifty_states_and_the_district_once_each(self):
+        self.assertEqual(len(self.entries), 51)
+        self.assertEqual(len({e["name"] for e in self.entries}), 51)
+        self.assertEqual(len({e["slug"] for e in self.entries}), 51)
+        self.assertEqual([e["name"] for e in self.entries], sorted(e["name"] for e in self.entries))
+        taken = {p.split("/")[0] for p in self.pages if "/" in p} - {e["slug"] for e in self.entries}
+        for e in self.entries:
+            self.assertNotIn(e["slug"], taken)                               # a state's address is nobody else's
+            self.assertRegex(e["slug"], r"^[a-z]+(-[a-z]+)*$")
+            self.assertTrue(e["file_url"].startswith("https://"), e["name"])
+            self.assertTrue(e["regulator"] and e["phones"], e["name"])
+            for label, number in e["phones"]:
+                self.assertTrue(label and re.search(r"\d{3}", number), (e["name"], label, number))
+            self.assertIn(e["phones_from"], ("own", "naic"))
+            for k, said, url in e["publishes"]:
+                self.assertIn(k, directory.KINDS)
+                self.assertTrue(said.endswith(".") and url.startswith("https://"), e["name"])
+            for said in e["says"]:
+                self.assertTrue(said.endswith("."), (e["name"], said))
+        # the two states whose records this site counts are the two the directory says publish a record of every complaint
+        self.assertEqual({e["slug"] for e in self.entries if directory.kind(e) == "records"}, set(config.STATES_BY_SLUG)
+                         if hasattr(config, "STATES_BY_SLUG") else {"texas", "connecticut"})
+
+    def test_each_state_without_records_has_a_page_that_says_where_to_file(self):
+        seen_titles, seen_descs = set(), set()
+        for e in self.entries:
+            page = self.pages[e["slug"] + "/index.html"]
+            if e["slug"] in ("texas", "connecticut"):
+                self.assertIn("complaints", text(main_of(page)))             # these two keep their own pages
+                continue
+            main, said = main_of(page), text(main_of(page))
+            self.assertEqual(len(re.findall(r"<h1[ >]", page)), 1)
+            place = directory.place(e)
+            self.assertIn(f"<h1>Insurance complaints in {html.escape(place)}</h1>", main)
+            self.assertIn(f'<link rel="canonical" href="https://complaintodds.com/{e["slug"]}/">', page)
+            self.assertIn(f"<loc>https://complaintodds.com/{e['slug']}/</loc>", self.pages["sitemap.xml"])
+            self.assertLessEqual(len(title(page)), 70, title(page))
+            desc = html.unescape(re.search(r'<meta name="description" content="(.*?)">', page).group(1))
+            self.assertLessEqual(len(desc), 165, desc)
+            seen_titles.add(title(page)), seen_descs.add(desc)
+            # where to file: the department's own page, its phone lines, and the summary builder set to this state
+            self.assertIn(f'<a href="{html.escape(e["file_url"])}">the {html.escape(e["regulator"])}</a>', main)
+            for label, number in e["phones"]:
+                self.assertIn(f"{label}: {number}", said)
+            self.assertIn("Filing is free.", said)
+            self.assertRegex(main, r'href="\.\./file-a-complaint/\?s=[A-Za-z+]+">complaint summary builder</a>')
+            if e["phones_from"] == "naic":
+                self.assertIn("Phone numbers are from the NAIC's directory of insurance departments.", said)
+            else:
+                self.assertNotIn("Phone numbers are from the NAIC", said)
+            for what in e["says"]:
+                self.assertIn(what, said)
+            for k, what, url in e["publishes"]:
+                self.assertIn(what, said)
+                self.assertIn(f'href="{html.escape(url)}"', main)
+            if not any(k in ("index", "files", "other") for k, _, _ in e["publishes"]):
+                self.assertIn("found no complaint figures published by the " + e["regulator"], said)
+            # what records show elsewhere is offered as an example, never as this state's figure
+            self.assertIn(f"another state's figures do not predict {place}'s.", said)
+            self.assertIn("Nothing here is legal advice.", said)
+            for never in ("you should", "You should", "we recommend", "best insurer", "worst insurer", "lawyer"):
+                self.assertNotIn(never, said)
+        self.assertEqual(len(seen_titles), 49)
+        self.assertEqual(len(seen_descs), 49)
+        dc = text(main_of(self.pages["district-of-columbia/index.html"]))
+        self.assertIn("File a complaint in the District of Columbia", dc)
+        self.assertNotIn("in District of Columbia", dc)
+
+    def test_the_summary_builder_takes_every_state_by_name(self):
+        app = (Path(__file__).resolve().parent.parent / "assets" / "app.js").read_text()
+        names = json.loads(re.search(r"var STATES = (\[.*?\]);", app).group(1))
+        self.assertEqual(names, [e["name"] for e in self.entries])          # a state page's link to the builder sets its state
+        self.assertIn('if (q.get("s") && STATES.indexOf(q.get("s")) >= 0) lbState.value = q.get("s");', app)
+
+    def test_one_page_lists_every_state_and_counts_what_they_publish(self):
+        page = self.pages["states/index.html"]
+        main, said = main_of(page), text(main_of(page))
+        self.assertIn("<h1>Insurance complaints, state by state</h1>", main)
+        rows = re.findall(r"<tr>(.*?)</tr>", main.split("<tbody>")[1].split("</tbody>")[0], re.S)
+        self.assertEqual(len(rows), 51)
+        for e, row in zip(self.entries, rows):
+            self.assertIn(f'<a href="../{e["slug"]}/">{html.escape(e["name"])}</a>', row)
+            self.assertIn(html.escape(e["phones"][0][1]), row)
+        kinds = [directory.kind(e) for e in self.entries]
+        records, by_company = kinds.count("records"), kinds.count("files") + kinds.count("index")
+        self.assertEqual(records, 2)
+        self.assertIn("Two states publish a record of every complaint: Connecticut and Texas.", said)
+        self.assertIn(f"{by_company} publish yearly figures or files for each company:", said)
+        self.assertIn(f"For the other {51 - records - by_company} we ", said)
+        self.assertIn("A record of every complaint, counted on this site", said)
+        self.assertLessEqual(len(title(page)), 70)
+        self.assertIn("<loc>https://complaintodds.com/states/</loc>", self.pages["sitemap.xml"])
+        self.assertIn("https://complaintodds.com/states/", self.pages["llms.txt"])
+        self.assertIn("https://complaintodds.com/wyoming/", self.pages["llms.txt"])
+
+    def test_every_page_carries_the_menu_of_states(self):
+        options = "".join(f'<option value="{{}}{e["slug"]}/">{html.escape(e["name"])}</option>' for e in self.entries)
+        for path, page in self.pages.items():
+            if not path.endswith(".html") or path == "404.html" or "<main>" not in page:
+                continue
+            depth = "../" * path.count("/")
+            head = page.split("<main>")[0]
+            self.assertEqual(head.count('<select class="go" aria-label="Go to a state" hidden>'), 1, path)
+            self.assertIn('<optgroup label="Every state">' + options.replace("{}", depth) + "</optgroup>", head, path)
+            self.assertIn(f'<a href="{depth}states/">All states</a>', head.split("</select>")[1], path)     # the way in without script
+            self.assertEqual(len(re.findall(r"<option value=\"[^\"]+\">", head)), 53, path)         # two with records, then all 51
+        home = self.pages["index.html"]
+        self.assertIn('<label for="go-state">Your state</label><select class="go" id="go-state"', home)
+        app = (Path(__file__).resolve().parent.parent / "assets" / "app.js").read_text()
+        self.assertIn('document.querySelectorAll("select.go")', app)
+        self.assertIn("s.hidden = false", app)
+        check_links(self, self.pages)
+
+    def test_the_home_page_says_why_the_records_matter_with_figures_from_them(self):
+        home = main_of(self.pages["index.html"])
+        why = text(home.split("<h2>Why these records matter</h2>")[1].split("</section>")[0])
+        self.assertIn("An insurance department will tell you how to file a complaint. It will not tell you how complaints like "
+                      "yours usually end. Its records do.", why)
+        tx = self.pages["texas/index.html"]
+        auto = re.search(r"(\d+)% of auto insurance complaints", text(main_of(tx)) + text(home))
+        self.assertIsNotNone(auto)
+        self.assertIn(f"In Texas, {auto.group(1)}% of auto insurance complaints ended with the claim settled", why)
+        self.assertIn("You can see what is kept out of view. We read the complaint pages of all 51 insurance departments, in 50 "
+                      "states and the District of Columbia. Two publish a record of every complaint", why)
+        for corny in ("empower", "peace of mind", "fight back", "knowledge is power", "level the playing field", "!"):
+            self.assertNotIn(corny, why)
+        # the preview keeps to the two states it shows
+        self.assertNotIn("Why these records matter", built(preview=True)["index.html"])
 
 
 if __name__ == "__main__":
