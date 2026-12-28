@@ -188,3 +188,13 @@ td[data-l]::before{content:attr(data-l);display:block;white-space:normal;font:50
 .paid .note{margin-top:8px}
 .reuse{font-weight:400;font-size:13.5px;color:var(--ink-2)}
 .fams{margin-top:18px}.famrow{margin-top:8px;line-height:1.9;max-width:78ch}.famrow b{margin-right:8px}
+
+/* a few values over a few years: one panel a line, one bar a year, the value beside the bar */
+.ybars{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px 32px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin:10px 0 24px}
+.yb h4{font:600 15px/1.3 var(--body);margin:0 0 4px}
+.ybrow{display:grid;grid-template-columns:5.4em 1fr 5em;align-items:center;gap:10px}
+.yy{font-size:14px;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.yv{font-size:14.5px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.ybrow .meter{padding:5px 0}.ybrow .track{height:10px}
+.meter.mag .track{background:none}
+@media (min-width:700px){.ybars.two{grid-template-columns:repeat(2,1fr)}}

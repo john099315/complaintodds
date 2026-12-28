@@ -1795,7 +1795,10 @@ class YearTests(Small):
         self.assertIn("28% ended with the claim settled, more money paid or due, or both, down 35 points from 63% in the same days "
                       "of 2025. Of the state's other labels, the one that moved most was claim settled: 14 complaints (28%), against "
                       "25 (63%).", said)
-        self.assertRegex(said, r"Year closed Auto insurance 2024 20 2025 40 2026 so far 50 ")       # the years side by side
+        self.assertIn("Complaints closed Auto insurance 2024 20 2025 40 2026 so far 50 ", said)            # the years side by side
+        self.assertIn("Days within which half were closed Auto insurance 2024 30 days 2025 70 days 2026 so far 20 days", said)
+        self.assertIn('aria-label="Auto insurance, 2026 so far: 50"', raw)
+        self.assertIn('data-tip="50 auto complaints closed January 1 to November 20 of 2026"', raw)
         # the problems and the insurers, each against the same days
         self.assertRegex(said, r"Denied claims 36 15 \+140%")
         self.assertRegex(said, r"Claim delays 14 25 −44%")
@@ -1840,7 +1843,7 @@ class YearTests(Small):
         waits = text(pages["texas/how-long-does-a-complaint-take/index.html"])
         self.assertIn("For complaints closed in 2026 so far it was 20 days.", waits)
         self.assertIn("By the year the complaint was closed", waits)
-        self.assertRegex(waits, r"2024 30 days 2025 70 days 2026 so far 20 days")
+        self.assertIn("Auto insurance 2024 30 days 2025 70 days 2026 so far 20 days", waits)
         self.assertIn("For complaints closed in 2026 so far it was 20 days.", text(pages["texas/index.html"]))
         # with too few dated complaints in the newest year, nothing is said about it
         _, few = self.site()

@@ -245,6 +245,27 @@ def metric_list(st, tally, avg=None, avg_label=""):
     return '<div class="meters">' + "".join(rows) + "</div>"
 
 
+def year_bars(panels, share=False):
+    """A few values over a few years as bars: one panel for each line of insurance, one bar a year, its value beside it.
+
+    `panels` is [(heading, [(label, value, text, tip)])]. Every panel is drawn to one scale, so the panels can be
+    compared. A share out of 100 keeps the track behind its bar. A count or a number of days has no whole to be a
+    part of, so its bar stands alone. Each bar carries its value as text, so the chart is also its own table.
+    """
+    top = max((v for _, rows in panels for _, v, _, _ in rows), default=0) or 1
+    out = []
+    for heading, rows in panels:
+        bars = "".join(
+            # the spaces between the three parts keep "2024" and "30 days" apart for anything that reads the page as text
+            f'<div class="ybrow"><span class="yy">{esc(label)}</span> '
+            f'<span class="meter{"" if share else " mag"}" tabindex="0" role="img" aria-label="{esc(heading)}, {esc(label)}: {esc(shown)}" '
+            f'data-tip="{esc(tip)}"><span class="track"><span class="fill" style="width:{(v if share else v * 100 / top):.1f}%">'
+            f'</span></span></span> <span class="yv">{esc(shown)}</span></div>' for label, v, shown, tip in rows)
+        out.append(f'<div class="yb"><h4>{esc(heading)}</h4>{bars}</div>')
+    pairs = " two" if len(panels) in (2, 4) else ""        # four panels sit two by two, not three and one
+    return f'<div class="ybars{pairs}">' + "".join(out) + "</div>"
+
+
 def tick_note(text):
     return f'<p class="note"><span class="key"></span>{esc(text)}</p>'
 
@@ -1566,27 +1587,32 @@ class Site:
                     + tick_note(f"Dashed tick: the same share {in_b}.")
                     + f'<div class="prose" style="margin-top:16px"><ul>{"".join(notes)}</ul></div></section>')
 
-        # ---- every whole year the window holds, a column for each line
+        # ---- every whole year the window holds: bars, a panel for each line, each bar with its value
         shown = [y for y in rv["years"] if all(T(ln, y).n >= CELL_MIN for ln in lines)]
         if len(shown) > 1:
             label = lambda y: f"{y} so far" if early and y == Y else str(y)      # noqa: E731
-            heads = [("Year closed", "", "text")] + [(ln["name"], "num", "num") for ln in lines]
-            each = "of each year" if early else "in each year"
-            grids = [
-                ("Complaints closed", f"{state} · complaints closed {days + ' ' + each if early else each}",
-                 lambda t, ln: td(num(t.n), "num", t.n, ln["name"])),
-                (st["short"][prim], f"{state} · share of complaints that {st['primary_phrase']}",
-                 lambda t, ln: td(pc(t.rate(prim)), "num", f"{t.rate(prim):.3f}", ln["name"])),
-                ("Days within which half were closed", f"{state} · days from filing to closing, for half of the complaints",
-                 lambda t, ln: days_cell(t, ln["name"])),
+            when = f"{days} of {{}}" if early else "{}"
+            dated = all(T(ln, y).timed() >= CELL_MIN for ln in lines for y in shown)
+            charts = [
+                ("Complaints closed", False, [(ln["name"], [
+                    (label(y), T(ln, y).n, num(T(ln, y).n), f"{num(T(ln, y).n)} {ln['adj']} complaints closed {when.format(y)}")
+                    for y in shown]) for ln in lines]),
+                (st["short"][prim], True, [(ln["name"], [
+                    (label(y), T(ln, y).rate(prim), pc(T(ln, y).rate(prim)),
+                     f"{num(T(ln, y).m[prim])} of {num(T(ln, y).n)} complaints closed {when.format(y)}")
+                    for y in shown]) for ln in lines]),
             ]
-            out = "".join(f'<h3 class="q">{esc(h)}</h3>'
-                          + table(cap, heads, [[td(label(y), "name", y)] + [cell(T(ln, y), ln) for ln in lines] for y in shown])
-                          for h, cap, cell in grids)
+            if dated:
+                charts.append(("Days within which half were closed", False, [(ln["name"], [
+                    (label(y), T(ln, y).median_days(), days_text(T(ln, y).median_days()),
+                     f"Half of {num(T(ln, y).timed())} dated complaints closed {when.format(y)}")
+                    for y in shown]) for ln in lines]))
             body.append('<section class="sec"><h2>Year by year</h2>'
                         f'<p class="sub">Each year these pages cover{", over the same days of each year" if early else ""}. '
-                        "The page for each type of insurance gives every outcome the state records, year by year.</p>"
-                        + out + "</section>")
+                        "Within a chart every bar is drawn to the same scale. The page for each type of insurance gives every "
+                        "outcome the state records, year by year.</p>"
+                        + "".join(f'<h3 class="q">{esc(h)}</h3>{year_bars(panels, share)}' for h, share, panels in charts)
+                        + "</section>")
 
         # ---- what the complaints were about
         out = []
@@ -1764,22 +1790,21 @@ class Site:
         lines = list(st["lines"].values())
         years = [y for y in range(st["from"].year, st["to"].year + 1) if date(y, 1, 1) >= st["from"]]
         running = (st["to"].month, st["to"].day) != (12, 31)
-        rows = []
-        for y in years:
-            tallies = [ln["review"]["whole"].get(y, Tally()) for ln in lines]
-            if all(t.timed() < CELL_MIN for t in tallies):
-                continue
-            label = f"{y} so far" if running and y == st["to"].year else str(y)
-            rows.append([td(label, "name", y)] + [days_cell(t, ln["name"]) for t, ln in zip(tallies, lines)])
-        if len(rows) < 2:
+        kept = [y for y in years if any(ln["review"]["whole"].get(y, Tally()).timed() >= CELL_MIN for ln in lines)]
+        if len(kept) < 2:
             return ""
-        heads = [("Year closed", "", "text")] + [(ln["name"], "num", "num") for ln in lines]
+        label = lambda y: f"{y} so far" if running and y == st["to"].year else str(y)      # noqa: E731
+        panels = []
+        for ln in lines:
+            tallies = [(y, ln["review"]["whole"].get(y, Tally())) for y in kept]
+            panels.append((ln["name"], [
+                (label(y), t.median_days(), days_text(t.median_days()), f"Half of {num(t.timed())} dated complaints closed in {y}")
+                for y, t in tallies if t.timed() >= CELL_MIN]))
         return ('<section class="sec"><h2>By the year the complaint was closed</h2>'
                 '<p class="sub">The number of days within which half of the complaints were closed, counted from the day each was '
                 "filed. The pace has not been the same from year to year, so the newest year says more about a complaint filed "
-                "now than the four years together.</p>"
-                + table(f"{st['name']} · days within which half were closed · by the year the complaint was closed", heads, rows)
-                + "</section>")
+                "now than the four years together. Every bar is drawn to the same scale.</p>"
+                + year_bars(panels) + "</section>")
 
     @staticmethod
     def src(st, key, full=False):
