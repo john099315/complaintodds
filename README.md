@@ -70,10 +70,15 @@ One setting in `odds/config.py`, `GOOGLE_TAG`. Empty means off, and then no page
   page says what is counted, what is not, and how a visitor can stay out of the count.
 - The small script comes before the file it loads, which is Google's order for a site that sets a consent default.
   The default tells the tag to set no cookies for visitors in the European Economic Area, the United Kingdom and
-  Switzerland. One more line keeps the counts out of ad personalisation.
+  Switzerland. The tag applies the same default when Google cannot work out a visitor's country. One more line
+  keeps the counts out of ad personalisation.
 - Two things are set in the Analytics property, not in this code: form interactions, site search and video are
   switched off, and the `c` and `s` parts of a page address are redacted. If either is changed there, change the
   privacy page's words in `odds/render.py` to match.
+- To test it, use Google's Tag Assistant on the live site and look under Hits Sent for a Page View. Do not go by
+  Realtime alone: a visit that got the no-cookie default does not appear there, and a test from a data-centre
+  machine gets that default because Google cannot place it. A visit from an ordinary phone or home connection
+  in the United States should show in Realtime within a minute.
 
 ## How the site is paid
 

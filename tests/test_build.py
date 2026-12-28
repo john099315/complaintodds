@@ -1469,6 +1469,7 @@ class VisitCountTests(Small):
         self.assertIn("The counts are not used to personalise advertising.", said)
         self.assertIn("For visitors in the European Economic Area, the United Kingdom and Switzerland, the site tells Google "
                       "Analytics not to set those cookies.", said)
+        self.assertIn("The same holds for a visitor whose country Google cannot work out.", said)
         self.assertIn('<a href="https://tools.google.com/dlpage/gaoptout">Google\'s opt-out add-on for browsers</a>', html.unescape(raw))
         self.assertNotIn("sets no cookies", said)                        # no longer true once visits are counted
         self.assertNotIn("<h2>Advertising</h2>", raw)                    # counting visits alone is not advertising
