@@ -202,7 +202,7 @@ STATES = OrderedDict([
                                      "policy-service", "misrepresentation"], "fixed"),
         "phrases": {"fixed": "ended with a refund, the cash value paid, or the policy put back in force"},
         "segment_title": "Who filed",
-        "min_company": 75, "min_topic": 150, "min_topic_page": 300, "min_topic_company": 25,
+        "min_company": 40, "rank_floor": 150, "min_topic": 150, "min_topic_page": 300, "min_topic_company": 25,
         # A second Texas file: the complaints the state confirmed against each company in a year, and the company's
         # policies in force at the end of that year. Only auto and home are used. For health and for life and
         # annuities the state's "policies" mix kinds of coverage, one group policy can cover thousands of people,

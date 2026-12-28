@@ -382,7 +382,7 @@ class Site:
         """
         key = (st["code"], ln["key"])
         if key not in self._ranked:
-            floor = st["min_company"] * 2
+            floor = st.get("rank_floor", st["min_company"] * 2)
             cos = [c for c in ln["companies"] if c["all"].n >= floor]
             cos.sort(key=lambda c: (-c["all"].rate(st["primary"]), c["name"]))
             self._ranked[key] = (floor, cos) if len(cos) >= 10 else None

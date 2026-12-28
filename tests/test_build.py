@@ -81,6 +81,7 @@ class Small(unittest.TestCase):
         self._saved = copy.deepcopy(config.STATES)
         for st in config.STATES.values():
             st.update(min_company=1, min_topic=1, min_topic_page=1, min_topic_company=1)
+            st.pop("rank_floor", None)        # the real floor is far above a handful of test rows
 
     def tearDown(self):
         config.STATES.clear()
