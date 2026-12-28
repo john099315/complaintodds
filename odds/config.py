@@ -4,6 +4,7 @@ from collections import OrderedDict
 
 SITE_NAME = "ComplaintOdds"
 SITE_URL = os.environ.get("SITE_URL", "https://complaintodds.com").rstrip("/")
+CONTACT_EMAIL = "complaintodds@proton.me"     # printed for corrections and press
 WINDOW_MONTHS = 48          # rolling window of closed complaints
 CELL_MIN = 20               # smallest group we print a percentage for
 

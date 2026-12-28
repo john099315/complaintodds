@@ -3,7 +3,7 @@ import html
 import json
 from urllib.parse import urlencode, urlparse
 
-from .config import CELL_MIN, FIND_DEFAULT, SITE_NAME, SITE_URL, TOPICS
+from .config import CELL_MIN, CONTACT_EMAIL, FIND_DEFAULT, SITE_NAME, SITE_URL, TOPICS
 from .model import pct
 from .shape import topic_label
 
@@ -61,6 +61,7 @@ ABOUT = {
     "non-renewal": "a policy the company declined to renew",
     "misrepresentation": "a claim that the policy was misrepresented",
 }
+MAIL = f'<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>'
 ABOUT_BY_LINE = {
     ("home", "loss-of-use"): "living expenses or loss of use",
     ("health", "lowball-offer"): "a claim payment the person called too low",
@@ -726,7 +727,8 @@ class Site:
                 + (f' {esc(st["method_note"])}' if st.get("method_note") else "") + "</p>"
                 f"<ul>{defs}</ul></div></section>")
         parts.append('<section class="sec"><h2>Updates and corrections</h2><div class="prose">'
-                     "<p>The pages are rebuilt from the state files every week. If a figure here ever differs from a state's own file, the state's file is right.</p>"
+                     "<p>The pages are rebuilt from the state files every week. If a figure here ever differs from a state's own file, the state's file is right. "
+                     f"To report an error, write to {MAIL}.</p>"
                      "</div></section>")
         self.emit(cur, "How to read these numbers", "Definitions, sources, time window and limits for every figure on ComplaintOdds.",
                   "\n".join(parts), [("How to read this", cur)])
@@ -736,7 +738,8 @@ class Site:
         cur = "findings/"
         parts = ['<section class="head"><p class="kicker">For reporters and researchers</p><h1>What the records show</h1>'
                  '<p class="lead">Every figure below is counted from a state insurance department\'s own complaint file and is recounted '
-                 "every week. Use any of them, with a link to the page it comes from.</p></section>"]
+                 "every week. Use any of them, with a link to the page it comes from.</p>"
+                 f'<p class="sub">Questions, corrections and interview requests: {MAIL}</p></section>']
         for st in self.states:
             prim = st["primary"]
             for ln in st["lines"].values():
@@ -781,7 +784,8 @@ class Site:
                 '<section class="sec"><h2>What it is</h2><div class="prose">'
                 f"<p>{SITE_NAME} is an independent project. It is not a law firm, an insurer or a government agency, and it takes no money from insurers.</p>"
                 "<p>The pages are built by a program that counts the state records and writes the same sentences for every company, so no company gets special treatment.</p>"
-                f'<p>{self.a(cur, "method/", "How to read these numbers")}</p></div></section>')
+                f'<p>{self.a(cur, "method/", "How to read these numbers")}</p></div></section>'
+                f'<section class="sec"><h2>Contact</h2><div class="prose"><p>Corrections, questions and press: {MAIL}</p></div></section>')
         self.emit(cur, "About", "ComplaintOdds shows how insurance complaints filed with state regulators ended, using the states' own records.",
                   body, [("About", cur)])
 
