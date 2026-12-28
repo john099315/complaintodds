@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import build                                          # noqa: E402
 from odds import config, connecticut, texas, texas_policies          # noqa: E402
-from odds.model import Tally, clean_name, per_100k, slugify, unique_slugs, window_start   # noqa: E402
+from odds.model import Tally, clean_name, name_forms, name_key, per_100k, slugify, unique_slugs, window_start   # noqa: E402
 from odds.render import ABOUT, Site, rate_text        # noqa: E402
 
 TX_FIELDS = ["complaint_number", "respondent_name", "complainant_role", "reason", "complaint_confirmed_code", "disposition",
@@ -201,6 +201,27 @@ class HelperTests(unittest.TestCase):
         t.add(set(), days=30)
         self.assertEqual((t.n, t.m["money"], t.median_days()), (5, 4, 10))
         self.assertEqual(t.money()["median"], 400)
+
+    def test_tally_counts_days_to_close(self):
+        t = Tally()
+        for days in (5, 30, 31, 60, 90, 91, None, -3):
+            t.add(set(), days=days)
+        self.assertEqual((t.n, t.timed()), (8, 6))             # no date and a negative count are not timed
+        self.assertEqual([t.closed_within(d) for d in (30, 60, 90)], [2, 4, 5])
+        self.assertEqual((Tally().timed(), Tally().closed_within(30), Tally().median_days()), (0, 0, None))
+
+    def test_name_forms_drop_whole_words_from_the_end(self):
+        self.assertEqual(name_forms("Progressive County Mutual Insurance Company"),
+                         (["Progressive County Mutual Insurance Company", "Progressive County Mutual Insurance"], ["Progressive County Mutual"]))
+        self.assertEqual(name_forms("Health Care Service Corporation, a Mutual Legal Reserve Company"),
+                         (["Health Care Service Corporation, a Mutual Legal Reserve Company", "Health Care Service Corporation"], []))
+        self.assertEqual(name_forms("MGA Insurance Company, Inc."), (["MGA Insurance Company, Inc.", "MGA Insurance Company", "MGA Insurance"], []))
+        self.assertEqual(name_forms("State Farm Fire and Casualty Company"), (["State Farm Fire and Casualty Company", "State Farm Fire and Casualty"], []))
+        self.assertEqual(name_forms("Plymouth Rock Assurance Corporation"), (["Plymouth Rock Assurance Corporation", "Plymouth Rock Assurance"], []))
+        for whole in ("United Services Automobile Association", "Mid-Century Insurance Company of Texas", "State Farm Lloyds",
+                      "CaremarkPCS Health, L.L.C. dba CVS Caremark", "Texas Windstorm Insurance Association", "ConnectiCare Inc"):
+            self.assertEqual(name_forms(whole), ([whole], []))
+        self.assertEqual(name_key("TRAVELERS HOME AND MARINE INSURANCE COMPANY, THE"), name_key("The Travelers Home & Marine Insurance Company"))
 
 
 class PolicyTests(Small):

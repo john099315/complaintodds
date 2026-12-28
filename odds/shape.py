@@ -2,7 +2,7 @@
 from collections import Counter, OrderedDict, defaultdict
 
 from .config import LINES, TOPICS, TOPIC_LABEL_BY_LINE
-from .model import Tally, clean_name, unique_slugs
+from .model import Tally, clean_name, name_key, unique_slugs
 
 
 class RawLine:
@@ -43,6 +43,8 @@ def assemble(cfg, start, latest, raw_lines, segment_order):
     state = dict(cfg)
     state["from"], state["to"] = start, latest
     state["lines"] = OrderedDict()
+    brands = {name_key(legal): (legal, brand, url) for legal, (brand, url) in cfg.get("brands", {}).items()}
+    used = set()        # the configured names that matched a company with a page
     for key, meta in LINES.items():
         raw = raw_lines.get(key)
         if raw is None or raw.all.n == 0:
@@ -55,8 +57,13 @@ def assemble(cfg, start, latest, raw_lines, segment_order):
         slugs = unique_slugs([n for n, _, _ in named])
         companies = []
         for name, cid, c in named:
+            # A familiar name applies when any spelling the state uses for the company is the legal name in the config.
+            known = next((brands[k] for k in sorted({name_key(n) for n in c["names"]}) if k in brands), None)
+            if known:
+                used.add(known[0])
             companies.append({
                 "name": name, "slug": slugs[name], "all": c["all"],
+                "brand": known[1] if known else "", "brand_source": known[2] if known else "",
                 "id": cid, "aka": sorted(c["names"]),      # the state's key for the company, and every spelling of its name
                 "topics": OrderedDict((t, c["topics"][t]) for t in topics if c["topics"][t].n > 0),
                 "segments": OrderedDict((s, c["segments"][s]) for s in segments if c["segments"][s].n > 0),
@@ -71,4 +78,5 @@ def assemble(cfg, start, latest, raw_lines, segment_order):
             "topic_pages": [t for t, tally in topics.items() if tally.n >= cfg["min_topic_page"]
                             and sum(1 for c in companies if c["topics"].get(t) and c["topics"][t].n >= cfg["min_topic_company"]) >= 5],
         }
+    state["brands_unused"] = [legal for legal in cfg.get("brands", {}) if legal not in used]
     return state

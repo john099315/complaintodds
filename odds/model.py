@@ -68,6 +68,32 @@ def clean_name(s):
     return s
 
 
+def name_key(name):
+    """One key for every spelling of a company name: case, punctuation and a trailing The do not count."""
+    return slugify(clean_name(name))
+
+
+def name_forms(name):
+    """Shorter forms of a company's name for a tight page title: (close forms, looser forms), longest first.
+
+    Only whole words are dropped, only from the end, and at least two words are kept. The close forms are the name
+    itself, then the name without a closing ", a Mutual ..." clause, without Inc., and without Company or Corporation
+    where the word before already says what the company is. The looser form also drops a final Insurance.
+    """
+    close = [name]
+    s = re.sub(r",\s+an?\s[^,]*$", "", name)
+    for pattern in (r"^(.+?),?\s+(?:Inc\.?|Incorporated)$",
+                    r"^(.+\b(?:Insurance|Assurance|Casualty|Indemnity))\s+(?:Company|Corporation|Corp\.?)$"):
+        close.append(s)
+        m = re.match(pattern, s)
+        if m and len(m.group(1).split()) >= 2:
+            s = m.group(1)
+    close.append(s)
+    close = list(dict.fromkeys(close))
+    m = re.match(r"^(.+)\s+Insurance$", s)
+    return close, [m.group(1)] if m and len(m.group(1).split()) >= 2 else []
+
+
 class Tally:
     """Counts complaints, how many carried each outcome, and the days and dollars attached."""
 
@@ -93,6 +119,14 @@ class Tally:
 
     def median_days(self):
         return statistics.median(self.days) if self.days else None
+
+    def timed(self):
+        """How many of the complaints carry both a filing date and a closing date."""
+        return len(self.days)
+
+    def closed_within(self, limit):
+        """How many of the timed complaints were closed within `limit` days of being filed."""
+        return sum(1 for d in self.days if d <= limit)
 
     def money(self):
         a = sorted(self.amounts)

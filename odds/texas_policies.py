@@ -6,7 +6,7 @@ company that year, its policies in force on December 31 of that year, and the st
 import re
 
 from .config import STATES
-from .model import clean_name, per_100k, slugify
+from .model import clean_name, name_key, per_100k
 
 FIELDS = ("org_id", "company_name", "col1", "col2", "col3", "year", "type_cd")      # the columns read here
 FULL_YEAR = 0.9     # a newest year with less than this share of the year before's policies is still being loaded
@@ -24,11 +24,6 @@ def _index(s):
     except (TypeError, ValueError):
         return None
     return x if 0 <= x < float("inf") else None
-
-
-def name_key(name):
-    """One key for every spelling of a company name: case, punctuation and a trailing The do not count."""
-    return slugify(clean_name(name))
 
 
 def build(rows):
