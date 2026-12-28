@@ -1,8 +1,8 @@
 """Turns raw per-line tallies into the structure the pages are rendered from."""
 from collections import Counter, OrderedDict, defaultdict
 
-from .config import LINES, TOPICS, TOPIC_LABEL_BY_LINE
-from .model import Tally, clean_name, name_key, unique_slugs
+from .config import FAMILIES, LINES, TOPICS, TOPIC_LABEL_BY_LINE
+from .model import Tally, clean_name, merged, name_key, unique_slugs
 
 
 class RawLine:
@@ -88,4 +88,56 @@ def assemble(cfg, start, latest, raw_lines, segment_order):
                             and sum(1 for c in companies if c["topics"].get(t) and c["topics"][t].n >= cfg["min_topic_company"]) >= 5],
         }
     state["brands_unused"] = [legal for legal in cfg.get("brands", {}) if legal not in used]
+    state["families"] = families(state, raw_lines)
     return state
+
+
+def families(state, raw_lines):
+    """The insurers that sell under one name through several companies, each added up from its companies' tallies.
+
+    A family is kept when at least two of its companies have a page in the state. Its totals take in every member
+    the records name, the ones too small for a page of their own included. A complaint that names two companies of
+    one family is counted for each, as it is on their own pages.
+    """
+    out = []
+    for slug, cfg in FAMILIES.items():
+        keys = {name_key(n) for n in cfg["members"]}
+        lines, with_page, small = OrderedDict(), {}, []
+        for key, ln in state["lines"].items():
+            pages = {co["id"]: co for co in ln["companies"]}
+            members = []
+            for cid, raw in raw_lines[key].companies.items():
+                if keys.isdisjoint(name_key(n) for n in raw["names"]):
+                    continue
+                co = pages.get(cid)
+                name = co["name"] if co else clean_name(raw["names"].most_common(1)[0][0])
+                members.append({"name": name, "all": raw["all"], "co": co, "raw": raw})
+            if not members:
+                continue
+            members.sort(key=lambda m: (-m["all"].n, m["name"]))
+            years = sorted({y for m in members for y in m["raw"]["years"]})
+            lines[key] = {
+                "line": ln, "members": members, "all": merged(m["all"] for m in members),
+                "topics": OrderedDict((t, merged(m["raw"]["topics"][t] for m in members if t in m["raw"]["topics"]))
+                                      for t in ln["topics"]),
+                "years": OrderedDict((y, merged(m["raw"]["years"][y] for m in members if y in m["raw"]["years"])) for y in years),
+            }
+            for m in members:
+                if m["co"]:
+                    with_page.setdefault(m["name"], []).append(key)
+                else:
+                    small.append((m["name"], key, m["all"].n))
+        if len(with_page) < 2:
+            continue
+        family = {"slug": slug, "name": cfg["name"], "listed": cfg["listed"], "sources": cfg["sources"], "lines": lines,
+                  "all": merged(ln["all"] for ln in lines.values()),
+                  "companies": sorted(with_page), "small": small,
+                  "count": len(with_page) + len({name for name, _, _ in small} - set(with_page))}
+        for ln in lines.values():
+            for m in ln["members"]:
+                del m["raw"]
+                if m["co"]:
+                    m["co"]["family"] = family
+        out.append(family)
+    out.sort(key=lambda f: (-f["all"].n, f["name"]))
+    return out

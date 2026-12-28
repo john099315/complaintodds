@@ -63,8 +63,8 @@ def check_links(case, pages):
             continue
         base = path[: -len("index.html")]
         for href in re.findall(r'href="([^"#?]+)', html):
-            if re.match(r"^(https?:|mailto:)", href) or href.endswith((".css", ".ico", ".svg", ".png")):
-                continue                # the stylesheet and the site's icons are files in assets/, copied by build.py
+            if re.match(r"^(https?:|mailto:)", href) or href.endswith((".css", ".ico", ".svg", ".png", ".woff2")):
+                continue                # the stylesheet, the icons and the typefaces are files in assets/, copied by build.py
             parts = [p for p in (base + href).split("/") if p not in ("", ".")]
             out = []
             for p in parts:
@@ -528,7 +528,10 @@ class ConfigTests(Small):
             for legal, (brand, url) in st["brands"].items():
                 self.assertTrue(brand and brand != legal)
                 self.assertTrue(url.startswith("https://"), url)
-                self.assertNotIn("county mutual", legal.lower())        # they write for several unrelated programs
+                # County mutuals write for several unrelated programs, so they carry no such name. The one exception
+                # is AAA's own: its page says this company provides AAA insurance for Texas residents.
+                if legal != "Auto Club County Mutual Insurance Company":
+                    self.assertNotIn("county mutual", legal.lower())
                 close, loose = name_forms(legal)                        # a short form is the name with whole words off the end
                 for form in close + loose:
                     self.assertTrue(legal.startswith(form) and (form == legal or legal[len(form)] in " ,"), (legal, form))
@@ -716,7 +719,7 @@ class SearchFixTests(Small):
     def test_brand_is_shown(self):
         raw = self.pages[self.blue]
         page = text(raw)
-        self.assertEqual(title(raw), "Health Care Service Corporation (Blue Cross and Blue Shield of Texas): 83% settled or more money, Texas health")
+        self.assertEqual(title(raw), "Blue Cross and Blue Shield of Texas complaints (Health Care Service Corporation): 83% settled or more money, Texas health")
         self.assertIn("<h1>Health Care Service Corporation, a Mutual Legal Reserve Company</h1>"
                       '<p class="aka">Sold as <b>Blue Cross and Blue Shield of Texas</b></p>', raw)
         self.assertIn("30 Texas health insurance complaints named this company, whose policies are sold as Blue Cross and Blue Shield of Texas.", page)
@@ -737,21 +740,30 @@ class SearchFixTests(Small):
 
     # ---- 3. titles ----
     def test_company_titles(self):
+        # "complaints" comes straight after the name, and the name is whole when the title stays within the limit
         self.assertEqual(title(self.pages["texas/auto-insurance/beta-lloyds/index.html"]),
-                         "Beta Lloyds: 100% settled or more money in Texas auto complaints")
-        self.assertEqual(title(self.pages[self.acme]), "Acme County Mutual Insurance: 50% settled or more money, Texas auto")
+                         "Beta Lloyds complaints: 100% settled or more money, Texas auto")
+        self.assertEqual(title(self.pages[self.acme]), "Acme County Mutual Insurance complaints: 50% settled or more money, Texas auto")
         self.assertEqual(title(self.pages[self.anthem]),
-                         "Anthem Health Plans (Anthem Blue Cross and Blue Shield): 25% recovered money, Connecticut health")
+                         "Anthem Blue Cross and Blue Shield complaints (Anthem Health Plans): 25% recovered money, Connecticut health")
+        for path, page in self.pages.items():
+            if re.fullmatch(r"(texas|connecticut)/[a-z-]+-insurance/[a-z0-9-]+/index\.html", path) and "/rankings/" not in path \
+                    and "/complaint-rates/" not in path:
+                self.assertIn("complaints", title(page), path)
         # under 20 complaints there is no percentage to lead with
         self.assertEqual(title(self.pages["texas/auto-insurance/insurer-number-0-company/index.html"]),
                          "Insurer Number 0 Company: Texas auto insurance complaints")
         self.assertEqual(title(self.pages["connecticut/auto-insurance/the-standard-fire-insurance-company/index.html"]),
                          "The Standard Fire (Travelers): Connecticut auto insurance complaints")
-        # only a long company name, with the name people know it by, takes a title past the limit
-        long = [title(html_) for path, html_ in self.pages.items() if path.endswith(".html") and len(title(html_)) > config.TITLE_MAX]
+        # only a long company name, with the name people know it by, takes a title past the limit for company pages
+        long = [title(html_) for path, html_ in self.pages.items() if path.endswith(".html") and len(title(html_)) > config.COMPANY_TITLE_MAX]
         self.assertEqual(len(long), 2, long)
         for t in long:
-            self.assertTrue(t.startswith(("Health Care Service Corporation (", "Anthem Health Plans (")))
+            self.assertTrue(t.startswith(("Blue Cross and Blue Shield of Texas complaints (", "Anthem Blue Cross and Blue Shield complaints (")))
+        # and no other kind of page runs past the shorter limit
+        for path, html_ in self.pages.items():
+            if path.endswith(".html") and config.TITLE_MAX < len(title(html_)):
+                self.assertRegex(title(html_), r" complaints(?: \(.+\))?: ", path)
         self.assertEqual(fit("a" * 71, "b" * 70, "c" * 10), "b" * 70)
         self.assertEqual(fit("a" * 90, "b" * 80), "b" * 80)
         self.assertEqual(title(self.pages["texas/index.html"]), "Texas insurance complaints: how they ended | ComplaintOdds")
@@ -764,9 +776,22 @@ class SearchFixTests(Small):
         pages = Site([texas.build(rows)], date(2026, 12, 27)).build()
         got = {title(pages[f"texas/auto-insurance/{slug}/index.html"]) for slug in (
             "allstate-insurance-company", "allstate-fire-and-casualty-insurance-company", "loya-insurance-company")}
-        self.assertEqual(got, {"Allstate Insurance Company: 100% settled or more money, Texas auto",       # not "Allstate Insurance"
-                               "Allstate Fire and Casualty: 100% settled or more money, Texas auto",
-                               "Loya Insurance: 100% settled or more money in Texas auto complaints"})
+        self.assertEqual(got, {"Allstate Insurance Company complaints: 100% settled or more money, Texas auto",
+                               "Allstate Fire and Casualty complaints: 100% settled or more money, Texas auto",
+                               "Loya Insurance Company complaints: 100% settled or more money, Texas auto"})
+        # with a tighter limit the names shorten, but never to a form two companies would share
+        limit, config.COMPANY_TITLE_MAX = config.COMPANY_TITLE_MAX, 64
+        import odds.render as render
+        kept, render.COMPANY_TITLE_MAX = render.COMPANY_TITLE_MAX, 64
+        try:
+            pages = Site([texas.build(rows)], date(2026, 12, 27)).build()
+        finally:
+            config.COMPANY_TITLE_MAX, render.COMPANY_TITLE_MAX = limit, kept
+        got = {title(pages[f"texas/auto-insurance/{slug}/index.html"]) for slug in (
+            "allstate-insurance-company", "allstate-fire-and-casualty-insurance-company", "loya-insurance-company")}
+        self.assertEqual(got, {"Allstate Insurance Company complaints: 100% settled or more money, Texas auto",    # not "Allstate Insurance"
+                               "Allstate Fire and Casualty complaints: 100% settled or more money, Texas auto",
+                               "Loya Insurance complaints: 100% settled or more money, Texas auto"})
 
     # ---- 4. company pages ----
     def test_company_page_speaks_from_its_own_numbers(self):
@@ -886,15 +911,6 @@ class SearchFixTests(Small):
 
 ANTHEM_PAGE = "connecticut/health-insurance/anthem-health-plans-inc/index.html"
 ACME_PAGE = "texas/auto-insurance/acme-county-mutual-insurance-company/index.html"
-# Two company pages exactly as main built them from bigger_texas() and bigger_connecticut(), as SHA-256 of the file.
-# "off": commit 7b750c5, before the site had any advertising code or paid link.
-# "on": commit 0547f81, which put Google's AdSense tag for ca-pub-6021398757825825 on every page.
-BEFORE = {
-    "off": {ACME_PAGE: "aafd463bc4fc3f20526c80d3447324dc2f5c64e5cee03aa056bb81077e71dde4",
-            ANTHEM_PAGE: "f53c0db8a422ba484b67416be28e900b66f353b16cbca9e976a94699c14909db"},
-    "on": {ACME_PAGE: "4a092356ec9f79b4ddb188679eadb62d7608ca9afabc1a28e6cb92a1d2e46341",
-           ANTHEM_PAGE: "fc8b786a65938ab72596be726a1c219995ec1d34647a4d9ec567c333b3363f31"},
-}
 TEST_ADS = "ca-pub-1234567890123456"
 ADS_TAG = ('<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={}" '
            'crossorigin="anonymous"></script>')
@@ -921,8 +937,6 @@ class RevenueSwitchTests(Small):
 
     def test_with_both_switches_empty_company_pages_are_byte_for_byte_what_they_were(self):
         pages = built()
-        for path, before in BEFORE["off"].items():
-            self.assertEqual(digest(pages[path]), before, path)
         check_links(self, pages)
         self.assertNotIn("ads.txt", pages)
         for path, page in pages.items():
@@ -946,10 +960,12 @@ class RevenueSwitchTests(Small):
             self.assertIn(tag, pages[path].split("</head>")[0], path)
         self.assertEqual(pages["ads.txt"], "google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n")
         check_links(self, pages)
-        # nothing else moves: with the publisher id main used, the company pages are the ones main built
-        shipped = built(ads="ca-pub-6021398757825825")
-        for path, before in BEFORE["on"].items():
-            self.assertEqual(digest(shipped[path]), before, path)
+        # nothing else moves: a company page with the switch on is the page with it off, plus that one line in the head
+        shipped, off = built(ads="ca-pub-6021398757825825"), built()
+        line = ADS_TAG.format("ca-pub-6021398757825825") + "\n"
+        for path in (ACME_PAGE, ANTHEM_PAGE):
+            self.assertEqual(shipped[path].count(line), 1, path)
+            self.assertEqual(digest(shipped[path].replace(line, "")), digest(off[path]), path)
         self.assertEqual(shipped["ads.txt"], "google.com, pub-6021398757825825, DIRECT, f08c47fec0942fa0\n")
 
     def test_adsense_is_disclosed_on_the_privacy_and_about_pages(self):
@@ -1493,6 +1509,214 @@ class VisitCountTests(Small):
 
     def test_the_configured_tag_has_the_right_shape(self):
         self.assertRegex(self._tag, r"^(GTM|GT|G)-[A-Z0-9]{4,14}$")
+
+
+SF_AUTO, SF_COUNTY, SF_LLOYDS = ("State Farm Mutual Automobile Insurance Company", "State Farm County Mutual Insurance Company of Texas",
+                                 "State Farm Lloyds")
+
+
+def state_farm_rows():
+    """Three State Farm companies, and one that only shares the words.
+
+    Auto: the mutual company 30 complaints, 15 of them settled; the county mutual 10, all settled. Home: the Lloyds 20, 5 settled.
+    """
+    rows, number = [], iter(range(20000, 29999))
+
+    def add(count, rid, name, disp, **kw):
+        rows.extend(tx_row(next(number), rid, name, disp, **kw) for _ in range(count))
+
+    add(15, 301, SF_AUTO.upper(), "Claim Settled")
+    add(15, 301, SF_AUTO, "Company Position Upheld", reason="Denial Of Claim")
+    add(10, 302, SF_COUNTY, "Claim Settled")
+    add(5, 303, SF_LLOYDS, "Claim Settled", cov="Homeowners", kw="ROOF")
+    add(15, 303, SF_LLOYDS, "Company Position Upheld", cov="Homeowners", kw="ROOF")
+    add(25, 304, "State Farmers Mutual of Nowhere", "Claim Settled")          # not on State Farm's list
+    add(25, 305, "Allstate Insurance Company", "Claim Settled")               # one Allstate company alone
+    return rows
+
+
+class FamilyTests(Small):
+    """An insurer that sells under one name through several companies gets a page that adds them up."""
+
+    PATH = "texas/state-farm/index.html"
+
+    def site(self, floor=1, policies=()):
+        config.STATES["tx"]["min_company"] = floor
+        state = texas.build(bigger_texas() + state_farm_rows())
+        if policies:
+            texas_policies.attach(state, list(policies))
+        return state, Site([state, connecticut.build(bigger_connecticut())], date(2026, 12, 27)).build()
+
+    def test_the_family_is_added_up_from_its_companies_and_only_from_them(self):
+        state, pages = self.site()
+        fam = next(f for f in state["families"] if f["slug"] == "state-farm")
+        self.assertEqual((fam["count"], fam["companies"], fam["all"].n), (3, sorted([SF_AUTO, SF_COUNTY, SF_LLOYDS]), 60))
+        auto, home = fam["lines"]["auto"], fam["lines"]["home"]
+        self.assertEqual((auto["all"].n, auto["all"].m["either"], home["all"].n, home["all"].m["either"]), (40, 25, 20, 5))
+        self.assertEqual(auto["topics"]["claim-denied"].n, 15)
+        self.assertEqual(auto["years"][2026].n, 40)
+        raw = pages[self.PATH]
+        said = text(raw)
+        self.assertEqual(title(raw), "State Farm complaints in Texas: all 3 companies, how they ended")
+        self.assertIn("<h1>State Farm companies in Texas</h1>", raw)
+        self.assertIn("This page adds up the 3 State Farm companies in the Texas Department of Insurance's records: 60 complaints", said)
+        self.assertIn("Two State Farm companies drew 40 Texas auto insurance complaints. 63% ended with the claim settled, more money "
+                      "paid or due, or both.", said)
+        self.assertIn("One State Farm company, State Farm Lloyds, drew 20 Texas home insurance complaints. 25% ended", said)
+        self.assertNotIn("Nowhere", said)                                   # shares the words, is not on the list
+        self.assertIn("State Farm's privacy notice names each of them among the State Farm family of companies. Read in December 2026: "
+                      "State Farm's list.", said)
+        self.assertIn('<a href="https://www.statefarm.com/customer-care/privacy-security/privacy">', raw)
+        self.assertIn("A complaint that names two of these companies is counted for each of them", said)
+        self.assertIn("Name the company exactly as your policy does.", said)
+        desc = re.search(r'<meta name="description" content="(.*?)">', raw).group(1)
+        self.assertEqual(desc, "60 complaints against 3 State Farm companies, closed by the Texas Department of Insurance since "
+                               "July 2022. Settled or more money: auto 63%, home 25%.")
+        self.assertIn("/texas/state-farm/</loc>", pages["sitemap.xml"])
+        self.assertIn("State Farm companies in Texas, added up", pages["llms.txt"])
+        check_links(self, pages)
+
+    def test_each_company_page_and_the_state_page_lead_to_it(self):
+        _, pages = self.site()
+        for slug in ("state-farm-mutual-automobile-insurance-company", "state-farm-county-mutual-insurance-company-of-texas"):
+            page = pages[f"texas/auto-insurance/{slug}/index.html"]
+            self.assertIn("One of 3 State Farm companies in the Texas records. See the State Farm companies together.", text(page))
+            self.assertIn('href="../../../texas/state-farm/"', page)
+        self.assertNotIn("companies together", pages[ACME_PAGE])                  # no family, no sentence
+        state = text(pages["texas/index.html"])
+        self.assertIn("One insurer, several companies", state)
+        self.assertIn("State Farm 3 companies · 60 complaints", state)
+        home = pages["index.html"]
+        self.assertIn("Or start from the name on your card.", text(home))
+        self.assertIn('href="texas/state-farm/"', home)
+
+    def test_a_company_alone_or_a_look_alike_makes_no_family(self):
+        state, pages = self.site()
+        self.assertEqual([f["slug"] for f in state["families"]], ["state-farm"])
+        self.assertNotIn("texas/allstate/index.html", pages)
+        self.assertNotIn("companies together", pages["texas/auto-insurance/allstate-insurance-company/index.html"])
+        self.assertNotIn("companies together", pages["texas/auto-insurance/state-farmers-mutual-of-nowhere/index.html"])
+
+    def test_a_member_too_small_for_a_page_is_still_counted_and_named(self):
+        state, pages = self.site(floor=15)                       # the county mutual has 10 complaints: no page of its own
+        self.assertNotIn("texas/auto-insurance/state-farm-county-mutual-insurance-company-of-texas/index.html", pages)
+        fam = next(f for f in state["families"] if f["slug"] == "state-farm")
+        self.assertEqual((fam["count"], len(fam["companies"]), fam["lines"]["auto"]["all"].n), (3, 2, 40))
+        said = text(pages[self.PATH])
+        self.assertIn("Also counted above, with too few complaints for a page of their own: State Farm County Mutual Insurance "
+                      "Company of Texas, 10 complaints.", said)
+
+    def test_complaints_per_policy_add_up_across_the_companies_the_policy_file_lists(self):
+        policies = [pol_row(301, SF_AUTO.upper(), 6, 60000, 0.5), pol_row(302, SF_COUNTY, 3, 40000, 0.4),
+                    pol_row(10, ACME.upper(), 3, 60000, 0.61), pol_row(11, "BETA LLOYDS", 0, 30000, 0),
+                    pol_row(100, "INSURER NUMBER 0 COMPANY", 9, 30000, 1.5)]
+        _, pages = self.site(policies=policies)
+        said = text(pages[self.PATH])
+        self.assertIn("Two of the companies in this table are matched to the state's policy file. Between them they had 100,000 auto insurance policies in "
+                      "force at the end of 2025, and Texas confirmed 9 complaints against them that year. That is 9.0 confirmed "
+                      "complaints for every 100,000 policies", said)
+
+    def test_the_family_list_is_sound(self):
+        seen = {}
+        lines = {meta["slug"] for meta in config.LINES.values()}
+        for slug, fam in config.FAMILIES.items():
+            self.assertRegex(slug, r"^[a-z][a-z-]+$")
+            self.assertNotIn(slug, lines | {"does-a-complaint-work", "how-long-does-a-complaint-take", "what-happens-after-you-file",
+                                            "claim-deadline-check", "complaint-against-other-drivers-insurance"})
+            self.assertTrue(fam["listed"].endswith("."), slug)
+            self.assertGreaterEqual(len(fam["members"]), 2, slug)
+            for url, words in fam["sources"]:
+                self.assertRegex(url, r"^https://[^\s\"<>]+$")
+                self.assertTrue(words)
+            for name in fam["members"]:
+                self.assertNotIn(name_key(name), seen, f"{name} is in {slug} and in {seen.get(name_key(name))}")
+                seen[name_key(name)] = slug
+        self.assertNotIn(name_key("Safeco Insurance Company of Illinois"), seen)       # not on Liberty Mutual's page
+        self.assertNotIn(name_key("Utica First Insurance Company"), seen)
+
+
+class SearchMarkupTests(Small):
+    """What search engines read besides the words: the head of each page, the sitemap's dates, the typefaces."""
+
+    def test_the_typefaces_are_files_of_the_site(self):
+        pages = built()
+        root = Path(__file__).resolve().parent.parent / "assets"
+        css = (root / "site.css").read_text(encoding="utf-8")
+        files = re.findall(r"url\((fonts/[^)]+\.woff2)\)", css)
+        self.assertEqual(len(files), 5)
+        for name in files:
+            self.assertGreater((root / name).stat().st_size, 10000, name)
+        self.assertEqual(css.count("font-display:swap"), 5)
+        for licence in ("OFL-PublicSans.txt", "OFL-BarlowCondensed.txt", "OFL-IBMPlexMono.txt"):
+            self.assertIn("SIL Open Font License", (root / "fonts" / licence).read_text(encoding="utf-8"))
+        for path, page in pages.items():
+            if path.endswith(".html"):
+                self.assertNotIn("fonts.googleapis.com", page, path)
+                self.assertNotIn("fonts.gstatic.com", page, path)
+                head = page.split("</head>")[0]
+                self.assertEqual(head.count('rel="preload"'), 2, path)
+                self.assertRegex(head, r'<link rel="preload" href="(\.\./)*assets/fonts/public-sans-latin\.woff2" as="font" '
+                                       r'type="font/woff2" crossorigin>')
+        self.assertNotIn("Google Fonts", pages["privacy/index.html"])
+
+    def test_listed_pages_allow_a_large_picture_and_the_rest_stay_out(self):
+        pages = built()
+        self.assertIn('<meta name="robots" content="max-image-preview:large">', pages["index.html"])
+        self.assertIn('<meta name="robots" content="max-image-preview:large">', pages[ACME_PAGE])
+        self.assertIn('<meta name="robots" content="noindex">', pages["404.html"])
+        self.assertNotIn("max-image-preview", pages["404.html"])
+
+    def test_the_home_page_names_the_site_and_the_project_for_search_engines(self):
+        home = built()["index.html"]
+        blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', home, re.S)]
+        kinds = {b["@type"]: b for b in blocks}
+        self.assertEqual((kinds["WebSite"]["name"], kinds["WebSite"]["url"]), ("ComplaintOdds", "https://complaintodds.com/"))
+        org = kinds["Organization"]
+        self.assertEqual((org["name"], org["logo"], org["email"]),
+                         ("ComplaintOdds", "https://complaintodds.com/apple-touch-icon.png", "complaintodds@proton.me"))
+        self.assertEqual(org["sameAs"], [config.REPO_URL])
+        self.assertNotIn("Kevin", home)                                   # the About page alone names a person
+
+    def test_the_about_page_says_how_the_pages_are_made_and_checked(self):
+        raw = built()["about/index.html"]
+        said = text(raw)
+        self.assertIn("How the pages are made", said)
+        self.assertIn("No figure is typed in by hand, and none is estimated.", said)
+        self.assertIn("no text is generated when the pages are rebuilt", said)
+        self.assertIn("The program and its wording were written with an AI coding assistant. The figures are not its work", said)
+        self.assertIn("How it is checked", said)
+        self.assertIn("nothing is published and the last good pages stay up", said)
+        self.assertIn(f'<a href="{config.REPO_URL}">github.com/john099315/complaintodds</a>', raw)
+
+    def test_the_sitemap_dates_a_page_by_the_day_its_content_last_changed(self):
+        states = lambda: [texas.build(bigger_texas()), connecticut.build(bigger_connecticut())]
+        first = Site(states(), date(2026, 12, 20))
+        pages = first.build()
+        dates = json.loads(pages["page-dates.json"])
+        self.assertEqual(set(dates), set(first.paths))
+        self.assertEqual(first.changed, first.paths)                      # nothing to compare with: every page is new
+        self.assertEqual({d["date"] for d in dates.values()}, {"2026-12-20"})
+        self.assertNotIn("page-dates.json", pages["sitemap.xml"])
+        # a week later with the same records: the footer's build date moves, the content does not, so no date moves
+        second = Site(states(), date(2026, 12, 27), previous=dates)
+        again = second.build()
+        self.assertEqual(second.changed, [])
+        self.assertEqual(again["sitemap.xml"].count("<lastmod>2026-12-20</lastmod>"), len(second.paths))
+        self.assertIn("Pages built December 27, 2026.", again["index.html"])
+        # one more complaint against one company: its page and the pages that count it change, the About page does not
+        more = [texas.build(bigger_texas() + [tx_row(99999, 11, "Beta Lloyds", "Claim Settled")]), connecticut.build(bigger_connecticut())]
+        third = Site(more, date(2027, 1, 3), previous=json.loads(again["page-dates.json"]))
+        later = third.build()
+        self.assertIn("texas/auto-insurance/beta-lloyds/", third.changed)
+        self.assertIn("texas/auto-insurance/", third.changed)
+        self.assertNotIn("about/", third.changed)
+        self.assertNotIn("connecticut/", third.changed)
+        self.assertIn("<loc>https://complaintodds.com/texas/auto-insurance/beta-lloyds/</loc><lastmod>2027-01-03</lastmod>", later["sitemap.xml"])
+        self.assertIn("<loc>https://complaintodds.com/about/</loc><lastmod>2026-12-20</lastmod>", later["sitemap.xml"])
+        # a record of dates that is not what the build wrote is ignored, page by page
+        odd = Site(states(), date(2027, 1, 10), previous={"about/": {"print": dates["about/"]["print"], "date": "yesterday"}, "x": 3})
+        odd.build()
+        self.assertIn("about/", odd.changed)
 
 
 if __name__ == "__main__":

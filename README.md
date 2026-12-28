@@ -35,6 +35,38 @@ so a bad download never replaces good pages.
   under which the site's tables may be reused (`LICENSE_NAME`, `LICENSE_URL`). The records behind the tables belong
   to the states.
 
+## One insurer, several companies
+
+`/texas/state-farm/` and the pages like it add up the companies of one well-known insurer in one state: all its
+complaints by type of insurance, each company with a link to its own page, the problems named most often, the years,
+and for Texas auto and home insurers the confirmed complaints set against the policies of the companies the state's
+policy file lists.
+
+- `FAMILIES` in `odds/config.py` names each insurer, its member companies and the page on the insurer's own website
+  where every member was read by name. Add a company only after reading its name there. A company that shares a word
+  with the insurer is not a member: Utica First is not part of Utica Mutual.
+- A state gets the page when at least two of the insurer's companies have a page there. The totals also take in
+  members too small for a page of their own, and the page names them.
+- `odds/shape.py` (`families`) adds the companies' tallies. A complaint that names two companies of one insurer is
+  counted for each, as on their own pages. That is under one complaint in three hundred for the largest insurers.
+- Each member's own page carries one sentence that leads to the insurer's page, and the state page, the home page,
+  the method page and `/llms.txt` list them.
+
+## Page titles and what search engines read
+
+- A company page's title says "complaints" straight after the name, then the key figure, the state and the line:
+  `Progressive County Mutual complaints: 44% settled or more money, Texas auto`. A company whose policies are sold
+  under a better-known name leads with that name: `GEICO complaints (Government Employees): ...`. These titles may run
+  to `COMPANY_TITLE_MAX` characters. Every other title aims for `TITLE_MAX`.
+- The typefaces are files of the site, in `assets/fonts/`, with their licences beside them. Public Sans and Barlow
+  Condensed were cut down to Latin letters from the files in github.com/google/fonts. The IBM Plex Mono files are IBM's
+  own, unchanged. No page asks another site for a font.
+- The sitemap dates each page by the day its content last changed. The build reads `/page-dates.json` from the live
+  site, compares a fingerprint of what sits inside `<main>` on each page, and keeps the old date where nothing
+  changed. It writes `changed-urls.txt`, and the workflow tells search engines about those pages only.
+- The home page carries the site's name and the project behind it in the form search engines read. Every listed page
+  lets a search engine show its picture at full size.
+
 ## Complaints against another driver's insurer
 
 `/texas/complaint-against-other-drivers-insurance/` counts the Texas auto complaints filed by third parties: how they

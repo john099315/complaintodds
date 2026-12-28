@@ -63,7 +63,14 @@ jobs:
           key = pathlib.Path("indexnow.key").read_text().strip()
           site = os.environ["SITE_URL"]
           host = site.split("//", 1)[1].split("/", 1)[0]
-          urls = re.findall(r"<loc>(.*?)</loc>", pathlib.Path("dist/sitemap.xml").read_text())
+          changed = pathlib.Path("changed-urls.txt")       # written by the build: the pages whose content changed
+          if changed.exists():
+              urls = [u for u in changed.read_text().split() if u.startswith(site)]
+          else:
+              urls = re.findall(r"<loc>(.*?)</loc>", pathlib.Path("dist/sitemap.xml").read_text())
+          if not urls:
+              print("No page changed. Nothing to tell search engines.")
+              raise SystemExit(0)
           body = json.dumps({"host": host, "key": key, "keyLocation": f"{site}/{key}.txt", "urlList": urls}).encode()
           req = urllib.request.Request("https://api.indexnow.org/indexnow", data=body,
                                        headers={"Content-Type": "application/json; charset=utf-8"})

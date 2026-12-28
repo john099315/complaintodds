@@ -1,16 +1,18 @@
 """Renders every page of the site from the assembled state structures."""
 import calendar
 import csv
+import hashlib
 import html
 import io
 import json
 import re
-from collections import Counter
+from collections import Counter, OrderedDict
 from urllib.parse import urlencode, urlparse
 
 from . import config, deadlines
-from .config import (CELL_MIN, CONTACT_EMAIL, FIND_DEFAULT, LICENSE_NAME, LICENSE_URL, LINES, SITE_NAME, SITE_URL, TITLE_MAX,
-                     TOPICS, WHO_RUNS)
+from .config import FAMILIES_READ
+from .config import (CELL_MIN, COMPANY_TITLE_MAX, CONTACT_EMAIL, FIND_DEFAULT, LICENSE_NAME, LICENSE_URL, LINES, REPO_URL, SITE_NAME,
+                     SITE_URL, TITLE_MAX, TOPICS, WHO_RUNS)
 from .model import name_forms, pct, per_100k
 from .shape import topic_label
 from .tips import tips
@@ -152,10 +154,10 @@ def days_text(d):
     return counted(int(d + 0.5), "day")
 
 
-def fit(*candidates):
+def fit(*candidates, limit=TITLE_MAX):
     """The first candidate short enough for a page title, or the shortest of them when none is."""
     for c in candidates:
-        if len(c) <= TITLE_MAX:
+        if len(c) <= limit:
             return c
     return min(candidates, key=len)
 
@@ -348,12 +350,16 @@ STEPS = """<ol class="steps">
 
 
 class Site:
-    def __init__(self, states, built, preview=False):
+    def __init__(self, states, built, preview=False, previous=None):
         self.states = states
         self.built = built
         self.preview = preview
         self.pages = {}
         self.paths = []
+        # What was published last time: page path -> {"print": a fingerprint of its content, "date": the day it last
+        # changed}. A page whose content is the same keeps its date in the sitemap. Nothing given: every page is new.
+        self.previous = previous or {}
+        self.changed = []           # the paths whose content differs from last time, filled in by build()
         self._ranked = {}           # (state, line) -> the insurers big enough to rank
         self._title_names = {}      # state -> company name -> the forms of it a page title may use
         # The revenue switches, read from the config when the site is built. Empty means off, and nothing is added.
@@ -394,6 +400,10 @@ class Site:
     @staticmethod
     def p_rates(st, ln):
         return f"{st['slug']}/{ln['slug']}/complaint-rates/"
+
+    @staticmethod
+    def p_family(st, fam):
+        return f"{st['slug']}/{fam['slug']}/"
 
     @staticmethod
     def p_works(st):
@@ -501,21 +511,24 @@ class Site:
         return names
 
     def company_title(self, st, ln, co):
-        """The company, the name people know it by, the key figure, the state and the line, in about 60 characters.
+        """The company, the word "complaints", the key figure, the state and the line.
 
-        The fullest wording that fits is used. The longer wording, which also says "complaints", comes first, with
-        the company's name in full or without its closing Inc. or Company. Then the short wording, and last the short
-        wording with a name that has also lost a closing Insurance. Past that the name alone is too long, and the
-        title runs over.
+        "Complaints" comes straight after the name, because that is what people type after an insurer's name. A
+        company whose policies are sold under a better-known name leads with that name and gives its own in brackets,
+        so the title says which company the complaints were against: "GEICO complaints (Government Employees)".
+        The company's name is used in full when the title then stays within COMPANY_TITLE_MAX. If not, it loses its
+        closing Inc. or Company, and last a closing Insurance. Past that the name alone is too long, and the title
+        runs over.
         """
         state, adj, prim = st["name"], ln["adj"], st["primary"]
-        brand = f" ({co['brand']})" if co.get("brand") else ""
-        close, loose = ([n + brand for n in forms] for forms in self.title_names(st)[co["name"]])
+        brand = co.get("brand")
+        close, loose = self.title_names(st)[co["name"]]
         if co["all"].n < CELL_MIN:          # too few complaints for a percentage
-            return fit(*[n + t for t in (f": {state} {adj} insurance complaints", f": {state} {adj} complaints") for n in close + loose])
-        p, what = pc(co["all"].rate(prim)), st["title_phrase"]
-        whole, short = f": {p} {what} in {state} {adj} complaints", f": {p} {what}, {state} {adj}"
-        return fit(*[n + whole for n in close] + [n + short for n in close + loose])
+            aka = f" ({brand})" if brand else ""
+            return fit(*[n + aka + t for t in (f": {state} {adj} insurance complaints", f": {state} {adj} complaints") for n in close + loose])
+        tail = f": {pc(co['all'].rate(prim))} {st['title_phrase']}, {state} {adj}"
+        heads = [f"{brand} complaints ({n})" if brand else f"{n} complaints" for n in close + loose]
+        return fit(*[h + tail for h in heads], limit=COMPANY_TITLE_MAX)
 
     def co_td(self, cur, st, ln, co):
         """A table cell naming a company, linked to its page, with the name people know it by underneath."""
@@ -582,17 +595,17 @@ class Site:
             if self.adsense:        # Google's own tag, as its help pages give it, in the head of every page
                 head.append(f'<script async src="{ADSENSE_SCRIPT}?client={esc(self.adsense)}" crossorigin="anonymous"></script>')
             head += ['<script type="application/ld+json">' + json.dumps(d).replace("</", "<\\/") + "</script>" for d in ld]
-            if not listed:
-                head.append('<meta name="robots" content="noindex">')
+            # A page that search engines may list lets them show its picture at full size. The rest are kept out.
+            head.append('<meta name="robots" content="max-image-preview:large">' if listed else '<meta name="robots" content="noindex">')
             if path == "":      # search engines read the site's icon from the home page; browsers ask for /favicon.ico themselves
                 head += ['<link rel="icon" href="favicon.ico" sizes="48x48">',
                          '<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">',
                          '<link rel="apple-touch-icon" href="apple-touch-icon.png">']
+        # The typefaces are files of this site (assets/fonts/), so a page asks no other site for them. The two a
+        # reader sees first, the text face and the heading face, are fetched early.
         head += [
-            '<link rel="preconnect" href="https://fonts.googleapis.com">',
-            '<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">',
-            '<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">',
-            '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">',
+            f'<link rel="preload" href="{pre}assets/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>',
+            f'<link rel="preload" href="{pre}assets/fonts/barlow-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>',
             f'<link rel="stylesheet" href="{pre}assets/site.css">',
         ]
         trail = ""
@@ -929,7 +942,7 @@ class Site:
             + (f", whose policies are sold as {esc(brand)}" if brand else "")
             + f'. <b>{pc(p)}</b> {st["primary_phrase"]}. That is {gap(p, P)} the {pc(P)} for all {adj} insurers in the state.</p>'
             + (f'<p class="lead">{own}</p>' if own else "")
-            + f'<p class="lead">{esc(extra_facts(st, a_, A))}</p></section>',
+            + f'<p class="lead">{esc(extra_facts(st, a_, A))}</p>{self.family_link(cur, st, co)}</section>',
             f'<section class="sec"><h2>How the complaints ended</h2><div class="card">{metric_list(st, a_, A, avg_label)}'
             f'{tick_note(f"Dashed tick: all {adj} insurers in {state}.")}</div></section>',
         ]
@@ -1068,6 +1081,7 @@ class Site:
             f'<section class="sec"><h2>Every insurer with enough complaints to count</h2>'
             f'<p class="sub">{len(ln["companies"])} companies drew at least {st["min_company"]} complaints. Bigger companies draw more complaints, '
             f"so compare the percentages, not the counts. Sort by any column.{per_policy}</p>"
+            + self.line_families(cur, st, ln)
             + table(f"{state} · {ln['name']} · {window(st)}", heads, rows, sortable=True, tid="companies")
             + tick_note(f"Dashed tick: all {adj} insurers in {state}.")
             + ('<p class="more">' + self.a(cur, self.p_rank(st, ln), "See the ranked insurers in one table") + "</p>"
@@ -1207,6 +1221,154 @@ class Site:
         self.emit(cur, title, desc, "\n".join(body),
                   [(state, self.p_state(st)), (ln["name"], self.p_line(st, ln)), ("Complaints per policy", cur)], st=st)
 
+    # ---------- an insurer that sells under one name through several companies ----------
+    def family_link(self, cur, st, co):
+        """One sentence on a company page that leads to the page adding up the companies of its family. Or nothing."""
+        fam = co.get("family")
+        if not fam or self.preview:
+            return ""
+        return (f'<p class="lead fam">One of {num(fam["count"])} {esc(fam["name"])} companies in the {esc(st["name"])} records. '
+                + self.a(cur, self.p_family(st, fam), f"See the {esc(fam['name'])} companies together") + ".</p>")
+
+    def family_rate(self, st, part):
+        """One sentence setting a family's confirmed complaints against its policies, for a line that has policy counts."""
+        ln = part["line"]
+        rates = ln.get("rates")
+        recs = [m["co"]["policy"] for m in part["members"] if m["co"] and m["co"].get("policy")]
+        if not rates or not recs:
+            return ""
+        policies, complaints = sum(r["policies"] for r in recs), sum(r["complaints"] for r in recs)
+        if policies < rates["floor"]:
+            return ""
+        if len(recs) > 1:
+            which, them = f"{spelled(len(recs))} of the companies in this table are matched to the state's policy file. Between them they", "them"
+        else:
+            which, them = "One of the companies in this table is matched to the state's policy file. It", "it"
+        return (f'<p class="lead">{which} had {num(policies)} {ln["adj"]} insurance policies in force at the end of {rates["year"]}, and '
+                f'{esc(st["name"])} confirmed {counted(complaints, "complaint")} against {them} that year. That is '
+                f'<b>{rate_text(per_100k(complaints, policies))}</b> confirmed complaints for every 100,000 policies, against '
+                f'{rate_text(rates["rate"])} for all {ln["adj"]} insurers in the state. '
+                + self.rates_link(cur=self.p_family(st, part["family"]), st=st, ln=ln, text="Every insurer by complaints per policy") + ".</p>")
+
+    def family_page(self, st, fam):
+        cur = self.p_family(st, fam)
+        state, prim, name = st["name"], st["primary"], fam["name"]
+        short = name[4:] if name.startswith("The ") else name      # after a number or "the": "the 4 Hartford companies"
+        shown = [part for part in fam["lines"].values() if part["all"].n >= CELL_MIN]       # the lines worth a section
+        for part in fam["lines"].values():
+            part["family"] = fam
+        total = fam["all"]
+        links = ", ".join(f'<a href="{esc(url)}">{esc(words)}</a>' for url, words in fam["sources"])
+        body = [
+            f'<section class="head"><p class="kicker">{esc(state)} · {esc(name)} · {window(st)}</p>'
+            f"<h1>{esc(name)} companies in {esc(state)}</h1>"
+            f'<p class="lead">{esc(name)} sells insurance in {esc(state)} through more than one company, and the state files each '
+            f"complaint under the company that wrote the policy. This page adds up the {num(fam['count'])} {esc(short)} companies in "
+            f"the {esc(st['regulator'])}'s records: <b>{num(total.n)}</b> complaints closed between {month_year(st['from'])} and "
+            f"{long_date(st['to'])}.</p>"
+            f'<p class="lead">Your policy names one of these companies. Look on the declarations page or on the adjuster\'s letter, '
+            "then open that company's own page from the lists below.</p></section>"]
+        # ---- every line side by side
+        if len(shown) > 1:
+            rows = [[td(self.a(cur, self.p_line(st, part["line"]), esc(part["line"]["name"])), "name", part["line"]["name"])]
+                    + tally_cells(st, part["all"], part["line"]["all"].rate(prim), f"all {part['line']['adj']} insurers")
+                    for part in shown]
+            body.append('<section class="sec"><h2>By type of insurance</h2>'
+                        + table(f"{name} companies · {state}", tally_heads(st, "Type of insurance"), rows)
+                        + tick_note(f"Dashed tick: every insurer in {state} for that type of insurance.") + "</section>")
+        # ---- one section for each line
+        for part in shown:
+            ln, tally, adj = part["line"], part["all"], part["line"]["adj"]
+            A = ln["all"]
+            p, P = tally.rate(prim), A.rate(prim)
+            members = part["members"]
+            trend = year_change(st, part["years"])
+            if len(members) > 1:
+                drew = f"{spelled(len(members))} {esc(short)} companies drew {num(tally.n)} {esc(state)} {adj} insurance complaints"
+            else:
+                drew = f"One {esc(short)} company, {esc(members[0]['name'])}, drew {num(tally.n)} {esc(state)} {adj} insurance complaints"
+            out = [f'<section class="sec"><h2>{esc(name)} {esc(ln["name"].lower())}</h2>'
+                   f'<p class="lead">{drew}. <b>{pc(p)}</b> '
+                   f'{st["primary_phrase"]}. That is {gap(p, P)} the {pc(P)} for all {adj} insurers in the state.'
+                   + (f" {trend}" if trend else "") + "</p>"
+                   f'<div class="card" style="margin:16px 0">{metric_list(st, tally, A, f"{state} average")}'
+                   f'{tick_note(f"Dashed tick: all {adj} insurers in {state}.")}</div>']
+            rows = [[self.co_td(cur, st, ln, m["co"])] + tally_cells(st, m["all"], P, f"{state} average") for m in members if m["co"]]
+            if rows:
+                out.append(table(f"{name} companies · {state} · {ln['name']}", tally_heads(st, "Company"), rows))
+            rest = [m for m in members if not m["co"]]
+            if rest:
+                out.append('<p class="note">Also counted above, with too few complaints for a page of their own: '
+                           + "; ".join(f'{esc(m["name"])}, {counted(m["all"].n, "complaint")}' for m in rest) + ".</p>")
+            rate = self.family_rate(st, part)
+            if rate:
+                out.append(rate)
+            topics = OrderedDict(sorted(((t, x) for t, x in part["topics"].items() if x.n >= CELL_MIN), key=lambda kv: -kv[1].n)[:8])
+            rows = self.topic_rows(cur, st, ln, topics, ln["topics"], f"{state} average")
+            if len(rows) > 1:
+                out.append(f'<h3 class="q">What the complaints were about</h3>'
+                           f'<p class="sub">The {spelled(len(rows)).lower()} groups named most often. One complaint can fall in more than one group.</p>'
+                           + table(f"{name} companies · {state} · {ln['name']}", tally_heads(st, "Problem or claim type"), rows)
+                           + tick_note(f"Dashed tick: the same kind of complaint across all {adj} insurers in {state}."))
+            rows = self.year_rows(st, part["years"])
+            if len(rows) > 1:
+                out.append('<h3 class="q">Year by year</h3>'
+                           + table(f"{name} companies · {ln['name']} · by the year the complaint was closed", tally_heads(st, "Year closed"), rows))
+            body.append("".join(out) + "</section>")
+        # ---- how the list of companies is known, and what the totals leave in and out
+        minor = [part for part in fam["lines"].values() if part["all"].n < CELL_MIN]
+        notes = [f"{esc(fam['listed'])} Read in {FAMILIES_READ}: {links}.",
+                 "A complaint that names two of these companies is counted for each of them, as it is on their own pages."]
+        if minor:
+            notes.append("The total also takes in " + " and ".join(
+                f'{counted(part["all"].n, "complaint")} about {esc(part["line"]["name"].lower())}' for part in minor)
+                + ", too few to break out.")
+        body.append('<section class="sec"><h2>Which companies are counted</h2><div class="prose"><ul>'
+                    + "".join(f"<li>{n}</li>" for n in notes) + "</ul></div></section>")
+        body.append(f'<section class="sec"><h2>File a complaint about a {esc(name)} company</h2>'
+                    '<p class="sub">Name the company exactly as your policy does. The state looks the complaint up under that name.</p>'
+                    f"{self.file_block(cur, st)}</section>")
+        body.append(self.source_note(cur, st, next((part["line"] for part in shown if part["line"].get("rates")), None)))
+        title = fit(f"{name} complaints in {state}: all {fam['count']} companies, how they ended",
+                    f"{name} complaints in {state}: {fam['count']} companies, how they ended",
+                    f"{name} complaints in {state}: how they ended")
+        by_line = ", ".join(f"{part['line']['adj']} {pc(part['all'].rate(prim))}" for part in shown[:4])
+        desc = (f"{num(total.n)} complaints against {num(fam['count'])} {short} companies, closed by the {st['regulator']} "
+                f"since {month_year(st['from'])}. {st['title_phrase'].capitalize()}: {by_line}.")
+        self.emit(cur, title, desc, "\n".join(body), [(state, self.p_state(st)), (f"{name} companies", cur)], st=st)
+
+    def home_families(self, cur):
+        """Under the home page's lookup: the well-known insurers of each state, each leading to the page that adds it up."""
+        rows = "".join(
+            f'<p class="famrow"><b>{esc(st["name"])}</b> '
+            + " · ".join(self.a(cur, self.p_family(st, fam), esc(fam["name"])) for fam in st["families"]) + "</p>"
+            for st in self.states if st.get("families"))
+        if not rows or self.preview:
+            return ""
+        return ('<div class="fams"><p class="sub">Or start from the name on your card. One insurer often uses several companies '
+                f"in a state, and these pages add them up.</p>{rows}</div>")
+
+    def line_families(self, cur, st, ln):
+        """Above a line's table of companies: the insurers that appear in it under more than one name."""
+        found = [fam for fam in st.get("families", ()) if ln["key"] in fam["lines"]
+                 and any(m["co"] for m in fam["lines"][ln["key"]]["members"])]
+        if not found or self.preview:
+            return ""
+        return ('<p class="famrow"><b>Added up by insurer</b> '
+                + " · ".join(self.a(cur, self.p_family(st, fam), esc(fam["name"])) for fam in found) + "</p>")
+
+    def families_block(self, cur, st):
+        """The state page's list of the insurers that are spread over several companies. Nothing when there are none."""
+        if not st.get("families") or self.preview:
+            return ""
+        items = "".join(
+            f'<li>{self.a(cur, self.p_family(st, fam), esc(fam["name"]))} <span class="n">{num(fam["count"])} companies · '
+            f'{num(fam["all"].n)} complaints</span></li>' for fam in st["families"])
+        return ('<section class="sec"><h2>One insurer, several companies</h2>'
+                f'<p class="sub">The state files a complaint under the company that wrote the policy, so a well-known insurer is '
+                "spread over several pages. These pages add each one up.</p>"
+                f'<ul class="links">{items}</ul></section>')
+
     def state_page(self, st):
         cur = self.p_state(st)
         state, prim = st["name"], st["primary"]
@@ -1226,6 +1388,7 @@ class Site:
                 + table(f"{state} · {ln['name']} · the eight companies with the most complaints", tally_heads(st, "Company"), rows)
                 + '<p class="more">' + self.a(cur, self.p_line(st, ln), "All %d companies and every claim type" % len(ln["companies"]))
                 + (" · " + self.rates_link(cur, st, ln, "Insurers by complaints per policy") if ln.get("rates") else "") + "</p></section>")
+        body.append(self.families_block(cur, st))
         qa = self.short_answers(st)
         if self.p_third(st):
             qa.append(self.third_answer(st))
@@ -1842,7 +2005,7 @@ class Site:
             '<div class="card" id="result" aria-live="polite"><p class="kicker" id="r-kicker"></p><h3 id="r-name"></h3>'
             '<p class="lead" id="r-lead"></p><div class="meters" id="r-meters"></div><p class="note" id="r-note"></p>'
             '<p class="more" id="r-more"></p></div>'
-            f'<script id="lookup-data" type="application/json">{self.lookup_data()}</script></section>',
+            f'<script id="lookup-data" type="application/json">{self.lookup_data()}</script>{self.home_families(cur)}</section>',
         ]
         tiles = []
         for st in self.states:
@@ -1908,7 +2071,13 @@ class Site:
         title = f"{SITE_NAME}: does a state insurance complaint get your claim paid?"
         desc = ("See how insurance complaints filed with state regulators ended, company by company: claim settled, more money "
                 "paid or due, or money recovered. Built on public state records.")
-        self.emit(cur, title, desc, "\n".join(body))
+        # The site's name and address, and the project behind it, in the form search engines read. Every value is on a page.
+        about = "Shows how insurance complaints filed with state regulators ended, insurer by insurer, counted from the states' public records."
+        site_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": SITE_NAME, "alternateName": "Complaint Odds",
+                   "url": f"{SITE_URL}/", "description": about, "inLanguage": "en-US"}
+        org_ld = {"@context": "https://schema.org", "@type": "Organization", "name": SITE_NAME, "url": f"{SITE_URL}/",
+                  "logo": f"{SITE_URL}/apple-touch-icon.png", "email": CONTACT_EMAIL, "description": about, "sameAs": [REPO_URL]}
+        self.emit(cur, title, desc, "\n".join(body), ld=[site_ld, org_ld])
 
     def file_page(self):
         cur = "file-a-complaint/"
@@ -1947,7 +2116,8 @@ class Site:
                  + "".join(f" For {esc(st['name'])} {' and '.join(ln['adj'] for ln in rated)} insurers, the pages also set confirmed "
                            "complaints against the number of policies." for st, rated in self.rated()) + "</li>"
                  "<li>A company name here is the legal company the state lists. One brand can sell policies through several companies. "
-                 "Where a company's policies are sold under one better-known name, its page gives that name under the legal one.</li>"
+                 "Where a company's policies are sold under one better-known name, its page gives that name under the legal one. "
+                 "Where an insurer names its companies on its own website, one page adds them up.</li>"
                  f"<li>Percentages are shown only for groups of at least {CELL_MIN} complaints.</li></ul></div></section>"]
         for st in self.states:
             defs = "".join(f"<li><b>{esc(k)}.</b> {esc(v)}</li>" for k, v in st["definitions"])
@@ -1958,7 +2128,7 @@ class Site:
                 f'<p>Covered here: {esc(lines)}. The pages count complaints against insurers that were closed between {long_date(st["from"])} and '
                 f'{long_date(st["to"])}, a rolling four-year window. Companies with fewer than {st["min_company"]} complaints in a line are left out.'
                 + (f' {esc(st["method_note"])}' if st.get("method_note") else "") + "</p>"
-                f"<ul>{defs}</ul>{self.rates_method(cur, st)}{self.brands_method(st)}</div></section>")
+                f"<ul>{defs}</ul>{self.rates_method(cur, st)}{self.brands_method(st)}{self.families_method(cur, st)}</div></section>")
         parts.append('<section class="sec"><h2>Reusing these tables</h2><div class="prose">'
                      f"<p>The tables and counts on this site are free to reuse, with credit to {SITE_NAME}, under the "
                      f'<a href="{LICENSE_URL}">{LICENSE_NAME}</a>. That covers what this site makes: the counts, the tables and '
@@ -1970,6 +2140,22 @@ class Site:
                      "</div></section>")
         self.emit(cur, "How to read these numbers", "Definitions, sources, time window and limits for every figure on ComplaintOdds.",
                   "\n".join(parts), [("How to read this", cur)])
+
+    def families_method(self, cur, st):
+        """The method page's list of the insurers whose companies are added up, each with the list it was read from."""
+        if not st.get("families"):
+            return ""
+        items = "".join(
+            f'<li>{self.a(cur, self.p_family(st, fam), esc(fam["name"]))}: {num(fam["count"])} companies ('
+            + ", ".join(f'<a href="{esc(url)}">{esc(words)}</a>' for url, words in fam["sources"]) + ")</li>"
+            for fam in sorted(st["families"], key=lambda f: f["name"].lower()))
+        return ('<h3 class="q">One insurer, several companies</h3>'
+                "<p>A well-known insurer often writes its policies through several companies, and the state files each complaint "
+                "under the company that wrote the policy. For the insurers below, one page adds those companies up. A company "
+                "is counted with an insurer only when the insurer's own page names it, and a company that merely shares a word "
+                f"with the name is left out. The pages were read in {FAMILIES_READ}. A complaint that names two companies of one "
+                "insurer is counted for each.</p>"
+                + f"<ul>{items}</ul>")
 
     @staticmethod
     def brands_method(st):
@@ -2074,6 +2260,18 @@ class Site:
                 f"<p>{SITE_NAME} is an independent project. It is not a law firm, an insurer or a government agency{money}</p>"
                 "<p>The pages are built by a program that counts the state records and writes the same sentences for every company, so no company gets special treatment.</p>"
                 f'<p>{self.a(cur, "method/", "How to read these numbers")}</p></div></section>'
+                '<section class="sec"><h2>How the pages are made</h2><div class="prose"><ul>'
+                "<li>Every week the program downloads each state's complaint file, counts it and rebuilds every page. No figure is typed in by hand, and none is estimated.</li>"
+                "<li>The sentences are fixed wording with the counted numbers filled in. A page is not written afresh each week, and no text is generated when the pages are rebuilt.</li>"
+                "<li>The program and its wording were written with an AI coding assistant. The figures are not its work: they are ordinary counts of the state's records.</li>"
+                "<li>What a state's insurance department does with a complaint, and what Texas law says about claim deadlines, are summaries of the department's own pages and of the statute. Each one links to the page it was read from.</li>"
+                "</ul></div></section>"
+                '<section class="sec"><h2>How it is checked</h2><div class="prose"><ul>'
+                "<li>Before anything is published, the program runs its tests, rebuilds the site and checks every link. If a state's file is smaller than expected, out of date, or gives impossible counts, nothing is published and the last good pages stay up.</li>"
+                "<li>For Texas auto and home insurers, the state's own yearly count of confirmed complaints is set against the count this site makes from the complaint records.</li>"
+                f'<li>Anyone can repeat the counts. Each ledger can be downloaded as a file, and the program is public at <a href="{REPO_URL}">{esc(REPO_URL.split("//", 1)[1])}</a>.</li>'
+                f"<li>If a figure here ever differs from a state's own file, the state's file is right. Write to {MAIL} and it will be corrected.</li>"
+                "</ul></div></section>"
                 + self.paid_section() +
                 f'<section class="sec"><h2>Who runs this</h2><div class="prose"><p>{esc(WHO_RUNS)}</p>'
                 f"<p>Corrections, questions and press: {MAIL}</p></div></section>")
@@ -2106,8 +2304,7 @@ class Site:
                 '<section class="sec"><h2>The summary builder</h2><div class="prose">'
                 "<p>The complaint summary builder runs entirely in your browser. What you type is not sent to this site or to anyone else. "
                 "It leaves your device only when you copy it and paste it somewhere yourself.</p>"
-                f"{tools}"
-                "<p>The pages load their typefaces from Google Fonts, which means your browser requests the font files from Google.</p></div></section>")
+                f"{tools}</div></section>")
         if counted:     # what is counted, what is not, and how a visitor can stay out of the count
             body += ('<section class="sec"><h2>Counting visits</h2><div class="prose">'
                      "<p>This site uses Google Analytics to count visits. Each page loads a script from Google, and Google sets "
@@ -2172,6 +2369,8 @@ class Site:
                     out.append(link(f"{state} {ln['adj']} insurers ranked by that share", self.p_rank(st, ln)))
                 if ln.get("rates"):
                     out.append(link(f"{state} {ln['adj']} insurers by confirmed complaints per 100,000 policies", self.p_rates(st, ln)))
+            out += [link(f"{fam['name']} companies in {state}, added up", self.p_family(st, fam),
+                         f"{num(fam['all'].n)} complaints against {fam['count']} companies") for fam in st.get("families", ())]
             out += [link(q, to) for q, to in self.asked(st)]
             if self.p_deadline(st):
                 out.append(link(f"{state} claim deadline check", self.p_deadline(st),
@@ -2197,6 +2396,8 @@ class Site:
                 self.third_party_page(st)
             if self.p_deadline(st):
                 self.deadline_page(st)
+            for fam in st.get("families", ()):
+                self.family_page(st, fam)
             for ln in st["lines"].values():
                 self.line_page(st, ln)
                 self.rank_page(st, ln)
@@ -2211,9 +2412,24 @@ class Site:
         self.about_page()
         self.privacy_page()
         self.not_found()
-        urls = "".join(f"<url><loc>{SITE_URL}/{p}</loc><lastmod>{self.built.isoformat()}</lastmod></url>" for p in self.paths)
+        # The sitemap gives each page the day its content last changed, not the day of this build. The content is the
+        # page's title, its description and what sits inside <main>: its own words and figures, without the shared
+        # head and footer.
+        dates = {}
+        for p in self.paths:
+            doc = self.pages[p + "index.html"]
+            own = [re.search(pattern, doc, re.S).group(1) for pattern in (
+                r"<title>(.*?)</title>", r'<meta name="description" content="(.*?)">', r"<main>(.*)</main>")]
+            mark = hashlib.sha256("\n".join(own).encode("utf-8")).hexdigest()[:16]
+            before = self.previous.get(p) or {}
+            same = before.get("print") == mark and re.fullmatch(r"\d{4}-\d\d-\d\d", str(before.get("date", "")))
+            dates[p] = {"print": mark, "date": before["date"] if same else self.built.isoformat()}
+            if not same:
+                self.changed.append(p)
+        urls = "".join(f"<url><loc>{SITE_URL}/{p}</loc><lastmod>{dates[p]['date']}</lastmod></url>" for p in self.paths)
         self.pages["sitemap.xml"] = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                                      + urls + "</urlset>\n")
+        self.pages["page-dates.json"] = json.dumps(dates, separators=(",", ":")) + "\n"      # read back by the next build
         self.pages["robots.txt"] = f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}/sitemap.xml\n"
         self.pages["llms.txt"] = self.llms_txt()
         if self.adsense:        # the line Google asks a publisher to serve at /ads.txt: its id without the leading "ca-"

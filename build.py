@@ -20,7 +20,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from odds import connecticut, texas, texas_policies
-from odds.config import STATES, WINDOW_MONTHS
+from odds.config import SITE_URL, STATES, WINDOW_MONTHS
 from odds.render import Site
 
 ROOT = Path(__file__).resolve().parent
@@ -106,6 +106,29 @@ def load_policies(code, state):
                              f"{rates['agree']} of {rates['matched']} companies")
 
 
+def last_published(offline):
+    """What the live site says about its own pages: for each, a fingerprint of its content and the day it last changed.
+
+    The build reads it so that a page whose content is the same keeps its date in the sitemap. The file is
+    /page-dates.json on the live site, written by the build before this one. Offline, the copy saved in data/ is
+    used. With neither, every page counts as changed today, which is right for a first publish.
+    """
+    saved = DATA / "page-dates.json"
+    if not offline:
+        try:
+            req = urllib.request.Request(f"{SITE_URL}/page-dates.json", headers={"User-Agent": "ComplaintOdds site builder"})
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                saved.write_bytes(resp.read())
+        except Exception as exc:        # not there yet, or the site cannot be reached: go on without it
+            print(f"no page dates from the live site ({exc}); every page will be dated today")
+            saved.unlink(missing_ok=True)
+    try:
+        dates = json.loads(saved.read_text(encoding="utf-8"))
+        return dates if isinstance(dates, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--offline", action="store_true", help="reuse data/*.csv instead of downloading")
@@ -116,7 +139,7 @@ def main():
         for code in STATES:
             download(code)
     states = [load(code) for code in STATES]
-    site = Site(states, date.today(), preview=args.preview)
+    site = Site(states, date.today(), preview=args.preview, previous=None if args.preview else last_published(args.offline))
     pages = site.build()
 
     out = ROOT / ("dist-preview" if args.preview else "dist")
@@ -148,6 +171,8 @@ def main():
                     status["states"][st["code"]]["lines"][k]["policy_year"] = ln["rates"]["year"]
                     status["states"][st["code"]]["lines"][k]["per_100k_policies"] = round(ln["rates"]["rate"], 2)
         (ROOT / "status.json").write_text(json.dumps(status, indent=2) + "\n", encoding="utf-8")
+        # The pages whose content changed since the last publish. The workflow tells search engines about these only.
+        (ROOT / "changed-urls.txt").write_text("".join(f"{SITE_URL}/{p}\n" for p in site.changed), encoding="utf-8")
     for st in states:
         for ln in st["lines"].values():
             print(f"{st['name']:12} {ln['name']:15} {ln['all'].n:6,} complaints  {len(ln['companies']):3} companies  "
@@ -159,6 +184,8 @@ def main():
     for st in states:       # a name in the brand list that no longer matches a company page: worth a look, not an error
         if st.get("brands_unused"):
             print(f"{st['name']}: the brand list names companies that have no page: {'; '.join(st['brands_unused'])}")
+    if not args.preview:
+        print(f"{len(site.changed)} of {len(site.paths)} pages changed since the last publish")
     print(f"wrote {len(pages)} files to {out.name}/")
 
 

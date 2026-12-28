@@ -1,5 +1,7 @@
 data/*.csv
 dist/
 dist-preview/
+changed-urls.txt
+data/page-dates.json
 __pycache__/
 *.pyc

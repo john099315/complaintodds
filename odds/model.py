@@ -136,6 +136,17 @@ class Tally:
         return {"count": len(a), "total": sum(a), "median": statistics.median(a), "p25": q[0], "p75": q[2], "max": a[-1]}
 
 
+def merged(tallies):
+    """One Tally for the complaints of several: the counts added, the days and the dollars pooled."""
+    out = Tally()
+    for t in tallies:
+        out.n += t.n
+        out.m.update(t.m)
+        out.days.extend(t.days)
+        out.amounts.extend(t.amounts)
+    return out
+
+
 def unique_slugs(names):
     """name -> slug, with -2, -3 suffixes if two names collapse to the same slug."""
     seen, out = Counter(), {}

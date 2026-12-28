@@ -28,6 +28,9 @@ GOOGLE_TAG = "GTM-T6HGJ6M3"
 WINDOW_MONTHS = 48          # rolling window of closed complaints
 CELL_MIN = 20               # smallest group we print a percentage for
 TITLE_MAX = 70              # longest page title we aim for; a very long company name can still push past it
+COMPANY_TITLE_MAX = 80      # a company page's title always says "complaints" after the name, so it may run this long
+# Where the program that builds the site is kept, in public. The About page links to it.
+REPO_URL = "https://github.com/john099315/complaintodds"
 
 LINES = OrderedDict([
     ("auto", {"name": "Auto insurance", "slug": "auto-insurance", "adj": "auto"}),
@@ -197,6 +200,203 @@ CT_SEGMENTS_BY_LINE = {
         ("Disability Income", "Disability income"),
     ]),
 }
+
+
+# ---- Insurers that sell under one name through several companies ----
+# A state files each complaint under the company that wrote the policy, so one well-known insurer is spread over
+# several pages. Each family below gets one page per state that adds its companies up, when at least two of them
+# have a page there.
+#   name     what people call the insurer
+#   listed   one sentence saying what the insurer's own page calls these companies
+#   sources  the pages where every member below was read, by name, in December 2026: (address, words for the link)
+#   members  the legal names, as the insurer's page gives them. A state's spelling may differ in case, punctuation
+#            or "&" for "and". A spelling that differs by more than that is listed as well, with a note.
+# Add a company only after reading its name on the insurer's own page. A company that merely shares a word with the
+# family is not a member: Utica First is not part of Utica Mutual, and Ranchers and Farmers Mutual is not Farmers.
+FAMILIES_READ = "December 2026"
+FAMILIES = OrderedDict([
+    ("state-farm", {
+        "name": "State Farm",
+        "listed": "State Farm's privacy notice names each of them among the State Farm family of companies.",
+        "sources": [("https://www.statefarm.com/customer-care/privacy-security/privacy", "State Farm's list")],
+        "members": ["State Farm Mutual Automobile Insurance Company", "State Farm County Mutual Insurance Company of Texas",
+                    "State Farm Lloyds", "State Farm Fire and Casualty Company", "State Farm Life Insurance Company"],
+    }),
+    ("allstate", {
+        "name": "Allstate",
+        "listed": "Allstate names each of them among its underwriting companies.",
+        "sources": [("https://www.allstate.com/underwriting-companies", "Allstate's list")],
+        "members": ["Allstate County Mutual Insurance Company", "Allstate Fire and Casualty Insurance Company",
+                    "Allstate Indemnity Company", "Allstate Insurance Company", "Allstate North American Insurance Company",
+                    "Allstate Texas Lloyd's", "Allstate Vehicle and Property Insurance Company", "Esurance Insurance Company",
+                    "Allstate Property and Casualty Insurance Company", "Allstate Northbrook Indemnity Company"],
+    }),
+    ("geico", {
+        "name": "GEICO",
+        "listed": "GEICO names each of them among the companies that market together under the GEICO name.",
+        "sources": [("https://www.geico.com/about/corporate/corporate-ownership/", "GEICO's list")],
+        "members": ["Government Employees Insurance Company", "GEICO Advantage Insurance Company", "GEICO Casualty Company",
+                    "GEICO Choice Insurance Company", "GEICO County Mutual Insurance Company", "GEICO General Insurance Company",
+                    "GEICO Indemnity Company", "GEICO Secure Insurance Company", "GEICO Texas County Mutual Insurance Company",
+                    "GEICO Marine Insurance Company"],
+    }),
+    ("usaa", {
+        "name": "USAA",
+        "listed": "USAA names each of them among the companies that provide its property and casualty insurance.",
+        "sources": [("https://www.usaa.com/", "USAA's list")],
+        "members": ["United Services Automobile Association", "USAA Casualty Insurance Company",
+                    "USAA General Indemnity Company", "Garrison Property and Casualty Insurance Company",
+                    "USAA County Mutual Insurance Company"],
+    }),
+    ("progressive", {
+        "name": "Progressive",
+        "listed": "Progressive names each of them in its family of companies.",
+        "sources": [("https://www.progressive.com/support/legal/privacy-jobs/", "Progressive's list")],
+        "members": ["Progressive County Mutual Insurance Company", "Progressive Casualty Insurance Company",
+                    "Progressive Direct Insurance Company", "American Strategic Insurance Corp.", "ASI Lloyds",
+                    "United Financial Casualty Company", "Progressive Max Insurance Company", "Progressive Specialty Insurance Company",
+                    "Progressive Northern Insurance Company", "Progressive Preferred Insurance Company",
+                    "Progressive Advanced Insurance Company", "Progressive Select Insurance Company",
+                    "Progressive Universal Insurance Company", "Progressive Paloverde Insurance Company",
+                    "Progressive Premier Insurance Company of Illinois", "ASI Select Insurance Corp."],
+    }),
+    ("liberty-mutual", {
+        "name": "Liberty Mutual",
+        "listed": "Liberty Mutual names each of them among its underwriting companies.",
+        "sources": [("https://www.libertymutual.com/underwriting-companies", "Liberty Mutual's list")],
+        # Not on that page, so left out: Safeco Insurance Company of Illinois, Safeco Lloyds Insurance Company and Liberty
+        # Surplus Insurance Corporation. Liberty National Life and Liberty Bankers Life belong to other groups.
+        "members": ["Liberty County Mutual Insurance Company", "Liberty Insurance Corporation", "Liberty Mutual Fire Insurance Company",
+                    "Liberty Mutual Insurance Company", "Liberty Mutual Personal Insurance Company", "LM General Insurance Company",
+                    "Safeco Insurance Company of Indiana", "American Economy Insurance Company", "General Insurance Company of America",
+                    "First National Insurance Company of America", "Liberty Lloyds of Texas Insurance Company", "LM Insurance Corporation",
+                    "Safeco Insurance Company of America", "Safeco Insurance Company of Oregon", "The First Liberty Insurance Corporation",
+                    "Liberty Personal Insurance Company", "American States Insurance Company",
+                    "American States Preferred Insurance Company", "Peerless Insurance Company", "The Ohio Casualty Insurance Company",
+                    "Wausau Underwriters Insurance Company"],
+    }),
+    ("farmers", {
+        "name": "Farmers Insurance",
+        "listed": "Farmers names each of them among its companies for the state.",
+        "sources": [("https://www.farmers.com/companies/state/", "Farmers' list")],
+        "members": ["Farmers Texas County Mutual Insurance Company", "Texas Farmers Insurance Company",
+                    "Mid-Century Insurance Company of Texas", "Farmers Lloyds Insurance Company of Texas",
+                    "Farmers Property and Casualty Insurance Company", "Farmers Casualty Insurance Company",
+                    "Farmers Direct Property and Casualty Insurance Company", "Farmers Group Property and Casualty Insurance Company",
+                    "Economy Preferred Insurance Company", "Truck Insurance Exchange", "Farmers New World Life Insurance Company",
+                    "Foremost County Mutual Insurance Company", "Foremost Lloyds of Texas",
+                    "Foremost Insurance Company Grand Rapids, Michigan", "Foremost Property and Casualty Insurance Company",
+                    "Foremost Signature Insurance Company", "Economy Fire & Casualty Company", "Economy Premier Assurance Company",
+                    "Farmers Insurance Exchange", "Fire Insurance Exchange", "Mid-Century Insurance Company", "Toggle Insurance Company",
+                    "Bristol West Insurance Company", "Security National Insurance Company", "21st Century Casualty Company",
+                    "21st Century Centennial Insurance Company", "21st Century Insurance Company",
+                    "21st Century North America Insurance Company", "21st Century Premier Insurance Company"],
+    }),
+    ("texas-farm-bureau", {
+        "name": "Texas Farm Bureau Insurance",
+        "listed": "Texas Farm Bureau Insurance names each of them among its companies.",
+        "sources": [("https://www.txfb-ins.com/about-us", "Texas Farm Bureau Insurance's list")],
+        "members": ["Texas Farm Bureau Mutual Insurance Company", "Texas Farm Bureau Underwriters",
+                    "Texas Farm Bureau Casualty Insurance Company", "Farm Bureau County Mutual Insurance Company of Texas",
+                    "Southern Farm Bureau Life Insurance Company"],
+    }),
+    ("unitedhealthcare", {
+        "name": "UnitedHealthcare",
+        "listed": "UnitedHealthcare names each of them among the companies that provide or administer its coverage.",
+        "sources": [("https://www.uhc.com/legal/legal-entities", "UnitedHealthcare's list"),
+                    ("https://www.uhone.com/about-us", "its page on Golden Rule")],
+        # The last name is Connecticut's spelling of Oxford Health Insurance, Inc.
+        "members": ["UnitedHealthcare Insurance Company", "UnitedHealthcare of Texas, Inc.", "Golden Rule Insurance Company",
+                    "Oxford Health Insurance, Inc.", "Oxford Health Plans (CT), Inc.", "Oxford Health Insurance, Incorporated",
+                    "UnitedHealthcare Benefits of Texas, Inc.", "United HealthCare Services, Inc."],
+    }),
+    ("aetna", {
+        "name": "Aetna",
+        "listed": "Aetna names each of them among the Aetna companies.",
+        "sources": [("https://www.aetna.com/legal-notices/privacy.html", "Aetna's list"),
+                    ("https://www.aetna.com/content/dam/aetna/pdfs/aetnacom/healthcare-professionals/documents-forms/newyork-affiliates-list.pdf",
+                     "its list of affiliates")],
+        "members": ["Aetna Life Insurance Company", "Aetna Health Inc.", "Aetna Health and Life Insurance Company",
+                    "Aetna Health Insurance Company", "Aetna Better Health Inc.", "Aetna Insurance Company"],
+    }),
+    ("cigna", {
+        "name": "Cigna",
+        "listed": "Cigna names each of them among the companies that provide Cigna Healthcare coverage.",
+        "sources": [("https://www.cigna.com/legal/compliance/cigna-company-names", "Cigna's list")],
+        "members": ["Cigna Health and Life Insurance Company", "Cigna HealthCare of Texas, Inc.",
+                    "Cigna Dental Health of Texas, Inc.", "Cigna HealthCare of Connecticut, Inc."],
+    }),
+    ("humana", {
+        "name": "Humana",
+        "listed": "Humana names each of them among the Humana companies that offer or insure its plans.",
+        "sources": [("https://www.humana.com/vision-insurance/vision-resources/how-to-choose-an-eye-doctor", "Humana's list")],
+        "members": ["Humana Insurance Company", "Humana Health Plan of Texas, Inc.", "HumanaDental Insurance Company",
+                    "Humana Insurance Company of Kentucky"],
+    }),
+    ("connecticare", {
+        "name": "ConnectiCare",
+        "listed": "ConnectiCare names each of them as a company that underwrites its coverage in Connecticut.",
+        "sources": [("https://www.connecticare.com/en/-/media/Project/PWS/Microsites/ConnectiCare/PDFs/Members/Ct/2027/CTBrochure2027E.pdf",
+                     "ConnectiCare's notice")],
+        "members": ["ConnectiCare, Inc.", "ConnectiCare Benefits, Inc.", "ConnectiCare Insurance Company, Inc."],
+    }),
+    ("travelers", {
+        "name": "Travelers",
+        "listed": "Travelers names each of them among its wholly owned insurance subsidiaries.",
+        "sources": [("https://www.travelers.com/about-travelers/subsidiaries", "Travelers' list")],
+        # Travelers Excess and Surplus Lines Company is not on that page, so it is left out.
+        "members": ["The Travelers Home and Marine Insurance Company", "Travelers Personal Insurance Company",
+                    "The Standard Fire Insurance Company", "The Travelers Indemnity Company", "Travelers Lloyds of Texas Insurance Company",
+                    "Travelers Property Casualty Company of America", "The Travelers Casualty Company",
+                    "Travelers Personal Security Insurance Company", "Travelers Casualty Insurance Company of America",
+                    "The Travelers Indemnity Company of America", "The Travelers Indemnity Company of Connecticut",
+                    "Travelers Casualty Company of Connecticut", "The Automobile Insurance Company of Hartford, Connecticut",
+                    "Travelers Casualty and Surety Company of America", "Travelers Casualty and Surety Company",
+                    "Travelers Constitution State Insurance Company", "Travelers Commercial Insurance Company",
+                    "The Charter Oak Fire Insurance Company", "The Phoenix Insurance Company", "Travelers Commercial Casualty Company"],
+    }),
+    ("the-hartford", {
+        "name": "The Hartford",
+        "listed": "The Hartford names each of them among its wholly owned insurance subsidiaries.",
+        "sources": [("https://www.thehartford.com/legal-notice", "The Hartford's list")],
+        # Not The Hartford's, whatever the name: Hartford Steam Boiler, and The Automobile Insurance Company of Hartford,
+        # Connecticut, which Travelers lists as its own.
+        "members": ["Trumbull Insurance Company", "Nutmeg Insurance Company", "Hartford Insurance Company of the Southeast",
+                    "Hartford Life and Accident Insurance Company", "Twin City Fire Insurance Company", "Sentinel Insurance Company, Ltd.",
+                    "Hartford Fire Insurance Company", "Hartford Accident and Indemnity Company", "Hartford Casualty Insurance Company",
+                    "Hartford Insurance Company of the Midwest", "Property and Casualty Insurance Company of Hartford",
+                    "Hartford Underwriters Insurance Company", "Hartford Insurance Company of Illinois",
+                    "Hartford Lloyd's Insurance Company", "Pacific Insurance Company, Limited"],
+    }),
+    ("aaa-texas", {
+        "name": "AAA Texas",
+        "listed": "AAA says these two companies provide AAA insurance for Texas residents.",
+        "sources": [("https://ace.aaa.com/insurance/auto-insurance/cmp/sem/tx.html", "AAA's notice")],
+        "members": ["Auto Club County Mutual Insurance Company", "Auto Club Indemnity Company"],
+    }),
+    ("aaa", {
+        "name": "AAA",
+        "listed": "The CSAA Insurance Group, which sells AAA insurance, names each of them among the companies that provide it.",
+        "sources": [("https://csaa-insurance.aaa.com/", "CSAA's notice")],
+        "members": ["CSAA Affinity Insurance Company", "CSAA General Insurance Company", "CSAA Fire & Casualty Insurance Company",
+                    "CSAA Insurance Exchange"],
+    }),
+    ("mercury", {
+        "name": "Mercury Insurance",
+        "listed": ("Mercury General's annual report names each of them among its insurance companies. It also says American Mercury "
+                   "Lloyds Insurance Company took the name Mercury Insurance Company of Texas in August 2025."),
+        "sources": [("https://www.mercuryinsurance.com/assets/pdf/Mercury-General-Corp-Annual-Report-2025.pdf", "Mercury's annual report")],
+        "members": ["Mercury County Mutual Insurance Company", "American Mercury Insurance Company",
+                    "American Mercury Lloyds Insurance Company", "Mercury Insurance Company of Texas"],
+    }),
+    ("germania", {
+        "name": "Germania Insurance",
+        "listed": "Germania names each of them among the Germania companies.",
+        "sources": [("https://www.germaniainsurance.com/about", "Germania's page")],
+        "members": ["Germania Farm Mutual Insurance Association", "Germania Select Insurance Company", "Germania Insurance Company",
+                    "Germania Fire & Casualty Company"],
+    }),
+])
 
 STATES = OrderedDict([
     ("tx", {
@@ -370,6 +570,9 @@ STATES = OrderedDict([
              ("Corebridge Financial", "https://investors.corebridgefinancial.com/news/news-details/2025/Corebridge-Financial-"
                                       "Announces-Availability-of-Life-Insurance-Products-Through-Allstate-Financial-Services/default.aspx")),
             ("Auto Club Indemnity Company", ("AAA Texas", "https://ace.aaa.com/insurance/auto-insurance/cmp/sem/tx.html")),
+            # The same page says this county mutual provides AAA auto insurance for Texas residents, and nothing else.
+            ("Auto Club County Mutual Insurance Company", ("AAA Texas", "https://ace.aaa.com/insurance/auto-insurance/cmp/sem/tx.html")),
+            ("United Services Automobile Association", ("USAA", "https://www.usaa.com/")),
             ("Mid-Century Insurance Company of Texas", ("Farmers Insurance", "https://www.farmers.com/companies/state/")),
             ("MGA Insurance Company, Inc.", ("GAINSCO", "https://www.gainsco.com/")),
             ("Freedom Life Insurance Company of America", ("USHEALTH Group", "https://www.ushealthgroup.com/")),
@@ -460,6 +663,7 @@ STATES = OrderedDict([
             ("CSAA Affinity Insurance Company", ("AAA", "https://csaa-insurance.aaa.com/")),
             ("LM General Insurance Company", ("Liberty Mutual", "https://www.libertymutual.com/underwriting-companies")),
             ("Garrison Property and Casualty Insurance Company", ("USAA", "https://www.usaa.com/")),
+            ("United Services Automobile Association", ("USAA", "https://www.usaa.com/")),
             ("Metropolitan Life Insurance Company", ("MetLife", "https://www.metlife.com/")),
             ("Government Employees Insurance Company", ("GEICO", "https://www.geico.com/about/corporate/")),
             ("Economy Preferred Insurance Company", ("Farmers Insurance", "https://www.farmers.com/companies/state/")),
