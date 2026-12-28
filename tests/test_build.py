@@ -12,9 +12,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import build                                          # noqa: E402
-from odds import config, connecticut, texas, texas_policies          # noqa: E402
+from odds import config, connecticut, deadlines, texas, texas_policies          # noqa: E402
 from odds.model import Tally, clean_name, name_forms, name_key, per_100k, slugify, unique_slugs, window_start   # noqa: E402
-from odds.render import ABOUT, PAID_LINK, Site, fit, gap, ordinal, rate_text, year_change        # noqa: E402
+from odds.render import ABOUT, DEADLINE_NOTICE, PAID_LINK, Site, fit, gap, ordinal, rate_text, year_change        # noqa: E402
 from odds.tips import TIPS, TIPS_BY_LINE, tips        # noqa: E402
 
 TX_FIELDS = ["complaint_number", "respondent_name", "complainant_role", "reason", "complaint_confirmed_code", "disposition",
@@ -1044,6 +1044,169 @@ class RevenueSwitchTests(Small):
         self.assertEqual(list(pages), ["index.html"])
         self.assertNotIn("adsbygoogle", pages["index.html"])
         self.assertNotIn("Paid link", pages["index.html"])
+
+
+class DeadlinePageTests(Small):
+    """The Texas claim deadline check: what the page says, what it links to, and what links to it."""
+
+    PATH = "texas/claim-deadline-check/"
+
+    def setUp(self):
+        super().setUp()
+        # five more insurers with a delayed home claim and a delayed health claim, so both lines get a delay page
+        rows = [tx_row(8000 + 10 * i + j, 300 + 10 * i + j, f"{kind} Carrier {i} Company", "Claim Settled", cov=cov)
+                for i in range(5) for j, (kind, cov) in enumerate((("Home", "Homeowners"), ("Health", "Accident and Health")))]
+        self.pages = built(texas_rows=rows)
+        self.raw = self.pages[self.PATH + "index.html"]
+        self.said = text(self.raw)
+
+    def test_the_page_is_built_for_texas_and_is_in_the_sitemap(self):
+        self.assertEqual(title(self.raw), "How long does an insurance company have to pay a claim in Texas?")
+        self.assertLessEqual(len(title(self.raw)), config.TITLE_MAX)
+        self.assertIn("<h1>Texas claim deadline check</h1>", self.raw)
+        desc = re.search(r'<meta name="description" content="(.*?)">', self.raw).group(1)
+        self.assertEqual(desc, "Free Texas claim deadline check. Enter your dates to see when state law says an insurer must "
+                               "acknowledge, accept or reject, and pay a claim on your own policy.")
+        self.assertLessEqual(len(desc), 160)
+        self.assertIn(f"/{self.PATH}</loc>", self.pages["sitemap.xml"])
+        self.assertIn(f'<link rel="canonical" href="{config.SITE_URL}/{self.PATH}">', self.raw)
+        self.assertIn('"@type": "FAQPage"', self.raw)
+        self.assertIn('aria-label="Breadcrumb"', self.raw)
+        self.assertFalse([p for p in self.pages if "claim-deadline-check" in p and not p.startswith("texas/")])
+        check_links(self, self.pages)
+
+    def test_the_notice_stands_at_the_top_of_the_tool_and_beside_the_result(self):
+        self.assertEqual(DEADLINE_NOTICE, "This tool gives general information about deadlines in Texas law. It is not legal advice "
+                                          "and is not a substitute for the advice of an attorney.")
+        box = f'<p class="notice">{DEADLINE_NOTICE}</p>'
+        tool = self.raw.split('<div class="card" id="deadline">')[1].split('<script id="dl-rules"')[0]
+        self.assertEqual(tool.count(box), 2)
+        self.assertTrue(tool.startswith(box))                           # before the first box to fill in
+        first, second = [m.start() for m in re.finditer(re.escape(box), tool)]
+        self.assertLess(first, tool.index('id="dl-notice"'))
+        self.assertLess(tool.index('id="dl-paid"'), second)             # after the form
+        self.assertTrue(tool[second + len(box):].startswith('<div id="dl-out"'))        # and right beside the result
+        css = (Path(__file__).resolve().parent.parent / "assets" / "site.css").read_text(encoding="utf-8")
+        rule = re.search(r"\.notice\{([^}]*)\}", css).group(1)
+        self.assertIn("font-weight:700", rule)
+        self.assertIn("border:2px solid", rule)
+
+    def test_the_form_has_what_the_script_reads(self):
+        for name in ("deadline", "dl-notice", "dl-ack", "dl-items", "dl-more", "dl-decision", "dl-outcome", "dl-act", "dl-paid",
+                     "dl-surplus", "dl-cat", "dl-clear", "dl-out", "dl-rules"):
+            self.assertEqual(self.raw.count(f'id="{name}"'), 1, name)
+        self.assertEqual(self.raw.count('<input type="date"'), 7)
+        self.assertEqual(len(deadlines.FIELDS), 7)
+        for field in deadlines.FIELDS:
+            self.assertIn(f'<input type="date" id="dl-{field}">', self.raw)
+        self.assertNotIn("<form", self.raw)                             # nothing to submit, nowhere to send it
+        rules = json.loads(re.search(r'<script id="dl-rules" type="application/json">(.*?)</script>', self.raw).group(1))
+        self.assertEqual(rules, deadlines.RULES)                        # the script counts with the numbers the tests check
+        self.assertIn('<script src="../../assets/deadline.js" defer></script>', self.raw)
+        script = (Path(__file__).resolve().parent.parent / "assets" / "deadline.js").read_text(encoding="utf-8")
+        for name in re.findall(r'getElementById\("([^"]+)"\)', script):
+            self.assertIn(f'id="{name}"', self.raw, name)
+        others = [p for p, page in self.pages.items() if "deadline.js" in page]
+        self.assertEqual(others, [self.PATH + "index.html"])            # no other page loads the tool's script
+
+    def test_the_page_says_what_it_covers_and_what_it_does_not(self):
+        said = self.said
+        for words in (
+            "It covers a claim on your own policy.",
+            "It does not cover a claim against another driver's insurer.",
+            "It does not cover health claims.",
+            "Health claims follow other rules.",
+            "It does not cover workers' compensation.",
+            "It does not cover lawsuits.",
+            "The tool skips Saturdays, Sundays and these national holidays: New Year's Day, Martin Luther King, Jr., Day, "
+            "Presidents' Day, Memorial Day, Independence Day, Labor Day, Veterans Day, Thanksgiving Day and Christmas Day.",
+            "Texas law also lists state holidays: January 19, March 2, April 21, June 19, August 27, the Friday after "
+            "Thanksgiving Day, December 24 and December 26. The tool does not skip them. A state holiday can move a date by a day.",
+            "The statute says the 15th day. The Texas Department of Insurance's consumer pages say 15 business days. "
+            "The tool gives both dates.",
+            "A date that looks late means the insurer may have missed a deadline. It is not proof.",
+            "The dates you enter stay in your browser. This page does not send them anywhere.",
+            "This page cannot tell you whether an insurer owes your claim or owes interest. It only counts days.",
+        ):
+            self.assertIn(words, said)
+        # a date that looks late is never stated as a fact, and the page gives no advice beyond the complaint steps
+        for never in ("has missed", "missed the deadline", "broke the law.", "you should", "You should", "hire", "sue ", "entitled"):
+            self.assertNotIn(never, said.replace("is not proof that the insurer broke the law.", ""))
+        nxt = self.raw.split('<section class="sec" id="next">')[1].split("</section>")[0]
+        self.assertIn('<ol class="steps">', nxt)                        # the same three steps the other pages give
+        self.assertIn('href="../../file-a-complaint/"', nxt)
+        self.assertIn("what-happens-after-you-file/", nxt)
+
+    def test_the_time_limits_on_the_page_are_the_ones_in_the_rules(self):
+        said = self.said
+        for words in (
+            "15 days to acknowledge it, 15 business days to accept or reject it once it has what it asked for, and "
+            "5 business days to pay once it agrees to pay.",
+            "15 days. For a surplus lines insurer, 30 business days",
+            "Accept or reject the claim in writing 15 business days",
+            "45 days more",
+            "5 business days. For a surplus lines insurer, 20 business days",
+            "Outside limit on delay in paying a claim the insurer owes 60 days",
+            "15 days more on each limit",
+            "it has 30 days to accept or reject the claim, not 15 business days",
+            "has 90 days to pay or to take the question to a court",
+            "it owes interest on the claim at 18 percent a year, and reasonable attorney's fees. That is section 542.060.",
+            "5 percentage points above the state's interest rate for court judgments",
+        ):
+            self.assertIn(words, said)
+        for section in ("Section 542.055", "Section 542.056", "Section 542.057", "Section 542.058", "Section 542.059"):
+            self.assertIn(section, said)
+        # every page that was read is linked: the statute, and the department's own pages
+        tool = config.STATES["tx"]["deadlines"]
+        for _, url in list(tool["law"].values()) + list(tool["department"].values()):
+            self.assertIn(f'href="{url}"', self.raw)
+        self.assertTrue(all(url.startswith("https://tcss.legis.texas.gov/resources/") for _, url in tool["law"].values()))
+        self.assertIn("Sources, read in December 2026:", said)
+        # a changed number changes the page: nothing on it is typed in twice
+        saved = copy.deepcopy(deadlines.RULES)
+        try:
+            deadlines.RULES["pay"]["count"], deadlines.RULES["limit"]["count"] = 7, 75
+            again = text(built()[self.PATH + "index.html"])
+            self.assertIn("7 business days to pay once it agrees to pay", again)
+            self.assertIn("Outside limit on delay in paying a claim the insurer owes 75 days", again)
+            self.assertNotIn("60 days", again)
+        finally:
+            deadlines.RULES.clear()
+            deadlines.RULES.update(saved)
+
+    def test_the_pages_that_lead_to_the_tool(self):
+        there = "texas/claim-deadline-check/"
+        for path, up in (("texas/index.html", "../"), ("texas/how-long-does-a-complaint-take/index.html", "../../"),
+                         ("texas/auto-insurance/problems/claim-delay/index.html", "../../../../"),
+                         ("texas/home-insurance/problems/claim-delay/index.html", "../../../../"),
+                         ("file-a-complaint/index.html", "../")):
+            page = main_of(self.pages[path])
+            self.assertEqual(page.count(f'href="{up}{there}"'), 1, path)
+            self.assertIn("Texas law gives an insurer 15 days to acknowledge a claim on your own policy, 15 business days to accept "
+                          "or reject it and 5 business days to pay once it agrees to.", text("<body>" + page), path)
+        # a delay page still gives its points first, and the health delay page does not send people to a tool that is not for them
+        delay = self.pages["texas/auto-insurance/problems/claim-delay/index.html"]
+        self.assertLess(delay.index("<h2>What to put in a complaint about this</h2>"), delay.index("<h2>The time limits in Texas law</h2>"))
+        self.assertLess(delay.index("<h2>The time limits in Texas law</h2>"), delay.index("<h2>How these complaints ended</h2>"))
+        self.assertIn("texas/health-insurance/problems/claim-delay/index.html", self.pages)
+        for path, page in self.pages.items():
+            inside = main_of(page) if "<main>" in page else page
+            if path.startswith(("connecticut/", "texas/health-insurance/", "texas/life-insurance/")) or path.count("/") == 3 \
+                    and "/problems/" not in path:
+                self.assertNotIn("claim-deadline-check", inside, path)
+        # the tool leads back to the delay pages and to the builder
+        self.assertIn('href="../../texas/auto-insurance/problems/claim-delay/"', self.raw)
+        self.assertIn('href="../../texas/home-insurance/problems/claim-delay/"', self.raw)
+        self.assertIn("The Texas claim deadline check works the same way. The dates you enter stay in your browser.",
+                      text(self.pages["privacy/index.html"]))
+
+    def test_a_state_without_the_tool_gets_no_page_and_no_link(self):
+        del config.STATES["tx"]["deadlines"]
+        pages = built()
+        self.assertFalse([p for p in pages if "claim-deadline-check" in p])
+        self.assertNotIn("claim-deadline-check", "".join(pages.values()))
+        self.assertNotIn("deadline check", text(pages["privacy/index.html"]))
+        check_links(self, pages)
 
 
 if __name__ == "__main__":

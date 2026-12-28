@@ -151,6 +151,29 @@ td[data-l]::before{content:attr(data-l);display:block;font:500 10.5px/1.3 var(--
 .prose .q{font:700 17px/1.35 var(--body);text-transform:none;letter-spacing:0;margin:20px 0 6px}
 .prose .q:first-child{margin-top:0}
 
+/* the claim deadline check: a notice that cannot be missed, small hints under the boxes, one block for each step */
+.notice{background:var(--surface);border:2px solid var(--ink);border-left-width:8px;border-radius:4px;padding:12px 14px;font-weight:700;line-height:1.45;max-width:70ch;margin:0 0 18px}
+.out-head + .notice{margin-top:4px}
+.hint{font-size:13.5px;line-height:1.4;color:var(--ink-2);margin-top:6px}
+#dl-out{display:grid;gap:12px;margin:0 0 4px}
+.dl-step{background:var(--plane);border:1px solid var(--line);border-left:6px solid var(--ink-2);border-radius:4px;padding:14px 16px;display:grid;gap:7px}
+.dl-step.ok{border-left-color:var(--bar)}
+.dl-step.late{border-left-color:var(--ink)}
+.dl-step.between{border-left-style:dashed;border-left-color:var(--ink)}
+.dl-step.order{border-left-style:dotted;border-left-color:var(--ink)}
+.dl-step.wait,.dl-step.open{border-left-color:var(--line)}
+.dl-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px 14px;flex-wrap:wrap}
+.dl-step h3{font-size:22px;font-weight:700;margin:0}
+.dl-tag{font:500 11px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink);border:1px solid var(--ink-2);border-radius:3px;padding:3px 7px}
+.dl-step.ok .dl-tag{color:var(--blue);border-color:var(--blue)}
+.dl-step.late .dl-tag{background:var(--ink);color:var(--plane);border-color:var(--ink)}
+.dl-step.wait .dl-tag,.dl-step.open .dl-tag{color:var(--ink-2)}
+.dl-what,.dl-rule,.dl-line{font-size:14.5px;line-height:1.5;color:var(--ink-2);max-width:68ch}
+.dl-date{font-size:18px;line-height:1.35}
+.dl-date b{font-weight:800}
+.dl-verdict{font-weight:600;max-width:68ch}
+.dl-problem{border:1px dashed var(--ink);border-radius:4px;padding:10px 12px;font-weight:600}
+
 /* a paid link: one box set apart from the record cards by a dashed rule and its own label */
 .paid{border:1.5px dashed var(--ink-2);border-radius:6px;padding:14px 16px;margin:0 0 30px;max-width:66ch}
 .paid-row{display:flex;align-items:baseline;gap:8px 12px;flex-wrap:wrap;font-weight:600}

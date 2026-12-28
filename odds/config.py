@@ -284,6 +284,28 @@ STATES = OrderedDict([
             "time": ("One part of the wait has a stated limit: the department says auto and home insurers have 15 days "
                      "to respond to it and can ask for 10 more.", "auto"),
         },
+        # The claim deadline check, a page that counts the days Texas law gives an insurer on a first-party claim.
+        # The numbers and the section behind each one are in odds/deadlines.py. Every page listed here was read for
+        # this site in December 2026: reread them before changing a number or a sentence on that page.
+        "deadlines": {
+            "slug": "claim-deadline-check",
+            "read": "December 2026",
+            "lines": ["auto", "home"],      # the delay problem pages of these lines link to the tool
+            "law": OrderedDict([
+                ("542", ("Texas Insurance Code, chapter 542, subchapter B", "https://tcss.legis.texas.gov/resources/IN/htm/IN.542.htm")),
+                ("542A", ("Texas Insurance Code, chapter 542A", "https://tcss.legis.texas.gov/resources/IN/htm/IN.542A.htm")),
+                ("311", ("Texas Government Code, chapter 311", "https://tcss.legis.texas.gov/resources/GV/htm/GV.311.htm")),
+                ("662", ("Texas Government Code, chapter 662", "https://tcss.legis.texas.gov/resources/GV/htm/GV.662.htm")),
+                ("304", ("Texas Finance Code, chapter 304", "https://tcss.legis.texas.gov/resources/FI/htm/FI.304.htm")),
+            ]),
+            "department": OrderedDict([
+                ("paid", ("Steps to getting your home or car insurance claim paid",
+                          "https://www.tdi.texas.gov/tips/getting-your-insurance-claim-paid.html")),
+                ("deadlines", ("Insurance companies must meet deadlines to respond to Texas claims",
+                               "https://www.tdi.texas.gov/blog/insurance-claim-deadlines.html")),
+                ("beryl", ("Bulletin B-0014-24, on Hurricane Beryl claims", "https://tdi.texas.gov/bulletins/2024/B-0014-24.html")),
+            ]),
+        },
         # Names people know. Legal name as the state lists it -> (the name its policies are sold under, the page that says so).
         # Each page is on the website of the insurer or of its group, and was read in December 2026. Only companies whose
         # policies are sold under one such name. County mutuals and other carriers that write policies for several

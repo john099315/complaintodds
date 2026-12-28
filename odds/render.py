@@ -1,4 +1,5 @@
 """Renders every page of the site from the assembled state structures."""
+import calendar
 import csv
 import html
 import io
@@ -7,7 +8,7 @@ import re
 from collections import Counter
 from urllib.parse import urlencode, urlparse
 
-from . import config
+from . import config, deadlines
 from .config import CELL_MIN, CONTACT_EMAIL, FIND_DEFAULT, LINES, SITE_NAME, SITE_URL, TITLE_MAX, TOPICS
 from .model import name_forms, pct, per_100k
 from .shape import topic_label
@@ -317,10 +318,18 @@ BUILDER = """<div class="card" id="builder">
 <p class="note">Nothing you type here is sent anywhere. This page keeps it in your browser only.</p>
 </div>"""
 
+# The claim deadline check carries this notice at the top of the tool and again beside the result. Keep the words as they are.
+DEADLINE_NOTICE = ("This tool gives general information about deadlines in Texas law. It is not legal advice and is not a "
+                   "substitute for the advice of an attorney.")
 PAID_LINK = f"{SITE_NAME} may be paid when you ask for quotes through this link. That does not change any figure on this site."
 ADSENSE_SCRIPT = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"
 GOOGLE_PARTNER_SITES = "https://policies.google.com/technologies/partner-sites"     # how Google uses data from sites that use its services
 GOOGLE_AD_SETTINGS = "https://adssettings.google.com/"
+
+
+def span(rule):
+    """A time limit in words: '15 days', '15 business days'."""
+    return f"{rule['count']} {'business days' if rule['kind'] == 'business' else 'days'}"
 
 
 STEPS = """<ol class="steps">
@@ -385,6 +394,12 @@ class Site:
     @staticmethod
     def p_after(st):
         return f"{st['slug']}/what-happens-after-you-file/"
+
+    @staticmethod
+    def p_deadline(st):
+        """The claim deadline check of a state that has one, or None."""
+        tool = st.get("deadlines")
+        return f"{st['slug']}/{tool['slug']}/" if tool else None
 
     def questions(self, st):
         """A state's three question pages: (the question, its path)."""
@@ -473,8 +488,11 @@ class Site:
         return f'<a{c} href="{self.rel(cur, to)}">{text}</a>'
 
     # ---------- layout ----------
-    def emit(self, path, title, desc, body, crumbs=(), listed=True, file_name="index.html", base="", ld=(), st=None):
-        """Write one page. `st` is the state the page is about, for the footer's date and links; None for the rest."""
+    def emit(self, path, title, desc, body, crumbs=(), listed=True, file_name="index.html", base="", ld=(), st=None, scripts=()):
+        """Write one page. `st` is the state the page is about, for the footer's date and links; None for the rest.
+
+        `scripts` names the files in assets/ that only this page needs, loaded after the page script.
+        """
         pre = "../" * path.count("/")
         suffix = f" | {SITE_NAME}"         # the site's name goes after the title only when both fit
         full = title + suffix if path != "" and len(title) + len(suffix) <= TITLE_MAX else title
@@ -545,6 +563,7 @@ class Site:
             f"the payment.</p><p>{through} Pages built {long_date(self.built)}.</p>"
             f"{state_nav}<nav>{foot_nav}</nav></footer>\n</div>\n"
             f'<div id="tip" hidden></div>\n<script src="{pre}assets/app.js" defer></script>\n'
+            + "".join(f'<script src="{pre}assets/{name}" defer></script>\n' for name in scripts)
             + (HOT + "\n" if self.preview else "") + "</body>\n</html>\n"
         )
         self.pages[path + file_name] = doc
@@ -621,6 +640,22 @@ class Site:
         return ('<aside class="paid" aria-label="Paid link"><p class="paid-row"><span class="paid-tag">Paid link</span> '
                 f'<a href="{esc(url)}" rel="sponsored nofollow">Compare {ln["adj"]} insurance quotes</a></p>'
                 f'<p class="note">{PAID_LINK}</p></aside>')
+
+    # ---- the claim deadline check, for a state that has one ----
+    def deadline_cta(self, cur, st, heading, words, button="Check a claim deadline"):
+        """A short section that leads to the state's claim deadline check. Nothing for a state without one."""
+        to = self.p_deadline(st)
+        if not to or self.preview:
+            return ""
+        return (f'<section class="sec"><h2>{esc(heading)}</h2><p class="sub">{esc(words)}</p>'
+                f'<div class="cta"><a class="btn solid" href="{self.rel(cur, to)}">{esc(button)}</a></div></section>')
+
+    @staticmethod
+    def deadline_short(st):
+        """One sentence with the three time limits most people ask about, from the numbers in odds/deadlines.py."""
+        r = deadlines.RULES
+        return (f"{st['name']} law gives an insurer {span(r['ack'])} to acknowledge a claim on your own policy, "
+                f"{span(r['decide'])} to accept or reject it and {span(r['pay'])} to pay once it agrees to.")
 
     # ---------- complaints per policy, for lines where the state also publishes policy counts ----------
     def rates_link(self, cur, st, ln, text=None):
@@ -893,6 +928,11 @@ class Site:
                     + "".join(f"<li>{esc(t)}</li>" for t in tips(ln["key"], topic)) + "</ul>"
                     '<p class="note">These are general points, not legal advice. Use the ones that fit your case, and say '
                     "what you are asking the company to do.</p></div></section>")
+        if topic == "claim-delay" and ln["key"] in (st.get("deadlines") or {}).get("lines", ()):
+            lead_to = self.deadline_cta(cur, st, f"The time limits in {state} law",
+                                        f"{self.deadline_short(st)} The claim deadline check works out each date from yours.")
+            if lead_to:
+                body.insert(2, lead_to)
         rows = []
         for co in ln["companies"]:
             t = co["topics"].get(topic)
@@ -1126,6 +1166,10 @@ class Site:
         faq = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": f"{a} {more}: {SITE_URL}/{to}"}}
             for q, a, more, to in qa]}
+        lead_to = self.deadline_cta(cur, st, "How long an insurer has to pay a claim",
+                                    f"{self.deadline_short(st)} Enter your dates and the claim deadline check works out each one.")
+        if lead_to:
+            body.append(lead_to)
         body.append(f'<section class="sec"><h2>File a complaint in {esc(state)}</h2>{self.file_block(cur, st)}</section>')
         body.append(self.source_note(cur, st))
         title = f"{state} insurance complaints: how they ended"
@@ -1308,9 +1352,13 @@ class Site:
             "<li>Only closed complaints are counted. Recent complaints that are still open will add to the longer times once "
             "they close, so the newest months can look faster than they turn out to be.</li>"
             "<li>These are past complaints. Yours may take more time or less.</li></ul></div></section>",
+            self.deadline_cta(cur, st, "How long the insurer has on the claim itself",
+                              "The figures on this page are about complaints to the state. The law also sets time limits on "
+                              f"the claim itself. {self.deadline_short(st)}"),
             self.more_questions(cur, st),
             self.source_note(cur, st),
         ]
+        body = [part for part in body if part]
         desc = (f"Days from filing to closing for {state} insurance complaints, and the share closed within 30, 60 and 90 days, "
                 f"from the {reg}'s records.")
         self.emit(cur, question, desc, "\n".join(body), [(state, self.p_state(st)), ("How long it takes", cur)], st=st)
@@ -1365,6 +1413,193 @@ class Site:
         desc = (f"The {reg}'s own steps for an insurance complaint, in plain words, and what its records show about how "
                 f"{num(total)} complaints ended.")
         self.emit(cur, question, desc, "\n".join(body), [(state, self.p_state(st)), ("After you file", cur)], st=st)
+
+    def deadline_page(self, st):
+        """The claim deadline check: the time limits the state's law sets on a claim, and a form that counts the days.
+
+        The numbers come from odds/deadlines.py, which records the section of the law behind each one. The page
+        prints them into a data block, and assets/deadline.js does the counting in the reader's browser.
+        """
+        cur = self.p_deadline(st)
+        tool, R = st["deadlines"], deadlines.RULES
+        state, reg, read = st["name"], st["regulator"], tool["read"]
+        ack, decide, pay, limit, extra = R["ack"], R["decide"], R["pay"], R["limit"], R["catastrophe"]
+
+        def law(key, text=None):
+            label, url = tool["law"][key]
+            return f'<a href="{url}">{esc(text or label)}</a>'
+
+        def dept(key, text=None):
+            label, url = tool["department"][key]
+            return f'<a href="{url}">{esc(text or label)}</a>'
+
+        def date_box(key, label, hint=""):
+            return (f'<div><label for="dl-{key}">{esc(label)}</label><input type="date" id="dl-{key}">'
+                    + (f'<p class="hint">{esc(hint)}</p>' if hint else "") + "</div>")
+
+        notice = f'<p class="notice">{DEADLINE_NOTICE}</p>'
+        rules_json = json.dumps(R, separators=(",", ":")).replace("</", "<\\/")
+        counting = law("311", "the state's general rule for counting days")
+        judgment_rate = law("304", "the state's interest rate for court judgments")
+        form = (
+            '<div class="card" id="deadline">' + notice + '<div class="form">'
+            + date_box("notice", "Date the insurer got notice of your claim",
+                       "The law counts from the day the insurer received notice of the claim in writing.")
+            + date_box("ack", "Date the insurer acknowledged the claim")
+            + date_box("items", "Date the insurer had everything it asked you for",
+                       "The papers, statements and forms it said it needed. The law counts from the day the insurer "
+                       "received them.")
+            + date_box("more", "Date the insurer said it needed more time, if it did")
+            + date_box("decision", "Date the insurer accepted or rejected the claim")
+            + '<div><label for="dl-outcome">What the insurer decided</label><select id="dl-outcome">'
+            '<option value="pay">It agreed to pay all or part of the claim</option>'
+            '<option value="reject">It rejected the claim</option></select></div>'
+            + date_box("act", "Date you did what the payment depended on, if anything",
+                       "For example, the day you returned a form the insurer needed before it would pay.")
+            + date_box("paid", "Date the insurer paid")
+            + '<div class="wide"><span class="lab">Two things that change the time limits</span><div class="checks">'
+            '<label for="dl-surplus"><input type="checkbox" id="dl-surplus">The insurer is a surplus lines insurer</label>'
+            '<label for="dl-cat"><input type="checkbox" id="dl-cat">The state extended claim deadlines for the disaster '
+            "behind this claim</label></div>"
+            '<p class="hint">A surplus lines policy carries a printed notice that the insurer is not licensed in '
+            f"{esc(state)}. If your policy has no such notice, leave the first box empty. Tick the second box only if the "
+            f"{esc(reg)} named the storm or disaster a catastrophe for claim handling, for the dates and the county of your loss."
+            "</p></div></div>"
+            '<div class="out-head"><span class="lab">Your dates against the dates in the law</span>'
+            '<button class="btn" id="dl-clear" type="button">Clear the dates</button></div>'
+            + notice +
+            '<div id="dl-out" aria-live="polite"><noscript><p class="note">This tool needs JavaScript to count the days. '
+            "The time limits are listed below.</p></noscript></div>"
+            '<p class="note">A date that looks late is not proof that the insurer broke the law. See '
+            '<a href="#moves">what can move a date</a> and <a href="#next">the steps for a complaint</a>, below. '
+            "The dates you enter stay in your browser. This page does not send them anywhere.</p>"
+            f'<script id="dl-rules" type="application/json">{rules_json}</script>'
+            "</div>")
+
+        def row(step, time, start, where):
+            return [td(esc(step), "name", lab="Step"), td(esc(time), lab="Time limit"), td(esc(start), lab="Counted from"),
+                    td(esc(where), lab="Insurance Code")]
+
+        rows = [
+            row("Acknowledge the claim, start looking into it and ask for what it needs",
+                f"{span(ack)}. For a surplus lines insurer, {span(ack['surplus'])}",
+                "The day the insurer receives notice of the claim in writing", "Section 542.055"),
+            row("Accept or reject the claim in writing", span(decide),
+                "The day the insurer has every item, statement and form it required", "Section 542.056"),
+            row("Take more time to decide, after giving its reasons within the limit above", f"{span(decide['more'])} more",
+                "The day the insurer tells you it needs more time", "Section 542.056"),
+            row("Pay, after saying it will pay all or part of the claim",
+                f"{span(pay)}. For a surplus lines insurer, {span(pay['surplus'])}",
+                "The day the insurer says it will pay, or the day you do what the payment depends on", "Section 542.057"),
+            row("Outside limit on delay in paying a claim the insurer owes", span(limit),
+                "The day the insurer has everything it reasonably asked for", "Section 542.058"),
+            row("After a weather catastrophe or major natural disaster, as the insurance commissioner defines it",
+                f"{extra} days more on each limit", "Added to the limits above", "Section 542.059"),
+        ]
+        heads = [("Step", "", "text"), ("Time limit", "", "text"), ("Counted from", "", "text"), ("Insurance Code", "", "text")]
+        national = ", ".join(h["name"] for h in R["national"][:-1]) + " and " + R["national"][-1]["name"]
+        # the state holidays by their dates, as the statute lists them; one has no date of its own and keeps its name
+        days = [f"{calendar.month_name[h['month']]} {h['day']}" if "day" in h else h["name"] for h in R["state"]]
+        state_days = ", ".join(days[:-1]) + " and " + days[-1]
+        delay = []
+        for key in tool["lines"]:           # how complaints about delay ended, from the state's records
+            ln = st["lines"].get(key)
+            if ln and "claim-delay" in ln["topic_pages"]:
+                t, label = ln["topics"]["claim-delay"], f"Claim delays in {state} {ln['adj']} insurance complaints"
+                delay.append(f'<li>{self.a(cur, self.p_topic(st, ln, "claim-delay"), esc(label))} '
+                             f'<span class="n">{num(t.n)} complaints</span></li>')
+        body = [
+            f'<section class="head"><p class="kicker">{esc(state)} · Free tool · Claims on your own policy</p>'
+            f'<h1>{esc(state)} claim deadline check</h1>'
+            f'<p class="lead">How long does an insurance company have to pay a claim in {esc(state)}? State law sets a time limit '
+            f"for each step of a claim on your own policy: <b>{span(ack)}</b> to acknowledge it, <b>{span(decide)}</b> to accept or "
+            f"reject it once it has what it asked for, and <b>{span(pay)}</b> to pay once it agrees to pay.</p>"
+            '<p class="lead">Enter your dates. For each step, this page shows the date the law points to and whether your date '
+            "falls before or after it.</p></section>",
+            '<section class="sec" id="check"><h2>Check your dates</h2>'
+            '<p class="sub">Fill in the dates you know and leave the rest empty. The result updates as you go.</p>'
+            + form + "</section>",
+            f'<section class="sec"><h2>The time limits in {esc(state)} law</h2>'
+            '<p class="sub">These are the limits for a claim on your own policy. A business day is any day except a Saturday, '
+            "a Sunday or a holiday.</p>"
+            + table(f"{state} · time limits for an insurer on a claim on your own policy", heads, rows)
+            + f'<p class="note">Source: {law("542")}, sections 542.055 to 542.059, as read in {esc(read)}. The '
+            f"{esc(reg)}'s consumer pages describe the first step as {span(ack['department'])}, where the statute says the "
+            f'{ack["count"]}th day: {dept("paid")} and {dept("deadlines")}. The tool gives both dates.</p></section>',
+            '<section class="sec"><h2>What this tool covers, and what it does not</h2><div class="prose"><ul>'
+            "<li><b>It covers a claim on your own policy.</b> The law calls this a first-party claim: one you make as the "
+            "policyholder, or as the beneficiary a policy names, and that the insurer pays to you.</li>"
+            f"<li><b>It does not cover a claim against another driver's insurer.</b> The {esc(reg)} says these deadlines do not "
+            f'apply when another driver\'s insurance is paying. Source: {dept("paid")}.</li>'
+            "<li><b>It does not cover health claims.</b> The law leaves out health maintenance organizations and the health "
+            "plan claims that come under chapter 1301 of the Insurance Code. Health claims follow other rules.</li>"
+            "<li><b>It does not cover workers' compensation.</b> The law leaves it out. It also leaves out title insurance, "
+            "mortgage guaranty insurance, marine insurance, and fidelity, surety and guaranty bonds. These follow other rules.</li>"
+            f'<li><b>It does not cover lawsuits.</b> {law("542A", "Chapter 542A of the Insurance Code")} has its own steps for a '
+            "lawsuit over storm and other weather damage to property. This tool does not deal with them.</li>"
+            f"<li><b>It uses the law as read in {esc(read)}.</b> An older claim may come under earlier wording, and the law "
+            "may have changed since.</li></ul></div></section>",
+            '<section class="sec" id="moves"><h2>What can move a date</h2><div class="prose"><ul>'
+            "<li><b>Holidays.</b> The law says a business day is any day but a Saturday, a Sunday or a holiday the state "
+            f"recognizes. The tool skips Saturdays, Sundays and these national holidays: {esc(national)}.</li>"
+            f"<li><b>State holidays.</b> {esc(state)} law also lists state holidays: {esc(state_days)}. The tool does not skip "
+            "them. A state holiday can move a date by a day. When one falls in a count, the result gives the later date as well.</li>"
+            "<li><b>Holidays on a weekend.</b> When a holiday falls on a Saturday or Sunday, the tool does not treat the "
+            "Friday before or the Monday after as a holiday.</li>"
+            "<li><b>Limits counted in plain days.</b> When such a limit ends on a Saturday, a Sunday or a national holiday, "
+            f"the tool moves it to the next day that is none of these. That follows {counting}.</li>"
+            f"<li><b>The first step.</b> The statute says the {ack['count']}th day. The {esc(reg)}'s consumer pages say "
+            f"{span(ack['department'])}. The tool gives both dates.</li>"
+            f"<li><b>Payment that depends on you.</b> If the insurer needs something from you before it pays, the {span(pay)} "
+            "run from the day you do it.</li>"
+            f"<li><b>Catastrophes.</b> The {extra} extra days apply where the {esc(reg)} has named the event a catastrophe for "
+            f'claim handling, for the dates and counties in its order. One example: {dept("beryl")}. The tool adds the '
+            f"{extra} days to every limit, the {span(limit)} included.</li>"
+            f"<li><b>Arson.</b> If the insurer has a reasonable basis to believe the loss was arson, it has "
+            f"{span(decide['arson'])} to accept or reject the claim, not {span(decide)}. The tool does not work this out.</li>"
+            f"<li><b>Life insurance with more than one claimant.</b> A life insurer told of a rival claim to the same money has "
+            f"{span(limit['life'])} to pay or to take the question to a court. The tool does not work this out.</li>"
+            f"<li><b>A claim found not payable.</b> The {limit['count']}-day limit does not apply to a claim that a court or an "
+            "arbitrator finds invalid.</li></ul></div></section>",
+            '<section class="sec"><h2>What the law says about late payment</h2><div class="prose">'
+            f"<p>If an insurer owes a claim and does not follow these rules, the law says it owes interest on the claim at "
+            f"{R['interest']} percent a year, and reasonable attorney's fees. That is section 542.060.</p>"
+            f'<p>In a lawsuit over weather damage to property under chapter 542A, the rate is set another way: {R["interest_added"]} '
+            f"percentage points above {judgment_rate}.</p>"
+            "<p>This page cannot tell you whether an insurer owes your claim or owes interest. It only counts days.</p></div></section>",
+            f'<section class="sec" id="next"><h2>If a date looks late</h2>'
+            '<p class="sub">A date that looks late means the insurer may have missed a deadline. It is not proof. The insurer may have '
+            f"had more time for a reason this tool does not know. This site has the steps for a complaint to the {esc(reg)}, and a "
+            "builder that drafts a complaint summary from your answers.</p>"
+            + self.file_block(cur, st) + "</section>",
+        ]
+        if delay:
+            body.append('<section class="sec"><h2>Delay in the complaint records</h2>'
+                        f'<p class="sub">How complaints about delayed claims ended, from the {esc(reg)}\'s own records.</p>'
+                        f'<ul class="links">{"".join(delay)}</ul></section>')
+        body.append(self.more_questions(cur, st))
+        sources = "; ".join(law(k) for k in tool["law"]) + f". {esc(reg)}: " + "; ".join(dept(k) for k in tool["department"])
+        body.append(f'<p class="note">Sources, read in {esc(read)}: {sources}. The law may have changed since, and the '
+                    f"statute's own words are the ones that count. {DEADLINE_NOTICE}</p>")
+        question = f"How long does an insurance company have to pay a claim in {state}?"
+        faq = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in (
+                (question,
+                 f"For a claim on your own policy, {state} Insurance Code section 542.057 gives the insurer {span(pay)} to pay "
+                 f"after it says it will pay all or part of the claim, or {span(pay['surplus'])} for a surplus lines insurer. "
+                 f"Section 542.058 sets an outside limit of {span(limit)} from the day the insurer has everything it reasonably "
+                 "asked for. This is general information, not legal advice."),
+                (f"How long does a {state} insurer have to acknowledge a claim?",
+                 f"Section 542.055 says by the {ack['count']}th day after it receives notice of the claim, or the "
+                 f"{ack['surplus']['count']}th business day for a surplus lines insurer. The {reg}'s consumer pages describe "
+                 f"this step as {span(ack['department'])}."),
+                (f"How long does a {state} insurer have to accept or reject a claim?",
+                 f"Section 542.056 gives it {span(decide)} after it has every item, statement and form it required. If it tells "
+                 f"you within that time why it needs more time, it has {span(decide['more'])} more from that notice."))]}
+        desc = (f"Free {state} claim deadline check. Enter your dates to see when state law says an insurer must acknowledge, "
+                "accept or reject, and pay a claim on your own policy.")
+        self.emit(cur, question, desc, "\n".join(body), [(state, self.p_state(st)), ("Claim deadline check", cur)],
+                  ld=[faq], st=st, scripts=("deadline.js",))
 
     def lookup_data(self):
         out = {"preview": self.preview, "states": []}
@@ -1484,6 +1719,12 @@ class Site:
             + BUILDER + "</section>",
             f'<section class="sec"><h2>Where to file</h2><div class="prose"><ul>{where}</ul></div></section>',
         ]
+        for st in self.states:      # a state with a claim deadline check: one way to it, between the builder and where to file
+            lead_to = self.deadline_cta(cur, st, f"{st['name']}: is the claim past a deadline?",
+                                        f"{self.deadline_short(st)} The claim deadline check works out each date from yours.",
+                                        f"Check a {st['name']} claim deadline")
+            if lead_to:
+                body.insert(-1, lead_to)
         self.emit(cur, "File a complaint about an insurance company",
                   "A free builder that turns your claim details into a short complaint summary for your state insurance department, plus where to file.",
                   "\n".join(body), [("File a complaint", cur)])
@@ -1635,11 +1876,14 @@ class Site:
         else:
             lead = "Nothing. The site sets no cookies and runs no tracking scripts."
             desc = "ComplaintOdds sets no cookies and runs no tracking. The complaint summary builder runs in your browser."
+        tools = "".join(f"<p>The {esc(st['name'])} claim deadline check works the same way. The dates you enter stay in your browser.</p>"
+                        for st in self.states if self.p_deadline(st))
         body = ('<section class="head"><p class="kicker">Privacy</p><h1>What this site does with your information</h1>'
                 f'<p class="lead">{lead}</p></section>'
                 '<section class="sec"><h2>The summary builder</h2><div class="prose">'
                 "<p>The complaint summary builder runs entirely in your browser. What you type is not sent to this site or to anyone else. "
                 "It leaves your device only when you copy it and paste it somewhere yourself.</p>"
+                f"{tools}"
                 "<p>The pages load their typefaces from Google Fonts, which means your browser requests the font files from Google.</p></div></section>")
         if ads:         # what Google asks a site that shows its ads to tell visitors, in our own words
             body += ('<section class="sec"><h2>Advertising</h2><div class="prose">'
@@ -1670,6 +1914,8 @@ class Site:
             self.works_page(st)
             self.time_page(st)
             self.after_page(st)
+            if self.p_deadline(st):
+                self.deadline_page(st)
             for ln in st["lines"].values():
                 self.line_page(st, ln)
                 self.rank_page(st, ln)

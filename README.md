@@ -30,7 +30,23 @@ so a bad download never replaces good pages.
 - `odds/tips.py` — for each problem page, the few general points on what to put in a complaint about it.
 - `odds/render.py` — every page template. Besides the ledgers, each state gets three question pages:
   `does-a-complaint-work/`, `how-long-does-a-complaint-take/` and `what-happens-after-you-file/`.
-- `assets/` — the stylesheet and the page script.
+- `assets/` — the stylesheet, the page script, and `deadline.js`, the script of the claim deadline check.
+
+## The Texas claim deadline check
+
+`/texas/claim-deadline-check/` counts the days Texas law gives an insurer on a claim on the reader's own policy.
+
+- `odds/deadlines.py` holds every number, the section of the statute it was read in, and the date arithmetic.
+  Reread the statute before changing a number. The page's sentences and its script both take their numbers from
+  `RULES` in that file.
+- `assets/deadline.js` does the same arithmetic in the reader's browser. Nothing a reader enters is sent anywhere.
+- `tests/test_deadlines.py` checks worked examples counted by hand. Where Node is installed it also runs the script
+  on those examples and on random claims, and the script must give what the Python rules give. Without Node those
+  tests are skipped.
+- The page carries a fixed notice (`DEADLINE_NOTICE` in `odds/render.py`) at the top of the tool and beside the
+  result. Keep its words as they are.
+- A state gets the page when its entry in `odds/config.py` has a `deadlines` block, which also lists every page
+  the tool was read from. Only Texas has one.
 
 ## How the site is paid
 
