@@ -1124,7 +1124,7 @@ class DeadlinePageTests(Small):
         self.assertNotIn("<form", self.raw)                             # nothing to submit, nowhere to send it
         rules = json.loads(re.search(r'<script id="dl-rules" type="application/json">(.*?)</script>', self.raw).group(1))
         self.assertEqual(rules, deadlines.RULES)                        # the script counts with the numbers the tests check
-        self.assertIn('<script src="../../assets/deadline.js" defer></script>', self.raw)
+        self.assertRegex(self.raw, r'<script src="\.\./\.\./assets/deadline\.js\?v=[0-9a-f]{8}" defer></script>')
         script = (Path(__file__).resolve().parent.parent / "assets" / "deadline.js").read_text(encoding="utf-8")
         for name in re.findall(r'getElementById\("([^"]+)"\)', script):
             self.assertIn(f'id="{name}"', self.raw, name)
@@ -1741,6 +1741,19 @@ def year_rows(scale=1):
     add(36, 10, ACME, "Company Position Upheld", closed="2026-11-20", received="2026-10-31", reason="Denial Of Claim")   # 20 days
     add(5, 11, "Beta Lloyds", "Claim Settled", closed="2026-06-01", received="2026-05-02")                               # 30 days
     return rows
+
+
+class AssetMarkTests(Small):
+    """A stylesheet or script address carries a mark of the file's content, so a page never runs with a stale copy."""
+
+    def test_the_mark_is_the_start_of_the_files_own_digest(self):
+        pages = Site([texas.build(bigger_texas()), connecticut.build(bigger_connecticut())], date(2026, 12, 27)).build()
+        assets = Path(__file__).resolve().parent.parent / "assets"
+        for name in ("site.css", "app.js"):
+            mark = hashlib.sha256((assets / name).read_bytes()).hexdigest()[:8]
+            self.assertIn(f'assets/{name}?v={mark}"', pages["index.html"])
+            self.assertIn(f'../assets/{name}?v={mark}"', pages["texas/index.html"])
+        self.assertEqual(pages["index.html"].count("site.css"), 1)
 
 
 class YearTests(Small):

@@ -8,6 +8,7 @@ import json
 import re
 from collections import Counter, OrderedDict
 from datetime import date
+from pathlib import Path
 from urllib.parse import urlencode, urlparse
 
 from . import config, deadlines
@@ -77,6 +78,7 @@ ABOUT_BY_LINE = {
     ("home", "loss-of-use"): "living expenses or loss of use",
     ("health", "lowball-offer"): "a claim payment the person called too low",
 }
+ASSETS = Path(__file__).resolve().parent.parent / "assets"       # the stylesheet and scripts every page links to
 BASE_PATH = urlparse(SITE_URL).path.rstrip("/") + "/"     # "/" on its own domain, "/name/" under a project address
 HOME_TOPICS = ["lowball-offer", "claim-delay", "claim-denied", "total-loss", "diminished-value", "loss-of-use",
                "fault-dispute", "storage-fees"]
@@ -184,6 +186,18 @@ def year_change(st, years):
     so_far = " so far" if y == st["to"].year and (st["to"].month, st["to"].day) != (12, 31) else ""
     return (f"In {y}{so_far} the share was {pc(now.rate(prim))} of {counted(now.n, 'complaint')}, {move} "
             f"{pc(before.rate(prim))} of {num(before.n)} in {y - 1}.")
+
+
+def stamped(name):
+    """The address of a stylesheet or script with a mark of its content: 'site.css?v=1a2b3c4d'.
+
+    A browser keeps these files for a while. The mark changes when the file does, so a page that needs a new style or
+    script never runs with the old one. The preview page is a single file with no assets beside it, and is left alone.
+    """
+    try:
+        return f"{name}?v={hashlib.sha256((ASSETS / name).read_bytes()).hexdigest()[:8]}"
+    except OSError:
+        return name
 
 
 def moved(now, before):
@@ -672,7 +686,7 @@ class Site:
         head += [
             f'<link rel="preload" href="{pre}assets/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>',
             f'<link rel="preload" href="{pre}assets/fonts/barlow-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>',
-            f'<link rel="stylesheet" href="{pre}assets/site.css">',
+            f'<link rel="stylesheet" href="{pre}assets/{stamped("site.css")}">',
         ]
         trail = ""
         if crumbs:
@@ -702,8 +716,8 @@ class Site:
             f"agency, and nothing here is legal advice. A complaint that ended with payment does not prove the complaint caused "
             f"the payment.</p><p>{through} Pages built {long_date(self.built)}.</p>"
             f"{state_nav}<nav>{foot_nav}</nav></footer>\n</div>\n"
-            f'<div id="tip" hidden></div>\n<script src="{pre}assets/app.js" defer></script>\n'
-            + "".join(f'<script src="{pre}assets/{name}" defer></script>\n' for name in scripts)
+            f'<div id="tip" hidden></div>\n<script src="{pre}assets/{stamped("app.js")}" defer></script>\n'
+            + "".join(f'<script src="{pre}assets/{stamped(name)}" defer></script>\n' for name in scripts)
             + (HOT + "\n" if self.preview else "") + "</body>\n</html>\n"
         )
         self.pages[path + file_name] = doc
