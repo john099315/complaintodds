@@ -93,6 +93,10 @@ def main():
         (out / ".nojekyll").write_text("", encoding="utf-8")      # the host serves the files as they are
         if (ROOT / "CNAME").exists():                             # the site's own domain, when it has one
             shutil.copy(ROOT / "CNAME", out / "CNAME")
+        key_file = ROOT / "indexnow.key"                          # lets search engines accept our change notices
+        if key_file.exists():
+            key = key_file.read_text(encoding="utf-8").strip()
+            (out / f"{key}.txt").write_text(key, encoding="utf-8")
         status = {"built": date.today().isoformat(), "states": {
             st["code"]: {"records_through": st["to"].isoformat(), "lines": {
                 k: {"complaints": ln["all"].n, "companies": len(ln["companies"]),
