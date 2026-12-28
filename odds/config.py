@@ -237,6 +237,9 @@ STATES = OrderedDict([
             ("Money recovered", "Connecticut recorded a dollar amount recovered for the person who complained."),
             ("Found justified", "Connecticut closed the complaint with the conclusion Justified."),
             ("Company overturned", "Connecticut closed the complaint with the disposition Company Position Overturned."),
+            ("Upheld or overturned", "Some pages also give the share overturned among only the complaints Connecticut closed with the "
+                                     "disposition Company Position Substantiated (upheld) or Company Position Overturned. "
+                                     "Complaints closed with neither label are left out of that share."),
         ],
         "line_notes": {
             "health": "Some of these files are requests for an outside review of a denial, which Connecticut records with its complaints. "

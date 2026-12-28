@@ -1,5 +1,7 @@
 """Renders every page of the site from the assembled state structures."""
+import csv
 import html
+import io
 import json
 from urllib.parse import urlencode, urlparse
 
@@ -190,6 +192,12 @@ def extra_facts(st, tally, avg=None):
             out.append(f"Where money came back, the typical recovery was {usd(m['median'])}, and the recoveries added up to {usd(m['total'])}.")
         s = f"{st['name']} found {pc(tally.rate('justified'))} of them justified"
         out.append(s + (f", against {pc(avg.rate('justified'))} for all insurers." if avg else "."))
+        dec = tally.m["decided"]
+        if dec >= CELL_MIN:
+            s = (f"Of the {num(dec)} where the state recorded the company's position as upheld or overturned, "
+                 f"{pc(pct(tally.m['overturned'], dec))} were overturned")
+            out.append(s + (f", against {pc(pct(avg.m['overturned'], avg.m['decided']))} for all insurers."
+                            if avg and avg.m["decided"] >= CELL_MIN else "."))
     d = tally.median_days()
     if d is not None:
         out.append(f"Half were closed within {int(d + 0.5)} days of being filed.")
@@ -278,7 +286,7 @@ class Site:
         return f'<a{c} href="{self.rel(cur, to)}">{text}</a>'
 
     # ---------- layout ----------
-    def emit(self, path, title, desc, body, crumbs=(), listed=True, file_name="index.html", base=""):
+    def emit(self, path, title, desc, body, crumbs=(), listed=True, file_name="index.html", base="", ld=()):
         pre = "../" * path.count("/")
         full = title if path == "" else f"{title} | {SITE_NAME}"
         latest = max(st["to"] for st in self.states)
@@ -304,7 +312,11 @@ class Site:
                      f'<meta property="og:title" content="{esc(full)}">',
                      f'<meta property="og:description" content="{esc(desc)}">',
                      '<meta property="og:type" content="website">', f'<meta property="og:url" content="{SITE_URL}/{path}">',
-                     f'<meta property="og:site_name" content="{SITE_NAME}">']
+                     f'<meta property="og:site_name" content="{SITE_NAME}">',
+                     f'<meta property="og:image" content="{SITE_URL}/assets/og.png">',
+                     '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
+                     '<meta name="twitter:card" content="summary_large_image">']
+            head += ['<script type="application/ld+json">' + json.dumps(d).replace("</", "<\\/") + "</script>" for d in ld]
             if not listed:
                 head.append('<meta name="robots" content="noindex">')
         head += [
@@ -386,8 +398,56 @@ class Site:
         )
 
     def source_note(self, cur, st):
+        cite = "" if self.preview else f' To cite this page: {SITE_NAME}, {SITE_URL}/{cur}, records through {long_date(st["to"])}.'
         return (f'<p class="note">Source: <a href="{st["source_url"]}">{esc(st["source_title"])}</a>. '
-                f'Records through {long_date(st["to"])}. {self.a(cur, "method/", "How to read these numbers")}.</p>')
+                f'Records through {long_date(st["to"])}. {self.a(cur, "method/", "How to read these numbers")}.{cite}</p>')
+
+    def download(self, cur, st, ln):
+        if self.preview:
+            return ""
+        return '<p class="more">' + self.a(cur, self.p_line(st, ln) + "insurers.csv", "Download this table (CSV)") + "</p>"
+
+    def companies_csv(self, st, ln):
+        """The company table as a file a reader can download, check and cite."""
+        buf = io.StringIO()
+        w = csv.writer(buf, lineterminator="\n")
+        money = st["primary"] == "money"
+        head = ["State", "Insurance", "Company", "Complaints"]
+        for label in st["metrics"].values():
+            head += [f"{label}: complaints", f"{label}: percent"]
+        if money:
+            head += ["Recoveries", "Dollars recovered", "Median recovery"]
+        w.writerow(head + ["Median days to close", "Closed from", "Closed through", "Source"])
+
+        def row(name, t):
+            out = [st["name"], ln["name"], name, t.n]
+            for key in st["metrics"]:
+                out += [t.m[key], f"{pct(t.m[key], t.n):.1f}"]
+            if money:
+                m = t.money()
+                out += [m["count"], f"{m['total']:.2f}", f"{m['median']:.2f}"] if m else [0, "0.00", ""]
+            d = t.median_days()
+            return out + ["" if d is None else f"{d:g}", f"{st['from']:%Y-%m-%d}", f"{st['to']:%Y-%m-%d}", st["source_url"]]
+
+        w.writerow(row(f"All {ln['adj']} insurers", ln["all"]))
+        for co in ln["companies"]:
+            w.writerow(row(co["name"], co["all"]))
+        return buf.getvalue()
+
+    def dataset_ld(self, st, ln, desc):
+        cur = self.p_line(st, ln)
+        return {"@context": "https://schema.org", "@type": "Dataset",
+                "name": f"{st['name']} {ln['adj']} insurance complaints by insurer: how they ended",
+                "description": f"{desc} Counted from the {st['regulator']}'s public complaint records and recounted every week.",
+                "url": f"{SITE_URL}/{cur}", "isAccessibleForFree": True,
+                "creator": {"@type": "Organization", "name": SITE_NAME, "url": SITE_URL},
+                "isBasedOn": st["source_url"],
+                "temporalCoverage": f"{st['from']:%Y-%m-%d}/{st['to']:%Y-%m-%d}",
+                "spatialCoverage": {"@type": "Place", "name": f"{st['name']}, United States"},
+                "dateModified": f"{self.built:%Y-%m-%d}",
+                "keywords": [f"{ln['adj']} insurance", "insurance complaints", st["name"], st["regulator"]],
+                "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv",
+                                  "contentUrl": f"{SITE_URL}/{cur}insurers.csv"}]}
 
     # ---------- pages ----------
     def company_page(self, st, ln, co, rank):
@@ -515,13 +575,15 @@ class Site:
             + table(f"{state} · {ln['name']} · {window(st)}", tally_heads(st, "Company"), rows, sortable=True, tid="companies")
             + tick_note(f"Dashed tick: all {adj} insurers in {state}.")
             + ('<p class="more">' + self.a(cur, self.p_rank(st, ln), "See the highest and lowest shares side by side") + "</p>"
-               if self.rank_group(st, ln) else "") + "</section>")
+               if self.rank_group(st, ln) else "") + self.download(cur, st, ln) + "</section>")
         body.append(f'<section class="sec"><h2>File yours</h2>{self.file_block(cur, st, None, ln)}</section>')
         body.append(self.source_note(cur, st))
         title = f"{state} {adj} insurance complaints: how they ended"
         desc = (f"{num(A.n)} {state} {adj} insurance complaints, {month_year(st['from'])} to {month_year(st['to'])}. {pc(P)} "
                 f"{st['primary_phrase']}. Every insurer and claim type.")
-        self.emit(cur, title, desc, "\n".join(body), [(state, self.p_state(st)), (ln["name"], cur)])
+        if not self.preview:
+            self.pages[cur + "insurers.csv"] = self.companies_csv(st, ln)
+        self.emit(cur, title, desc, "\n".join(body), [(state, self.p_state(st)), (ln["name"], cur)], ld=[self.dataset_ld(st, ln, desc)])
 
     def rank_page(self, st, ln):
         group = self.rank_group(st, ln)
@@ -554,7 +616,7 @@ class Site:
             '<section class="sec"><h2>Lowest share</h2>'
             + table(f"{state} · {ln['name']} · {st['short'][prim]} · lowest", heads, rows(enumerate(cos[-k:], len(cos) - k + 1)))
             + '<p class="more">' + self.a(cur, self.p_line(st, ln), "All %d companies and every claim type" % len(ln["companies"]))
-            + "</p></section>",
+            + "</p>" + self.download(cur, st, ln) + "</section>",
             f'<section class="sec"><h2>File yours</h2>{self.file_block(cur, st, None, ln)}</section>',
             self.source_note(cur, st),
         ]
@@ -582,11 +644,27 @@ class Site:
                 f'<div class="card" style="margin:16px 0">{metric_list(st, A)}</div>'
                 + table(f"{state} · {ln['name']} · the eight companies with the most complaints", tally_heads(st, "Company"), rows)
                 + '<p class="more">' + self.a(cur, self.p_line(st, ln), "All %d companies and every claim type" % len(ln["companies"])) + "</p></section>")
+        lines = list(st["lines"].values())
+        qa = [(f"Does filing a complaint with the {st['regulator']} work?",
+               f"It depends on the type of insurance and on the problem. Share of complaints that {st['primary_phrase']}, among "
+               f"complaints closed {month_year(st['from'])} to {month_year(st['to'])}: "
+               + "; ".join(f"{ln['adj']} {pc(ln['all'].rate(prim))} of {num(ln['all'].n)}" for ln in lines)
+               + ". A complaint that ended with payment does not prove the complaint caused the payment.")]
+        waits = [(ln["adj"], ln["all"].median_days()) for ln in lines]
+        waits = [(adj, d) for adj, d in waits if d is not None]
+        if waits:
+            qa.append((f"How long does a {state} insurance complaint take?",
+                       "Half of the complaints were closed within this many days of being filed: "
+                       + "; ".join(f"{adj} {int(d + 0.5)} days" for adj, d in waits) + ". The other half took longer."))
+        body.append('<section class="sec"><h2>Common questions</h2><div class="prose">'
+                    + "".join(f'<h3 class="q">{esc(q)}</h3><p>{esc(a)}</p>' for q, a in qa) + "</div></section>")
+        faq = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in qa]}
         body.append(f'<section class="sec"><h2>File a complaint in {esc(state)}</h2>{self.file_block(cur, st)}</section>')
         body.append(self.source_note(cur, st))
         title = f"{state} insurance complaints: how they ended"
         desc = f"What happened to {num(total)} insurance complaints closed by the {st['regulator']}, by company and type of claim."
-        self.emit(cur, title, desc, "\n".join(body), [(state, cur)])
+        self.emit(cur, title, desc, "\n".join(body), [(state, cur)], ld=[faq])
 
     def lookup_data(self):
         out = {"preview": self.preview, "states": []}
@@ -767,9 +845,14 @@ class Site:
                 if m:
                     items.append(f"The {num(m['count'])} recoveries added up to {usd(m['total'])}. Half were at least {usd(m['median'])}, "
                                  f"and the largest was {usd(m['max'])}.")
+                dec = A.m["decided"]
+                if dec >= CELL_MIN:
+                    items.append("Where the state recorded the company's position as upheld or overturned, it was overturned in "
+                                 f"<b>{pc(pct(A.m['overturned'], dec))}</b> of {num(dec)} complaints.")
                 parts.append(f'<section class="sec"><h2>{esc(st["name"])} · {esc(ln["name"])}</h2><div class="prose"><ul>'
                              + "".join(f"<li>{i}</li>" for i in items) + "</ul><p>"
-                             + self.a(cur, self.p_line(st, ln), "The full ledger") + "</p></div></section>")
+                             + self.a(cur, self.p_line(st, ln), "The full ledger") + " · "
+                             + self.a(cur, self.p_line(st, ln) + "insurers.csv", "Company table (CSV)") + "</p></div></section>")
         parts.append('<section class="sec"><h2>How to read and cite these</h2><div class="prose">'
                      "<p>The outcomes are each state's own labels. A complaint that ended with payment does not prove the complaint caused "
                      f'the payment. {self.a(cur, "method/", "Definitions, sources and limits")}.</p></div></section>')

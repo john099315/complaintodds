@@ -32,7 +32,7 @@ def build(rows):
         p = pairs.get(key)
         if p is None:
             p = pairs[key] = {"closed": closed, "opened": parse_date(r["opened"]), "topics": set(), "segs": set(),
-                              "justified": False, "overturned": False, "amount": 0.0}
+                              "justified": False, "overturned": False, "upheld": False, "amount": 0.0}
         t = CT_SUBREASONS.get(r["subreason"])
         if t:
             p["topics"].add(t)
@@ -41,8 +41,11 @@ def build(rows):
             p["segs"].add(s)
         if r["conclusion"].strip() == "Justified":
             p["justified"] = True
-        if r["disposition"].strip() == "Company Position Overturned":
+        disposition = r["disposition"].strip()
+        if disposition == "Company Position Overturned":
             p["overturned"] = True
+        elif disposition == "Company Position Substantiated":
+            p["upheld"] = True
         p["amount"] = max(p["amount"], _amount(r["recovery"]))
     if latest is None:
         raise ValueError("Connecticut: no usable rows")
@@ -60,6 +63,8 @@ def build(rows):
             flags.add("justified")
         if p["overturned"]:
             flags.add("overturned")
+        if p["overturned"] or p["upheld"]:
+            flags.add("decided")       # the base for "overturned when the state took a side"
         days = (p["closed"] - p["opened"]).days if p["opened"] else None
         company = raw[line].company(company_name)
         company["names"][company_name] += 1

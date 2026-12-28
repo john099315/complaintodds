@@ -27,10 +27,10 @@ def tx_row(num, rid, name, disp, reason="Delays (Claims Handling)", kw="", conf=
 
 
 def ct_row(file_no, company, rec=0, sub="Claim Delay", concl="", cov="Individual Private Passenger", subcov="Collision",
-           closed="2026-06-15", opened="2026-05-15", status="Closed"):
+           closed="2026-06-15", opened="2026-05-15", status="Closed", disp=""):
     return {"company": company, "file_no": str(file_no), "opened": opened + "T00:00:00.000",
             "closed": (closed + "T00:00:00.000") if closed else "", "coverage": cov, "subcoverage": subcov,
-            "reason": "Claim Handling", "subreason": sub, "disposition": "", "conclusion": concl, "recovery": str(rec),
+            "reason": "Claim Handling", "subreason": sub, "disposition": disp, "conclusion": concl, "recovery": str(rec),
             "status": status}
 
 
@@ -117,8 +117,8 @@ class ConnecticutTests(Small):
             ct_row(1, "Acme Insurance Company", 1500, "Claim Delay", "Justified"),
             ct_row(1, "Acme Insurance Company", 1500, "Unsatisfactory Settlement/Offer", "Additional Money Received"),
             ct_row(1, "Acme Insurance Company", 1500, "Claim Delay", "Additional Money Received", subcov="Liability"),
-            ct_row(2, "Acme Insurance Company", 0, "Claim Denial"),
-            ct_row(3, "Beta Insurance Company (The)", 250.5, "Diminished Value"),
+            ct_row(2, "Acme Insurance Company", 0, "Claim Denial", disp="Company Position Substantiated"),
+            ct_row(3, "Beta Insurance Company (The)", 250.5, "Diminished Value", disp="Company Position Overturned"),
             ct_row(4, "Beta Insurance Company (The)", 0, "Claim Delay", status="Open", closed=""),
             ct_row(5, "Gamma Mutual", 9000, "Claim Denial", cov="Homeowners", subcov="Hazard"),
             ct_row(6, "Delta Health", 700, "Medical Necessity Denial", cov="A & H", subcov="Health Exchange"),
@@ -131,6 +131,7 @@ class ConnecticutTests(Small):
         self.assertEqual(auto["all"].n, 3)                    # files 1, 2, 3; the open file is left out
         self.assertEqual(auto["all"].m["money"], 2)
         self.assertEqual(auto["all"].m["justified"], 1)
+        self.assertEqual((auto["all"].m["overturned"], auto["all"].m["decided"]), (1, 2))   # file 1 has neither label
         money = auto["all"].money()
         self.assertEqual((money["count"], money["total"]), (2, 1750.5))   # 1500 counted once, not three times
         acme = next(c for c in auto["companies"] if c["slug"].startswith("acme"))
@@ -184,6 +185,11 @@ class SiteTests(Small):
         self.assertIn("texas/health-insurance/alpha-health-plan-of-texas/index.html", pages)
         self.assertIn("texas/life-insurance/index.html", pages)
         self.assertIn("sitemap.xml", pages)
+        sheet = pages["connecticut/auto-insurance/insurers.csv"].splitlines()
+        self.assertTrue(sheet[0].startswith("State,Insurance,Company,Complaints,Money recovered: complaints"))
+        self.assertTrue(sheet[1].startswith("Connecticut,Auto insurance,All auto insurers,3,2,66.7,"))
+        self.assertIn('"@type": "FAQPage"', pages["texas/index.html"])
+        self.assertIn('"@type": "Dataset"', pages["texas/auto-insurance/index.html"])
         for path, html in pages.items():
             if not path.endswith(".html") or path == "404.html":
                 continue
@@ -195,7 +201,9 @@ class SiteTests(Small):
                 out = []
                 for p in parts:
                     out.pop() if p == ".." else out.append(p)
-                target = "/".join(out) + ("/" if out else "") + "index.html"
+                target = "/".join(out)
+                if not href.endswith(".csv"):
+                    target += ("/" if out else "") + "index.html"
                 self.assertIn(target, pages, f"{path} links to missing {href}")
             self.assertNotIn("None", re.sub(r"<script.*?</script>", "", html, flags=re.S))
 

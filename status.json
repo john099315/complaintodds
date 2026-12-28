@@ -38,6 +38,11 @@
           "complaints": 3195,
           "companies": 31,
           "money": 10.67
+        },
+        "health": {
+          "complaints": 5708,
+          "companies": 16,
+          "money": 21.27
         }
       }
     }
