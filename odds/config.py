@@ -19,6 +19,12 @@ ADSENSE_CLIENT = "ca-pub-6021398757825825"
 # https address. Company pages and line pages of that line, in every state, then show one box marked "Paid link"
 # under the main figures. The box names no insurer. The About page says how the site is paid. Off: no address yet.
 QUOTE_LINKS = {}
+# ---- Counting visits. An empty value means off: no tag on any page, and the privacy page says nothing about it. ----
+# The Google tag of the Google Analytics property "complaintodds.com" (web stream "ComplaintOdds", measurement id
+# G-7G3XYPDVPJ). While it is set, every page carries Google's tag in its head and the privacy page says what is
+# counted. In the property itself, form interactions, site search and video are switched off, and the "c" and "s"
+# parts of a page address (the insurer and state a link hands to the summary builder) are redacted before sending.
+GOOGLE_TAG = "GTM-T6HGJ6M3"
 WINDOW_MONTHS = 48          # rolling window of closed complaints
 CELL_MIN = 20               # smallest group we print a percentage for
 TITLE_MAX = 70              # longest page title we aim for; a very long company name can still push past it

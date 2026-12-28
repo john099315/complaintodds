@@ -82,6 +82,7 @@ class Small(unittest.TestCase):
     def setUp(self):
         self._saved = copy.deepcopy(config.STATES)
         self._switches = config.ADSENSE_CLIENT, dict(config.QUOTE_LINKS)
+        self._tag, config.GOOGLE_TAG = config.GOOGLE_TAG, ""       # no visit counter unless a test turns it on
         for st in config.STATES.values():
             st.update(min_company=1, min_topic=1, min_topic_page=1, min_topic_company=1)
             st.pop("rank_floor", None)        # the real floor is far above a handful of test rows
@@ -90,6 +91,7 @@ class Small(unittest.TestCase):
         config.STATES.clear()
         config.STATES.update(self._saved)
         config.ADSENSE_CLIENT, config.QUOTE_LINKS = self._switches
+        config.GOOGLE_TAG = self._tag
 
 
 class TexasTests(Small):
@@ -899,9 +901,9 @@ ADS_TAG = ('<script async src="https://pagead2.googlesyndication.com/pagead/js/a
 CC_BY = "https://creativecommons.org/licenses/by/4.0/"
 
 
-def built(ads="", quotes=None, preview=False, texas_rows=()):
-    """The site from the bigger test rows, with the two revenue switches set as given. Empty means off."""
-    config.ADSENSE_CLIENT, config.QUOTE_LINKS = ads, dict(quotes or {})
+def built(ads="", quotes=None, preview=False, texas_rows=(), tag=""):
+    """The site from the bigger test rows, with the two revenue switches and the visit counter set as given. Empty means off."""
+    config.ADSENSE_CLIENT, config.QUOTE_LINKS, config.GOOGLE_TAG = ads, dict(quotes or {}), tag
     states = [texas.build(bigger_texas() + list(texas_rows)), connecticut.build(bigger_connecticut())]
     return Site(states, date(2026, 12, 27), preview=preview).build()
 
@@ -1414,6 +1416,82 @@ class FinishingTests(Small):
         self.assertLess(home.index("Has your Texas insurer taken too long?"), home.index("<h2>File yours</h2>"))
         self.assertNotIn("Connecticut insurer taken too long", home)
         self.assertNotIn("taken too long", built(preview=True)["index.html"])
+
+
+class VisitCountTests(Small):
+    """GOOGLE_TAG: nothing at all while empty; Google's tag on every page and a plain account of it on the privacy page when set."""
+
+    TAG = "GTM-TEST123"
+    LOADER = '<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TEST123"></script>'
+
+    def test_with_the_switch_empty_no_page_carries_the_tag_or_mentions_counting(self):
+        pages = built()
+        for path, page in pages.items():
+            for word in ("googletagmanager", "gtag(", "dataLayer", "Google Analytics", "Counting visits"):
+                self.assertNotIn(word, page, path)
+
+    def test_every_page_carries_the_tag_once_with_the_default_before_the_loader(self):
+        pages = built(tag=self.TAG)
+        html_pages = [p for p in pages if p.endswith(".html")]
+        self.assertIn("404.html", html_pages)
+        for path in html_pages:
+            page = pages[path]
+            self.assertEqual(page.count(self.LOADER), 1, path)
+            self.assertEqual(page.count("gtag('js', new Date());"), 1, path)
+            head = page.split("</head>")[0]
+            default, signals = head.index("gtag('consent', 'default', {"), head.index("gtag('set', 'allow_ad_personalization_signals', false);")
+            self.assertLess(default, signals)
+            self.assertLess(signals, head.index("gtag('js', new Date());"))
+            self.assertLess(head.index("gtag('js', new Date());"), head.index(self.LOADER))        # Google's order for a default
+            self.assertLess(head.index(self.LOADER), head.index('<link rel="stylesheet"'))
+            self.assertNotIn("gtag('config'", page, path)                # Google no longer supports it with this tag
+        said = pages["index.html"]
+        self.assertIn("'analytics_storage': 'denied', 'region': ['AT', 'BE', ", said)
+        for code in ("'DE'", "'FR'", "'IE'", "'NO'", "'GB'", "'CH'"):
+            self.assertIn(code, said)
+        self.assertNotIn("'US'", said)
+        check_links(self, pages)
+
+    def test_the_preview_carries_no_tag(self):
+        page = built(tag=self.TAG, preview=True)["index.html"]
+        self.assertNotIn("googletagmanager", page)
+        self.assertNotIn("gtag(", page)
+
+    def test_the_privacy_page_says_what_is_counted_and_how_to_stay_out(self):
+        pages = built(tag=self.TAG)
+        raw = pages["privacy/index.html"]
+        said = text(raw)
+        self.assertIn("ComplaintOdds does not ask for your name or your email, and nothing you type here is sent anywhere. "
+                      "It counts visits with Google Analytics, which sets cookies in your browser.", said)
+        self.assertIn("Counting visits This site uses Google Analytics to count visits.", said)
+        self.assertIn("Nothing you type on this site goes to Google Analytics.", said)
+        self.assertIn("that name is removed before the page address is recorded", said)
+        self.assertIn("The counts are not used to personalise advertising.", said)
+        self.assertIn("For visitors in the European Economic Area, the United Kingdom and Switzerland, the site tells Google "
+                      "Analytics not to set those cookies.", said)
+        self.assertIn('<a href="https://tools.google.com/dlpage/gaoptout">Google\'s opt-out add-on for browsers</a>', html.unescape(raw))
+        self.assertNotIn("sets no cookies", said)                        # no longer true once visits are counted
+        self.assertNotIn("<h2>Advertising</h2>", raw)                    # counting visits alone is not advertising
+        self.assertIn("The complaint summary builder runs entirely in your browser.", said)
+        self.assertIn('content="ComplaintOdds counts visits with Google Analytics, which uses cookies. Nothing you type is sent '
+                      'anywhere.', raw)
+
+    def test_with_advertising_on_as_well_the_privacy_page_gives_both(self):
+        raw = built(ads=TEST_ADS, tag=self.TAG)["privacy/index.html"]
+        said = text(raw)
+        self.assertIn("It counts visits with Google Analytics, which sets cookies in your browser. The pages also carry Google's "
+                      "advertising code, and Google may use cookies for that too.", said)
+        self.assertLess(raw.index("<h2>Counting visits</h2>"), raw.index("<h2>Advertising</h2>"))
+        self.assertIn('content="ComplaintOdds counts visits with Google Analytics, which uses cookies, and shows advertising through '
+                      'Google.', raw)
+
+    def test_a_tag_that_cannot_be_right_stops_the_build(self):
+        for bad in ("UA-12345-1", "gtm-abc1234", "GTM-", "https://www.googletagmanager.com/gtm.js?id=GTM-ABC1234"):
+            with self.assertRaises(ValueError, msg=bad):
+                built(tag=bad)
+
+    def test_the_configured_tag_has_the_right_shape(self):
+        self.assertRegex(self._tag, r"^(GTM|GT|G)-[A-Z0-9]{4,14}$")
 
 
 if __name__ == "__main__":

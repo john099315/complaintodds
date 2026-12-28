@@ -326,6 +326,12 @@ PAID_LINK = f"{SITE_NAME} may be paid when you ask for quotes through this link.
 ADSENSE_SCRIPT = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"
 GOOGLE_PARTNER_SITES = "https://policies.google.com/technologies/partner-sites"     # how Google uses data from sites that use its services
 GOOGLE_AD_SETTINGS = "https://adssettings.google.com/"
+GOOGLE_TAG_SCRIPT = "https://www.googletagmanager.com/gtm.js"
+GOOGLE_ANALYTICS_OPTOUT = "https://tools.google.com/dlpage/gaoptout"       # Google's browser add-on that stops Analytics counting a visitor
+# Where a visitor has to agree before a site may set cookies that count visits: the European Economic Area, the United
+# Kingdom and Switzerland. For these the tag is told to set no cookies. Nobody is asked, so nobody there is cookied.
+CONSENT_REGIONS = ("AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU",
+                   "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO", "GB", "CH")
 
 
 def span(rule):
@@ -358,6 +364,10 @@ class Site:
             if key not in LINES or not re.fullmatch(r"https://[^\s\"'<>]+", url):
                 raise ValueError(f"QUOTE_LINKS: {key!r} must be a line of insurance and its value an https address, not {url!r}")
         self.paid = bool(self.adsense or self.quote_links) and not preview
+        # The visit counter, read from the config the same way. Empty means no tag on any page.
+        self.google_tag = (config.GOOGLE_TAG or "").strip()
+        if self.google_tag and not re.fullmatch(r"(GTM|GT|G)-[A-Z0-9]{4,14}", self.google_tag):
+            raise ValueError(f"GOOGLE_TAG must look like GTM-ABC1234, not {self.google_tag!r}")
 
     # ---------- paths and links ----------
     @staticmethod
@@ -549,6 +559,16 @@ class Site:
                         'problem, a complaint summary builder with a copy button, and source notes. It looks like a state '
                         'ledger: pale paper, blue ink, condensed headings and thin meters.">')
         else:
+            if self.google_tag:
+                # Google's tag for counting visits. The order is Google's own for a site that sets a default: the small
+                # script first, then the file it loads. The default tells the tag to set no cookies for visitors in the
+                # regions listed above, and the next line keeps the counts out of ad personalisation everywhere.
+                regions = ", ".join(f"'{code}'" for code in CONSENT_REGIONS)
+                head += ["<script>window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}"
+                         "gtag('consent', 'default', {'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied', "
+                         f"'analytics_storage': 'denied', 'region': [{regions}]}});"
+                         "gtag('set', 'allow_ad_personalization_signals', false);gtag('js', new Date());</script>",
+                         f'<script async src="{GOOGLE_TAG_SCRIPT}?id={esc(self.google_tag)}"></script>']
             head += [f'<meta name="description" content="{esc(desc)}">',
                      f'<link rel="canonical" href="{SITE_URL}/{path}">',
                      f'<meta property="og:title" content="{esc(full)}">',
@@ -2062,7 +2082,15 @@ class Site:
     def privacy_page(self):
         cur = "privacy/"
         ads = bool(self.adsense) and not self.preview
-        if ads:
+        counted = bool(self.google_tag) and not self.preview
+        if counted:
+            lead = (f"{SITE_NAME} does not ask for your name or your email, and nothing you type here is sent anywhere. "
+                    "It counts visits with Google Analytics, which sets cookies in your browser."
+                    + (" The pages also carry Google's advertising code, and Google may use cookies for that too." if ads else ""))
+            desc = (f"{SITE_NAME} counts visits with Google Analytics, which uses cookies"
+                    + (", and shows advertising through Google" if ads else "")
+                    + ". Nothing you type is sent anywhere. The summary builder runs in your browser.")
+        elif ads:
             lead = (f"{SITE_NAME} does not ask for, collect or store anything about you, and sets no cookies of its own. The "
                     "pages carry Google's advertising code, and Google may use cookies.")
             desc = (f"{SITE_NAME} collects nothing about you. It shows advertising through Google, which may use cookies. "
@@ -2079,6 +2107,20 @@ class Site:
                 "It leaves your device only when you copy it and paste it somewhere yourself.</p>"
                 f"{tools}"
                 "<p>The pages load their typefaces from Google Fonts, which means your browser requests the font files from Google.</p></div></section>")
+        if counted:     # what is counted, what is not, and how a visitor can stay out of the count
+            body += ('<section class="sec"><h2>Counting visits</h2><div class="prose">'
+                     "<p>This site uses Google Analytics to count visits. Each page loads a script from Google, and Google sets "
+                     "cookies in your browser that tell one visit from the next. The counts show which pages were read, roughly "
+                     "where in the world a visitor was, what kind of device and browser they used and which site sent them here. "
+                     "They also show when a visitor reached the bottom of a page, followed a link to another site or downloaded "
+                     "a table.</p>"
+                     "<p>Nothing you type on this site goes to Google Analytics. It is set not to record what happens in the "
+                     "forms. Where a link to the summary builder carries the name of an insurance company, that name is removed "
+                     "before the page address is recorded. The counts are not used to personalise advertising.</p>"
+                     "<p>For visitors in the European Economic Area, the United Kingdom and Switzerland, the site tells Google "
+                     "Analytics not to set those cookies.</p>"
+                     f'<p>You can stop Google Analytics from counting your visits, here and on other sites, with '
+                     f'<a href="{GOOGLE_ANALYTICS_OPTOUT}">Google\'s opt-out add-on for browsers</a>.</p></div></section>')
         if ads:         # what Google asks a site that shows its ads to tell visitors, in our own words
             body += ('<section class="sec"><h2>Advertising</h2><div class="prose">'
                      "<p>This site uses Google AdSense to show advertising. To do that, each page loads a script from Google. "

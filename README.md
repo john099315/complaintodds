@@ -62,6 +62,19 @@ ended, problem by problem beside policyholders' complaints, year by year and ins
 - A state gets the page when its entry in `odds/config.py` has a `deadlines` block, which also lists every page
   the tool was read from. Only Texas has one.
 
+## Counting visits
+
+One setting in `odds/config.py`, `GOOGLE_TAG`. Empty means off, and then no page carries a tag.
+
+- While it is set, every page carries the Google tag of the Google Analytics property in its head, and the privacy
+  page says what is counted, what is not, and how a visitor can stay out of the count.
+- The small script comes before the file it loads, which is Google's order for a site that sets a consent default.
+  The default tells the tag to set no cookies for visitors in the European Economic Area, the United Kingdom and
+  Switzerland. One more line keeps the counts out of ad personalisation.
+- Two things are set in the Analytics property, not in this code: form interactions, site search and video are
+  switched off, and the `c` and `s` parts of a page address are redacted. If either is changed there, change the
+  privacy page's words in `odds/render.py` to match.
+
 ## How the site is paid
 
 Two settings in `odds/config.py`. An empty value means off, and a switch that is off changes no page.
