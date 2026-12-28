@@ -1,0 +1,54 @@
+name: Refresh and publish
+
+on:
+  schedule:
+    - cron: "17 9 * * 1"        # every Monday, 09:17 UTC
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Test
+        run: python -m unittest discover -s tests -v
+      - name: Download the state records and build the site
+        run: python build.py
+      - name: Check every internal link
+        run: python tests/check_links.py dist
+      - name: Record this refresh
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "complaintodds-refresh"
+          git config user.email "actions@users.noreply.github.com"
+          git add status.json
+          git diff --cached --quiet || git commit -m "Weekly refresh [skip ci]"
+          git push
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

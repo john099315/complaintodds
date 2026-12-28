@@ -1,0 +1,72 @@
+"""Turns raw per-line tallies into the structure the pages are rendered from."""
+from collections import Counter, OrderedDict, defaultdict
+
+from .config import LINES, TOPICS, TOPIC_LABEL_BY_LINE
+from .model import Tally, clean_name, unique_slugs
+
+
+class RawLine:
+    """Mutable tallies for one state and one line of insurance, filled by a state parser."""
+
+    def __init__(self):
+        self.all = Tally()
+        self.topics = defaultdict(Tally)
+        self.segments = defaultdict(Tally)
+        self.years = defaultdict(Tally)
+        self.companies = {}
+
+    def company(self, key):
+        c = self.companies.get(key)
+        if c is None:
+            c = self.companies[key] = {"names": Counter(), "all": Tally(), "topics": defaultdict(Tally),
+                                       "segments": defaultdict(Tally), "years": defaultdict(Tally)}
+        return c
+
+
+def add(target, flags, topics, segments, year, days, amount):
+    """Record one complaint in a RawLine or in one company's dict of tallies."""
+    get = (lambda k: getattr(target, k)) if isinstance(target, RawLine) else target.__getitem__
+    get("all").add(flags, days, amount)
+    for t in topics:
+        get("topics")[t].add(flags, None, amount)
+    for s in segments:
+        get("segments")[s].add(flags, None, amount)
+    get("years")[year].add(flags, None, amount)
+
+
+def topic_label(line_key, topic):
+    return TOPIC_LABEL_BY_LINE.get((line_key, topic), TOPICS[topic][0])
+
+
+def assemble(cfg, start, latest, raw_lines, segment_order):
+    """Apply the size thresholds, name and slug the companies, and order everything for display."""
+    state = dict(cfg)
+    state["from"], state["to"] = start, latest
+    state["lines"] = OrderedDict()
+    for key, meta in LINES.items():
+        raw = raw_lines.get(key)
+        if raw is None or raw.all.n == 0:
+            continue
+        topics = OrderedDict((t, raw.topics[t]) for t in TOPICS if raw.topics[t].n >= cfg["min_topic"])
+        segments = OrderedDict((s, raw.segments[s]) for s in segment_order if raw.segments[s].n >= cfg["min_topic"])
+        kept = [(cid, c) for cid, c in raw.companies.items() if c["all"].n >= cfg["min_company"]]
+        kept.sort(key=lambda kv: (-kv[1]["all"].n, kv[0]))
+        named = [(clean_name(c["names"].most_common(1)[0][0]), c) for _, c in kept]
+        slugs = unique_slugs([n for n, _ in named])
+        companies = []
+        for name, c in named:
+            companies.append({
+                "name": name, "slug": slugs[name], "all": c["all"],
+                "topics": OrderedDict((t, c["topics"][t]) for t in topics if c["topics"][t].n > 0),
+                "segments": OrderedDict((s, c["segments"][s]) for s in segments if c["segments"][s].n > 0),
+                "years": OrderedDict(sorted(c["years"].items())),
+            })
+        state["lines"][key] = {
+            "key": key, "name": meta["name"], "slug": meta["slug"], "adj": meta["adj"],
+            "all": raw.all, "topics": topics, "segments": segments,
+            "years": OrderedDict(sorted(raw.years.items())),
+            "companies": companies, "companies_total": len(raw.companies),
+            "topic_pages": [t for t, tally in topics.items() if tally.n >= cfg["min_topic_page"]
+                            and sum(1 for c in companies if c["topics"].get(t) and c["topics"][t].n >= cfg["min_topic_company"]) >= 5],
+        }
+    return state

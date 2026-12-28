@@ -1,0 +1,35 @@
+{
+  "built": "2026-12-28",
+  "states": {
+    "tx": {
+      "records_through": "2026-12-22",
+      "lines": {
+        "auto": {
+          "complaints": 38870,
+          "companies": 51,
+          "either": 49.66
+        },
+        "home": {
+          "complaints": 18209,
+          "companies": 46,
+          "either": 39.15
+        }
+      }
+    },
+    "ct": {
+      "records_through": "2026-12-24",
+      "lines": {
+        "auto": {
+          "complaints": 5918,
+          "companies": 40,
+          "money": 13.42
+        },
+        "home": {
+          "complaints": 3195,
+          "companies": 31,
+          "money": 10.67
+        }
+      }
+    }
+  }
+}

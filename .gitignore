@@ -1,0 +1,5 @@
+data/*.csv
+dist/
+dist-preview/
+__pycache__/
+*.pyc
