@@ -194,6 +194,30 @@ def month_year(d):
     return f"{d:%B} {d.year}"
 
 
+MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+
+
+def fecha(d):
+    """A date in Spanish: '23 de diciembre de 2026'."""
+    return f"{d.day} de {MESES[d.month - 1]} de {d.year}"
+
+
+def mes(d):
+    """A month in Spanish: 'enero de 2023'."""
+    return f"{MESES[d.month - 1]} de {d.year}"
+
+
+# English words a Spanish reader meets on a complaint form and on this site, each with its Spanish meaning.
+PALABRAS = [
+    ("Complaint", "queja. Es lo que usted presenta ante el departamento de seguros del estado."),
+    ("Claim", "reclamación. Es lo que usted le pide a la aseguradora que pague."),
+    ("Claim number, policy number", "número de reclamación, número de póliza."),
+    ("Adjuster", "ajustador, la persona que revisa el daño y calcula el pago."),
+    ("Insurer, insurance company", "aseguradora, compañía de seguros."),
+    ("Denied", "negada o rechazada."),
+]
+
+
 def window(st):
     return f"complaints closed {month_year(st['from'])} to {long_date(st['to'])}"
 
@@ -970,10 +994,13 @@ class Site:
         return f'<a{c} href="{self.rel(cur, to)}">{text}</a>'
 
     # ---------- layout ----------
-    def emit(self, path, title, desc, body, crumbs=(), listed=True, file_name="index.html", base="", ld=(), st=None, scripts=()):
+    def emit(self, path, title, desc, body, crumbs=(), listed=True, file_name="index.html", base="", ld=(), st=None, scripts=(),
+             lang="en", alt=()):
         """Write one page. `st` is the state the page is about, for the footer's date and links; None for the rest.
 
-        `scripts` names the files in assets/ that only this page needs, loaded after the page script.
+        `scripts` names the files in assets/ that only this page needs, loaded after the page script. `lang` is the
+        language of the page's own words: a page in Spanish gets a Spanish footer, and its menus, which lead to
+        English pages, are marked as English. `alt` lists the same page in each language, as (language code, path).
         """
         pre = "../" * path.count("/")
         suffix = f" | {SITE_NAME}"         # the site's name goes after the title only when both fit
@@ -1005,6 +1032,7 @@ class Site:
                          f'<script async src="{GOOGLE_TAG_SCRIPT}?id={esc(self.google_tag)}"></script>']
             head += [f'<meta name="description" content="{esc(desc)}">',
                      f'<link rel="canonical" href="{SITE_URL}/{path}">',
+                     *[f'<link rel="alternate" hreflang="{code}" href="{SITE_URL}/{to}">' for code, to in alt],
                      f'<meta property="og:title" content="{esc(full)}">',
                      f'<meta property="og:description" content="{esc(desc)}">',
                      '<meta property="og:type" content="website">', f'<meta property="og:url" content="{SITE_URL}/{path}">',
@@ -1012,6 +1040,8 @@ class Site:
                      f'<meta property="og:image" content="{SITE_URL}/assets/og.png">',
                      '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
                      '<meta name="twitter:card" content="summary_large_image">']
+            if lang == "es":
+                head.append('<meta property="og:locale" content="es_US">')
             if self.adsense:        # Google's own tag, as its help pages give it, in the head of every page
                 head.append(f'<script async src="{ADSENSE_SCRIPT}?client={esc(self.adsense)}" crossorigin="anonymous"></script>')
             head += ['<script type="application/ld+json">' + json.dumps(d).replace("</", "<\\/") + "</script>" for d in ld]
@@ -1031,7 +1061,8 @@ class Site:
         trail = ""
         if crumbs:
             items = [(SITE_NAME, "")] + list(crumbs)
-            trail = '<nav class="crumbs" aria-label="Breadcrumb">' + " / ".join(self.a(path, p, esc(n)) for n, p in items) + "</nav>"
+            trail = (f'<nav class="crumbs" aria-label="{"Ruta" if lang == "es" else "Breadcrumb"}">'
+                     + " / ".join(self.a(path, p, esc(n)) for n, p in items) + "</nav>")
             if not self.preview:
                 ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
                     {"@type": "ListItem", "position": i + 1, "name": n, "item": f"{SITE_URL}/{p}"} for i, (n, p) in enumerate(items)]}
@@ -1049,14 +1080,23 @@ class Site:
                          + "".join(self.a(path, to, esc(q)) for q, to in self.asked(st)) + "</nav>")
         if self.preview:
             foot_nav = ""
+        foot = (f'<footer class="foot"><p>{SITE_NAME} is an independent project. It is not a law firm, an insurer or a government '
+                f"agency, and nothing here is legal advice. A complaint that ended with payment does not prove the complaint caused "
+                f"the payment.</p><p>{through} Pages built {long_date(self.built)}.</p>"
+                f"{state_nav}<nav>{foot_nav}</nav></footer>")
+        main_nav = f'<nav class="nav" aria-label="Main">{nav}</nav>'
+        if lang == "es":        # the same notice in Spanish; the menus lead to English pages and say so to a screen reader
+            hasta = " ".join(f"Registros de {esc(s['name'])} hasta el {fecha(s['to'])}." for s in ([st] if st else self.states))
+            foot = (f'<footer class="foot"><p>{SITE_NAME} es un proyecto independiente. No es un bufete de abogados, ni una '
+                    "aseguradora, ni una agencia del gobierno, y nada de lo que hay aquí es asesoría legal. Que una queja haya "
+                    f"terminado con un pago no prueba que la queja haya causado el pago.</p><p>{hasta} Páginas generadas el "
+                    f'{fecha(self.built)}.</p><p>El resto de este sitio está en inglés.</p><nav lang="en">{foot_nav}</nav></footer>')
+            main_nav = f'<nav class="nav" aria-label="Menú principal, en inglés" lang="en">{nav}</nav>'
         doc = (
-            '<!DOCTYPE html>\n<html lang="en">\n<head>\n' + "\n".join(head) + "\n</head>\n<body>\n"
-            f'<div class="wrap">\n<header class="mast">{brand}<nav class="nav" aria-label="Main">{nav}</nav>{tag}</header>\n{trail}\n'
+            f'<!DOCTYPE html>\n<html lang="{lang}">\n<head>\n' + "\n".join(head) + "\n</head>\n<body>\n"
+            f'<div class="wrap">\n<header class="mast">{brand}{main_nav}{tag}</header>\n{trail}\n'
             f"<main>\n{body}\n</main>\n"
-            f'<footer class="foot"><p>{SITE_NAME} is an independent project. It is not a law firm, an insurer or a government '
-            f"agency, and nothing here is legal advice. A complaint that ended with payment does not prove the complaint caused "
-            f"the payment.</p><p>{through} Pages built {long_date(self.built)}.</p>"
-            f"{state_nav}<nav>{foot_nav}</nav></footer>\n</div>\n"
+            f"{foot}\n</div>\n"
             f'<div id="tip" hidden></div>\n<script src="{pre}assets/{stamped("app.js")}" defer></script>\n'
             + "".join(f'<script src="{pre}assets/{stamped(name)}" defer></script>\n' for name in scripts)
             + (HOT + "\n" if self.preview else "") + "</body>\n</html>\n"
@@ -1896,8 +1936,8 @@ class Site:
             ("records_through", "The newest day in the state's records when the file was made."),
         ]
         rows = [[td(f"<code>{esc(name)}</code>", "name", name), td(esc(what), "", None, "What it holds")] for name, what in columns]
-        handouts = "".join(f"<li>{self.a(cur, self.p_handout(st), f'{st["name"]}: a short guide to filing a complaint')}</li>"
-                           for st in self.states if st.get("process"))
+        handouts = "".join(f"<li>{self.a(cur, self.p_handout(st), f'{st["name"]}: a short guide to filing a complaint')}"
+                           + self.in_spanish(cur, st) + "</li>" for st in self.states if st.get("process"))
         lines_csv = "".join(
             f'<li>{self.a(cur, self.p_line(st, ln) + "insurers.csv", f"{st["name"]} {ln["adj"]} insurers")} '
             f'<span class="n">one row for each insurer, every outcome in a column</span></li>'
@@ -1956,6 +1996,11 @@ class Site:
     def p_handout(st):
         return f"{st['slug']}/complaint-guide/"
 
+    def in_spanish(self, cur, st):
+        """A short link to a state's guide in Spanish, to sit after a link to the English one. Nothing without one."""
+        to = self.p_guia(st)
+        return f' <span class="n">· <a href="{self.rel(cur, to)}" hreflang="es" lang="es">en español</a></span>' if to else ""
+
     def handout_page(self, st):
         """A sheet to print and hand out: how to file in a state, what happens next and what its records show."""
         proc = st.get("process")
@@ -1967,7 +2012,7 @@ class Site:
         steps = "".join(f"<li><span>{esc(text)}</span></li>" for text, _ in proc["steps"])
         limits = "".join(f"<li>{esc(text)}</li>" for text, _ in proc["limits"])
         used = list(dict.fromkeys(key for _, key in list(proc["steps"]) + list(proc["limits"])))
-        sources = "; ".join(f'<a href="{proc["pages"][key][1]}">{esc(proc["pages"][key][0])}</a>' for key in used)
+        sources = "; ".join(f'<a href="{esc(proc["pages"][key][1])}">{esc(proc["pages"][key][0])}</a>' for key in used)
         shares = (f"<li>Share of complaints that {st['primary_phrase']}: "
                   + ", ".join(f"{ln['adj']} {pc(ln['all'].rate(prim))}" for ln in st["lines"].values()) + ".</li>")
         wait = " ".join(x for x in (self.wait_text(st), self.recent_wait_text(st)) if x)
@@ -1975,7 +2020,9 @@ class Site:
             f'<section class="head guide"><p class="kicker">{esc(state)} · a guide to print and share</p>'
             f"<h1>How to file an insurance complaint in {esc(state)}</h1>"
             f'<p class="lead">Filing a complaint with the {esc(reg)} is free. {esc(proc["summary"])}</p>'
-            '<p class="cta"><button class="btn solid" type="button" onclick="window.print()">Print this guide</button></p></section>',
+            '<p class="cta"><button class="btn solid" type="button" onclick="window.print()">Print this guide</button>'
+            + (f' <a class="btn" href="{self.rel(cur, self.p_guia(st))}" hreflang="es" lang="es">Esta guía en español</a>'
+               if self.p_guia(st) else "") + "</p></section>",
             f'<section class="sec"><h2>Three things to do</h2>{self.file_block(cur, st)}</section>',
             f'<section class="sec"><h2>The steps, as the department describes them</h2><ol class="steps">{steps}</ol></section>',
             f'<section class="sec"><h2>What the department says it cannot do</h2><div class="prose"><ul>{limits}</ul></div></section>',
@@ -1997,7 +2044,124 @@ class Site:
         title = fit(f"How to file an insurance complaint in {state}: a guide to print", f"How to file an insurance complaint in {state}")
         desc = (f"A short guide to filing a complaint with the {reg}: what to do, what happens next and how past complaints "
                 "ended. Prints on one sheet. Free to copy and share.")
-        self.emit(cur, title, desc, "\n".join(body), [(state, self.p_state(st)), ("Guide to print", cur)], st=st)
+        self.emit(cur, title, desc, "\n".join(body), [(state, self.p_state(st)), ("Guide to print", cur)], st=st,
+                  alt=self.guide_pair(st))
+
+    # ---------- the guide in Spanish ----------
+    @staticmethod
+    def p_guia(st):
+        """The address of a state's guide in Spanish. None for a state without one."""
+        es = st.get("es")
+        return f"{st['slug']}/{es['slug']}/" if es and st.get("process") else None
+
+    def guide_pair(self, st):
+        """A state's guide in each language, for the head of both pages: (language code, path). English is the default."""
+        if not self.p_guia(st):
+            return ()
+        return (("en", self.p_handout(st)), ("es", self.p_guia(st)), ("x-default", self.p_handout(st)))
+
+    @staticmethod
+    def es_links(es, text):
+        """A Spanish sentence from the config as HTML: [words](key) becomes a link to the page with that key."""
+        return re.sub(r"\[([^\]]+)\]\((\w+)\)", lambda m: f'<a href="{esc(es["pages"][m[2]][1])}">{m[1]}</a>', esc(text))
+
+    @staticmethod
+    def dias(lo, hi):
+        """A number of days, or a spread of them, in Spanish: '1 día', '45 días', '44 o 45 días', 'entre 21 y 33 días'."""
+        if lo == hi:
+            return "1 día" if lo == 1 else f"{lo} días"
+        return f"{lo} o {hi} días" if hi - lo == 1 else f"entre {lo} y {hi} días"
+
+    def espera(self, st):
+        """How long complaints took, in Spanish: the whole window, then the newest year. The same figures as the English guide."""
+        waits = sorted(int(d + 0.5) for d in (ln["all"].median_days() for ln in st["lines"].values()) if d is not None)
+        if not waits:
+            return ""
+        said = (f"La mitad de las quejas se cerraron en un plazo de {self.dias(waits[0], waits[-1])} desde que se presentaron"
+                + ("." if waits[0] == waits[-1] else ", según el tipo de seguro."))
+        recent = self.recent_waits(st)
+        if recent:
+            year, running = recent[0][:4], recent[0].endswith("so far")
+            lo, hi = recent[1][0], recent[1][-1]
+            said += (f" Para las quejas cerradas {'en lo que va de' if running else 'en'} {year} "
+                     f"{'fue' if lo == hi == 1 else 'fueron'} {self.dias(lo, hi)}.")
+        return said
+
+    @staticmethod
+    def plazos(st):
+        """The three time limits of the claim deadline check, in one Spanish sentence, from the numbers in odds/deadlines.py."""
+        r = deadlines.RULES
+        plazo = lambda rule: f"{rule['count']} {'días hábiles' if rule['kind'] == 'business' else 'días'}"      # noqa: E731
+        return (f"La ley de {st['name']} le da a la aseguradora {plazo(r['ack'])} para confirmar que recibió una reclamación "
+                f"hecha con la póliza de usted, {plazo(r['decide'])} para aceptarla o rechazarla, contados desde que recibe todo "
+                f"lo que pidió, y {plazo(r['pay'])} para pagar una vez que acepta.")
+
+    def guia_page(self, st):
+        """A state's guide in Spanish: before filing, how to file, what happens next and what the records show.
+
+        The words are this site's own, kept in the config beside the English ones. The figures are the ones the
+        English guide gives, worked out from the same records.
+        """
+        cur = self.p_guia(st)
+        if not cur:
+            return
+        es, state, prim = st["es"], st["name"], st["primary"]
+        reg = es["regulator"]
+        steps = lambda items: '<ol class="steps">' + "".join(f"<li><span>{x}</span></li>" for x in items) + "</ol>"      # noqa: E731
+        builder = (f'<a href="{self.rel(cur, "file-a-complaint/")}" hreflang="en">herramienta que arma el resumen con sus '
+                   "respuestas</a>")
+        before = [self.es_links(es, x) for x in es["before"]] + [
+            "Busque su número de reclamación (en inglés, «claim number») y el nombre completo de la compañía. Los dos están en "
+            "las cartas de la compañía o en la primera página de su póliza, la que dice qué está cubierto («declarations page»).",
+            "Escriba un resumen corto con fechas: cuándo reportó la reclamación, cuándo pidió una respuesta por última vez y "
+            f"qué le dijeron. Junte copias de las cartas, las fotos y los presupuestos de reparación. Este sitio tiene una {builder}; está en inglés.",
+        ]
+        shares = (f"<li>Porcentaje de las quejas que {esc(es['primary_phrase'])}: "
+                  + ", ".join(f"{LINES[ln['key']]['es']} {pc(ln['all'].rate(prim))}" for ln in st["lines"].values()) + ".</li>")
+        wait = self.espera(st)
+        words = PALABRAS + [es["primary_word"]]
+        body = [
+            f'<section class="head guide"><p class="kicker">{esc(state)} · guía en español para imprimir y compartir</p>'
+            f"<h1>Cómo presentar una queja contra una aseguradora en {esc(state)}</h1>"
+            f'<p class="lead">Presentar una queja ante el {esc(reg)} ({esc(es["short"])}, por sus siglas en inglés) es gratis. '
+            f'{esc(es["summary"])}</p>'
+            '<p class="cta"><button class="btn solid" type="button" onclick="window.print()">Imprimir esta guía</button> '
+            f'<a class="btn" href="{self.rel(cur, self.p_handout(st))}" hreflang="en" lang="en">This guide in English</a></p></section>',
+            f'<section class="sec"><h2>Antes de presentar la queja</h2>{steps(before)}</section>',
+            f'<section class="sec"><h2>Cómo presentar la queja</h2>{steps(self.es_links(es, x) for x in es["file"])}</section>',
+            f'<section class="sec"><h2>Qué pasa después, según el departamento</h2>'
+            f'{steps(self.es_links(es, x) for x in es["steps"])}</section>',
+            '<section class="sec"><h2>Lo que el departamento dice que no puede hacer</h2><div class="prose"><ul>'
+            + "".join(f"<li>{self.es_links(es, x)}</li>" for x in es["limits"]) + "</ul></div></section>",
+            '<section class="sec"><h2>Qué pasó con las quejas de otras personas</h2>'
+            f'<p class="sub">Según los registros del propio {esc(reg)}: quejas cerradas de {mes(st["from"])} al {fecha(st["to"])}.</p>'
+            f'<div class="prose"><ul>{shares}' + (f"<li>{esc(wait)}</li>" if wait else "")
+            + "<li>Que una queja haya terminado con un pago no prueba que la queja haya causado el pago. Las quejas de otras personas "
+            "no predicen cómo terminará la suya.</li><li>"
+            + self.a(cur, self.p_state(st), f"Vea cómo terminaron las quejas contra su aseguradora en {esc(state)}")
+            + " (páginas en inglés).</li></ul></div></section>",
+        ]
+        if self.p_deadline(st):
+            body.append('<section class="sec"><h2>Cuánto tiempo tiene la aseguradora para la reclamación misma</h2><div class="prose">'
+                        f"<p>{esc(self.plazos(st))} " + self.a(cur, self.p_deadline(st), "Revise sus propias fechas")
+                        + " (página en inglés).</p></div></section>")
+        body.append('<section class="sec"><h2>Palabras en inglés que va a encontrar</h2><div class="prose"><ul class="words">'
+                    + "".join(f'<li><b lang="en">{esc(word)}</b>: {esc(meaning)}</li>' for word, meaning in words)
+                    + "</ul></div></section>")
+        body.append(f'<section class="sec"><h2>{esc(es["more_title"])}</h2><ul class="links">'
+                    + "".join(f'<li><a href="{esc(es["pages"][key][1])}">{esc(es["pages"][key][0])}</a></li>' for key in es["more"])
+                    + "</ul></section>")
+        body.append(f'<p class="note">{esc(es["note"])} Lo que cuenta es lo que dice el propio departamento. '
+                    f"Esta guía se puede imprimir, copiar y repartir gratis, dando crédito a {SITE_NAME}, "
+                    f"{SITE_URL}/{cur}. {SITE_NAME} es un proyecto independiente: no es un bufete de abogados, ni una aseguradora, "
+                    f"ni una agencia del gobierno. Nada de lo que hay aquí es asesoría legal. Registros hasta el {fecha(st['to'])}.</p>")
+        title = f"Cómo presentar una queja contra una aseguradora en {state}"
+        desc = (f"Guía gratis en español para presentar una queja contra una aseguradora ante el {reg}: los pasos y cómo "
+                "terminaron otras quejas.")
+        ld = {"@context": "https://schema.org", "@type": "WebPage", "name": title, "description": desc, "inLanguage": "es",
+              "url": f"{SITE_URL}/{cur}", "isPartOf": {"@type": "WebSite", "name": SITE_NAME, "url": f"{SITE_URL}/"}}
+        self.emit(cur, title, desc, "\n".join(body), [(state, self.p_state(st)), ("Guía en español", cur)], st=st, ld=[ld],
+                  lang="es", alt=self.guide_pair(st))
 
     # ---------- a year set against the years before it ----------
     @staticmethod
@@ -2291,7 +2455,9 @@ class Site:
                                     f"{self.deadline_short(st)} Enter your dates and the claim deadline check works out each one.")
         if lead_to:
             body.append(lead_to)
-        guide = ('<p class="more">' + self.a(cur, self.p_handout(st), "A short guide to print and share") + "</p>"
+        guide = ('<p class="more">' + self.a(cur, self.p_handout(st), "A short guide to print and share")
+                 + (f' · <a href="{self.rel(cur, self.p_guia(st))}" hreflang="es" lang="es">Guía en español</a>'
+                    if self.p_guia(st) else "") + "</p>"
                  if st.get("process") and not self.preview else "")
         body.append(f'<section class="sec"><h2>File a complaint in {esc(state)}</h2>{self.file_block(cur, st)}{guide}</section>')
         body.append(self.source_note(cur, st))
@@ -2378,7 +2544,7 @@ class Site:
         """A link to the regulator page that a step or a limit was read from. `full` names the regulator too."""
         label, url = st["process"]["pages"][key]
         name = f"{st['regulator']}, {label}" if full else label
-        return f'<span class="src">Source: <a href="{url}">{esc(name)}</a>.</span>'
+        return f'<span class="src">Source: <a href="{esc(url)}">{esc(name)}</a>.</span>'
 
     def sourced(self, st, items, tag="li", wrap=False):
         """A list of statements read from the regulator's pages: (the items as HTML, a note naming the source).
@@ -2515,10 +2681,12 @@ class Site:
                     row.append(td("&ndash;", "num", "", lab))
             rows.append(row)
         said = (st.get("process") or {}).get("time")
+        whole = (st.get("process") or {}).get("time_whole")
         body = [
             f'<section class="head"><p class="kicker">{esc(state)} · {window(st)}</p><h1>{esc(question)}</h1>'
             f'<p class="lead">{esc(answer)} The other half took longer.</p>'
             + (f'<p class="lead">{esc(recent)}</p>' if recent else "")
+            + (f'<p class="lead">{esc(whole[0])} {self.src(st, whole[1], full=True)}</p>' if whole else "")
             + (f'<p class="lead">{esc(said[0])} {self.src(st, said[1], full=True)}</p>' if said else "") + "</section>",
             '<section class="sec"><h2>By type of insurance</h2>'
             f'<p class="sub">Days from the date the {esc(reg)} recorded the complaint to the date it closed it, for complaints '
@@ -3007,8 +3175,8 @@ class Site:
                         f'<div class="cta"><a class="btn solid" href="{self.rel(cur, "file-a-complaint/")}">Write my complaint summary</a></div></section>')
         body.append(self.home_reviews(cur))
         if not self.preview:
-            guides = "".join(f"<li>{self.a(cur, self.p_handout(st), f'{st["name"]}: a short guide to filing a complaint, to print and hand out')}</li>"
-                             for st in self.states if st.get("process"))
+            guides = "".join(f"<li>{self.a(cur, self.p_handout(st), f'{st["name"]}: a short guide to filing a complaint, to print and hand out')}"
+                             + self.in_spanish(cur, st) + "</li>" for st in self.states if st.get("process"))
             body.append('<section class="sec"><h2>For community groups, reporters and researchers</h2>'
                         '<p class="sub">Everything here is free to print, quote and reuse with credit.</p><ul class="links">'
                         + guides
@@ -3042,6 +3210,9 @@ class Site:
                         for st in self.states)
         where += ('<li><b>Any other state:</b> find your insurance department on '
                   '<a href="https://content.naic.org/consumer/how-to-file-complaint">the NAIC\'s complaint page</a>.</li>')
+        guias = " · ".join(f'<a href="{self.rel(cur, self.p_guia(st))}" hreflang="es">{esc(st["name"])}</a>'
+                           for st in self.states if self.p_guia(st))
+        spanish = f'<p lang="es">Guías en español para presentar una queja: {guias}.</p>' if guias else ""
         body = [
             '<section class="head"><p class="kicker">Free · works for any state</p><h1>File a complaint about an insurance company</h1>'
             '<p class="lead">Every state has an insurance department that takes complaints about claims. Filing costs nothing. '
@@ -3049,7 +3220,7 @@ class Site:
             '<section class="sec"><h2>Three steps</h2>' + STEPS + "</section>",
             '<section class="sec"><h2>Write your summary</h2><p class="sub">Answer what you can. The summary updates as you type, and you can edit it after you paste it.</p>'
             + BUILDER + "</section>",
-            f'<section class="sec"><h2>Where to file</h2><div class="prose"><ul>{where}</ul></div></section>',
+            f'<section class="sec"><h2>Where to file</h2><div class="prose"><ul>{where}</ul>{spanish}</div></section>',
         ]
         for st in self.states:      # a state with a claim deadline check: one way to it, between the builder and where to file
             lead_to = self.deadline_cta(cur, st, f"{st['name']}: is the claim past a deadline?",
@@ -3349,6 +3520,11 @@ class Site:
             if self.p_deadline(st):
                 out.append(link(f"{state} claim deadline check", self.p_deadline(st),
                                 "the time limits state law sets on a claim on your own policy, and a form that counts the days"))
+            if st.get("process"):
+                out.append(link(f"How to file an insurance complaint in {state}: a guide to print", self.p_handout(st)))
+            if self.p_guia(st):
+                out.append(link(f"Cómo presentar una queja contra una aseguradora en {state}", self.p_guia(st),
+                                "the same guide in Spanish"))
             out.append("")
         out += ["## Reading the numbers", "",
                 link("How to read these numbers", "method/", "definitions, sources and limits"),
@@ -3377,6 +3553,7 @@ class Site:
             for rv in st.get("reviews", ()):
                 self.review_page(st, rv)
             self.handout_page(st)
+            self.guia_page(st)
             for a, b in self.compare_pairs(st):
                 self.compare_page(st, a, b)
             if self.has_most(st):

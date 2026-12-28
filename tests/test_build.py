@@ -558,10 +558,11 @@ class ConfigTests(Small):
         for code, host in (("tx", "https://www.tdi.texas.gov/"), ("ct", "https://portal.ct.gov/cid/")):
             proc = config.STATES[code]["process"]
             self.assertTrue(proc["summary"].endswith(".") and proc["read"])
-            for label, url in proc["pages"].values():
-                self.assertTrue(label and url.startswith(host), url)
+            for key, (label, url) in proc["pages"].items():
+                # every page is the department's own; the Texas complaint system is kept for it at another address
+                self.assertTrue(label and (url.startswith(host) or (key == "portal" and url == config.TDI_PORTAL)), url)
             used = set()
-            for said, key in proc["steps"] + proc["limits"] + [proc["time"]]:
+            for said, key in proc["steps"] + proc["limits"] + [proc["time"]] + [proc[k] for k in ("time_whole",) if k in proc]:
                 self.assertIn(key, proc["pages"])
                 self.assertTrue(said.endswith("."), said)
                 used.add(key)
@@ -680,11 +681,16 @@ class SearchFixTests(Small):
         self.assertIn("Health insurance 30 45 days 0% 100% 100%", page)
         self.assertIn("Home insurance 3 45 days – – –", page)                   # under 20 complaints: no percentage
         self.assertIn('data-tip="30 of 100 complaints"', raw)
+        # what the department's complaint system says about the wait, with a link to its sign-in page
+        self.assertIn("The department's online complaint system says that after you file you will get a response or a status "
+                      "on your complaint within 90 days. Source: Texas Department of Insurance, The department's online "
+                      "complaint system, sign-in page.", page)
+        self.assertIn(f'<a href="{html.escape(config.TDI_PORTAL)}">', raw)
         # the one time limit the regulator's own page states, with a link to that page
         self.assertIn("the department says auto and home insurers have 15 days to respond to it and can ask for 10 more.", page)
         self.assertIn('<a href="https://www.tdi.texas.gov/consumer/auto-insurance-complaint.html">', raw)
         self.assertIn("Only closed complaints are counted.", page)
-        del self.states[0]["process"]["time"]                                   # nothing read: nothing said
+        del self.states[0]["process"]["time"], self.states[0]["process"]["time_whole"]      # nothing read: nothing said
         again = Site(self.states, date(2026, 12, 27)).build()["texas/how-long-does-a-complaint-take/index.html"]
         self.assertNotIn("tdi.texas.gov", again.split("<main>")[1].split("</main>")[0])
 
@@ -693,8 +699,8 @@ class SearchFixTests(Small):
         steps = raw.split('<ol class="steps">')[1].split("</ol>")[0]
         self.assertEqual(steps.count("<li>"), len(config.STATES["tx"]["process"]["steps"]))
         for _, url in config.STATES["tx"]["process"]["pages"].values():
-            self.assertIn(f'href="{url}"', raw)                                 # every page that was read is linked
-            self.assertTrue(url.startswith("https://www.tdi.texas.gov/"))
+            self.assertIn(f'href="{html.escape(url)}"', raw)                    # every page that was read is linked
+            self.assertTrue(url.startswith("https://www.tdi.texas.gov/") or url == config.TDI_PORTAL)
         page = text(raw)
         self.assertIn("The steps, as the department describes them", page)
         self.assertIn("What the department says it cannot do", page)
@@ -2026,6 +2032,116 @@ class YearTests(Small):
         # with too few dated complaints in the newest year, nothing is said about it
         _, few = self.site()
         self.assertNotIn("For complaints closed in", text(few["texas/how-long-does-a-complaint-take/index.html"]))
+
+
+class SpanishGuideTests(Small):
+    """Each state's guide in Spanish: its own words, the English guide's figures, and the two pages tied together."""
+
+    def setUp(self):
+        super().setUp()
+        self.pages = Site([texas.build(bigger_texas()), connecticut.build(bigger_connecticut())], date(2026, 12, 27)).build()
+
+    def test_each_state_has_a_guide_in_spanish_paired_with_the_english_one(self):
+        for state in ("texas", "connecticut"):
+            en, es = f"{state}/complaint-guide/", f"{state}/queja-de-seguros/"
+            spanish, english = self.pages[es + "index.html"], self.pages[en + "index.html"]
+            self.assertIn('<html lang="es">', spanish)
+            self.assertIn('<html lang="en">', english)
+            # each page names both languages and itself, and English is the default: the pair search engines ask for
+            pair = [f'<link rel="alternate" hreflang="{code}" href="https://complaintodds.com/{to}">'
+                    for code, to in (("en", en), ("es", es), ("x-default", en))]
+            for page in (spanish, english):
+                self.assertEqual(re.findall(r'<link rel="alternate"[^>]*>', page), pair)
+            self.assertIn(f'<link rel="canonical" href="https://complaintodds.com/{es}">', spanish)
+            self.assertIn(f"<loc>https://complaintodds.com/{es}</loc>", self.pages["sitemap.xml"])
+            self.assertIn('hreflang="es" lang="es">Esta guía en español</a>', english)
+            self.assertIn('hreflang="en" lang="en">This guide in English</a>', spanish)
+            self.assertIn('hreflang="es" lang="es">Guía en español</a>', self.pages[f"{state}/index.html"])
+            self.assertIn(f"https://complaintodds.com/{es}", self.pages["llms.txt"])
+            self.assertLessEqual(len(title(spanish)), 70)
+            desc = html.unescape(re.search(r'<meta name="description" content="(.*?)">', spanish).group(1))
+            self.assertLessEqual(len(desc), 165)
+        self.assertIn('hreflang="es" lang="es">en español</a>', self.pages["index.html"])
+        self.assertIn('hreflang="es" lang="es">en español</a>', self.pages["data/index.html"])
+        # no other page claims a second language
+        self.assertEqual(len([p for p, page in self.pages.items() if p.endswith(".html") and 'rel="alternate"' in page]), 4)
+        check_links(self, self.pages)
+        css = (Path(__file__).resolve().parent.parent / "assets" / "site.css").read_text()
+        self.assertIn(".guide~.sec .words{grid-template-columns:1fr 1fr", css)      # on paper the word list takes two columns
+
+    def test_the_spanish_guide_gives_the_figures_of_the_english_guide(self):
+        for state in ("texas", "connecticut"):
+            spanish = text(main_of(self.pages[f"{state}/queja-de-seguros/index.html"]))
+            english = text(main_of(self.pages[f"{state}/complaint-guide/index.html"]))
+            en_share = re.search(r"Share of complaints that [^:]+: ([^.]+)\.", english).group(1)
+            es_share = re.search(r"Porcentaje de las quejas que [^:]+: ([^.]+)\.", spanish).group(1)
+            self.assertTrue(re.findall(r"\d+%", es_share))
+            self.assertEqual(re.findall(r"\d+%", es_share), re.findall(r"\d+%", en_share))
+            en_wait = re.search(r"Half of the complaints were closed within ([^.]+)\.", english).group(1)
+            es_wait = re.search(r"La mitad de las quejas se cerraron en un plazo de ([^.]+)\.", spanish).group(1)
+            self.assertEqual(re.findall(r"\d+", es_wait), re.findall(r"\d+", en_wait))
+        tx = text(main_of(self.pages["texas/queja-de-seguros/index.html"]))
+        self.assertIn("auto 62%", tx)                                       # the share the English pages give for Texas auto
+        self.assertIn("quejas cerradas de julio de 2022 al 15 de junio de 2026", tx)       # the English guide: July 2022 to June 15, 2026
+
+    def test_the_spanish_guide_is_in_spanish_and_says_what_is_in_english(self):
+        raw = self.pages["texas/queja-de-seguros/index.html"]
+        said = text(raw)
+        self.assertIn("<h1>Cómo presentar una queja contra una aseguradora en Texas</h1>", raw)
+        self.assertIn("Presentar una queja ante el Departamento de Seguros de Texas (TDI, por sus siglas en inglés) es gratis.", said)
+        # what the department's complaint system shows on its sign-in page
+        self.assertIn(f'<a href="{html.escape(config.TDI_PORTAL)}">sistema de quejas en línea</a>', raw)
+        self.assertIn("elija «Spanish» para verlo en español", said)
+        self.assertIn("crear una cuenta con un correo electrónico y una contraseña", said)
+        self.assertIn("en un plazo de 90 días", said)
+        self.assertIn("800-252-3439", said)
+        # the claim deadlines, from the numbers in odds/deadlines.py
+        self.assertIn("15 días para confirmar que recibió una reclamación", said)
+        self.assertIn("15 días hábiles para aceptarla o rechazarla", said)
+        self.assertIn("5 días hábiles para pagar una vez que acepta", said)
+        self.assertIn("Settled or more money paid or due: reclamación resuelta, o más dinero pagado o por pagar.", said)
+        for english in ("The department", "Filing a complaint", "Source:", "Records through", "is not a law firm"):
+            self.assertNotIn(english, said)
+        # the notice every page carries, in Spanish, and menus marked as English for a screen reader
+        self.assertIn("No es un bufete de abogados, ni una aseguradora, ni una agencia del gobierno, y nada de lo que hay aquí "
+                      "es asesoría legal.", said)
+        self.assertIn("Registros de Texas hasta el 15 de junio de 2026. Páginas generadas el 27 de diciembre de 2026.", said)
+        self.assertIn("El resto de este sitio está en inglés.", said)
+        self.assertIn('<nav class="nav" aria-label="Menú principal, en inglés" lang="en">', raw)
+        self.assertIn('<nav lang="en">', raw)
+        self.assertIn('<meta property="og:locale" content="es_US">', raw)
+        ld = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', raw, re.S)]
+        self.assertIn("es", [d.get("inLanguage") for d in ld])
+        ct = text(self.pages["connecticut/queja-de-seguros/index.html"])
+        self.assertIn("ante el Departamento de Seguros de Connecticut (CID, por sus siglas en inglés) es gratis", ct)
+        self.assertIn("insurance@ct.gov", ct)
+        self.assertIn("Money recovered: dinero recuperado para la persona que se quejó.", ct)
+        self.assertNotIn("Cuánto tiempo tiene la aseguradora", ct)             # Connecticut has no claim deadline check
+        # English pages are untouched by any of this
+        self.assertNotIn("og:locale", self.pages["texas/complaint-guide/index.html"])
+        self.assertIn('<nav class="nav" aria-label="Main">', self.pages["texas/complaint-guide/index.html"])
+
+    def test_the_spanish_words_in_the_config_end_as_sentences_and_link_to_listed_pages(self):
+        for code in ("tx", "ct"):
+            es = config.STATES[code]["es"]
+            for said in es["before"] + es["file"] + es["steps"] + es["limits"] + [es["summary"], es["note"]]:
+                self.assertTrue(said.endswith("."), said)
+                for key in re.findall(r"\]\((\w+)\)", said):
+                    self.assertIn(key, es["pages"])
+            for key in es["more"]:
+                self.assertIn(key, es["pages"])
+            for label, url in es["pages"].values():
+                self.assertTrue(label and url.startswith("https://"), url)
+        self.assertEqual([v["es"] for v in config.LINES.values()], ["auto", "vivienda", "salud", "vida"])
+
+    def test_a_state_without_spanish_words_gets_no_spanish_page(self):
+        del config.STATES["ct"]["es"]
+        pages = Site([texas.build(bigger_texas()), connecticut.build(bigger_connecticut())], date(2026, 12, 27)).build()
+        self.assertNotIn("connecticut/queja-de-seguros/index.html", pages)
+        self.assertNotIn("hreflang", pages["connecticut/complaint-guide/index.html"])
+        self.assertNotIn("español", pages["connecticut/index.html"])
+        self.assertIn("texas/queja-de-seguros/index.html", pages)
+        check_links(self, pages)
 
 
 if __name__ == "__main__":

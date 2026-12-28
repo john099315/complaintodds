@@ -33,11 +33,11 @@ COMPANY_TITLE_MAX = 80      # a company page's title always says "complaints" af
 REPO_URL = "https://github.com/john099315/complaintodds"
 
 LINES = OrderedDict([
-    ("auto", {"name": "Auto insurance", "slug": "auto-insurance", "adj": "auto"}),
-    ("home", {"name": "Home insurance", "slug": "home-insurance", "adj": "home"}),
-    ("health", {"name": "Health insurance", "slug": "health-insurance", "adj": "health",
+    ("auto", {"name": "Auto insurance", "slug": "auto-insurance", "adj": "auto", "es": "auto"}),
+    ("home", {"name": "Home insurance", "slug": "home-insurance", "adj": "home", "es": "vivienda"}),
+    ("health", {"name": "Health insurance", "slug": "health-insurance", "adj": "health", "es": "salud",
                 "find": "Find your claim number and the plan's full name. Both are on the explanation of benefits or the denial letter."}),
-    ("life", {"name": "Life insurance and annuities", "slug": "life-insurance", "adj": "life",
+    ("life", {"name": "Life insurance and annuities", "slug": "life-insurance", "adj": "life", "es": "vida",
               "find": "Find your policy or claim number and the company's full name. Both are on the policy and on the company's letters."}),
 ])
 FIND_DEFAULT = "Find your claim number and the company's full name. Both are on the adjuster's letter, or on the first page of your policy, which lists what is covered (the declarations page)."
@@ -398,6 +398,9 @@ FAMILIES = OrderedDict([
     }),
 ])
 
+# The Texas Department of Insurance's online complaint system, at the address the department's own pages link to.
+TDI_PORTAL = "https://gov.sircon.com/portalAccess.do?service=consumerPortal&authorization=_pEncaB8R3frwSnM="
+
 STATES = OrderedDict([
     ("tx", {
         "code": "tx", "name": "Texas", "slug": "texas",
@@ -476,18 +479,25 @@ STATES = OrderedDict([
                 ("health", ("Filing a health insurance complaint", "https://www.tdi.texas.gov/consumer/file-health-cmplnt.html")),
                 ("life", ("Life insurance and annuity complaints",
                           "https://www.tdi.texas.gov/consumer/annuity-life-insurance-complaint.html")),
+                # The sign-in page of the department's complaint system, opened in a browser on December 28, 2026. The
+                # department's pages link to this address, which sends the reader on to the sign-in page.
+                ("portal", ("The department's online complaint system, sign-in page", TDI_PORTAL)),
             ]),
             "summary": "The department sends your complaint to the company, reviews the company's response and tells you "
                        "what it means for your complaint.",
             "steps": [
                 ("Take the problem to the company or your agent first. The department says many problems are fixed that way.", "auto"),
                 ("File through the department's online complaint system. You can add papers such as letters and photos.", "auto"),
+                ("To use that system you create an account with an email address and a password. A menu at the top of "
+                 "its page shows it in Spanish.", "portal"),
                 ("For a health plan, check first that Texas regulates it. The department says to look for TDI or DOI on "
                  "your insurance card. It also asks you to sign a form that lets it share your details with the company.", "health"),
                 ("The department contacts the company and asks it to respond to your complaint.", "help"),
                 ("For auto and home complaints, the company has 15 days to respond and can ask for 10 more.", "auto"),
                 ("The department reviews the response and tells you what it means for your complaint. If it needs more "
                  "from you, it asks.", "auto"),
+                ("The complaint system says you will get a response or a status on your complaint within 90 days, and that "
+                 "all communication goes through that system.", "portal"),
                 ("If you are still not satisfied, the department's page links to information on finding legal help.", "home"),
             ],
             "limits": [
@@ -499,9 +509,74 @@ STATES = OrderedDict([
                  "health plans or Medicare.", "health"),
                 ("For life insurance and annuities, it cannot make a company give back charges that the policy sets out.", "life"),
             ],
-            # The pages read give no expected time for a whole complaint. This is the time limit they do state.
+            # The department's pages give no expected time for a whole complaint. The sign-in page of its complaint
+            # system says when to expect a response or a status, and its pages state one time limit.
+            "time_whole": ("The department's online complaint system says that after you file you will get a response or "
+                           "a status on your complaint within 90 days.", "portal"),
             "time": ("One part of the wait has a stated limit: the department says auto and home insurers have 15 days "
                      "to respond to it and can ask for 10 more.", "auto"),
+        },
+        # The guide in Spanish: our own words, not a translation of the department's. The department's Spanish pages
+        # listed here were read for this site on December 28, 2026. So was the sign-in page of its complaint system,
+        # in a browser: the language menu, the boxes for an account and the sentence about 90 days are all on it.
+        # In a sentence, [words](key) becomes a link to the page with that key.
+        "es": {
+            "slug": "queja-de-seguros",
+            "regulator": "Departamento de Seguros de Texas",
+            "short": "TDI",
+            "read": "diciembre de 2026",
+            "primary_phrase": "terminaron con la reclamación resuelta, con más dinero pagado o por pagar, o con las dos cosas",
+            "primary_word": ("Settled or more money paid or due", "reclamación resuelta, o más dinero pagado o por pagar. "
+                             "Es la cifra principal de este sitio para Texas."),
+            "summary": "El departamento envía su queja a la compañía, revisa la respuesta y le dice qué significa para su queja.",
+            "pages": OrderedDict([
+                ("ayuda", ("Obtenga ayuda con una queja de seguros", "https://www.tdi.texas.gov/CONSUMER/get-help-with-an-insurance-complaint-sp.html")),
+                ("auto", ("Quejas de seguro de automóvil", "https://tdi.texas.gov/CONSUMER/auto-insurance-complaint-sp.html")),
+                ("home", ("Quejas de seguro de vivienda y de inquilinos",
+                          "https://tdi.texas.gov/CONSUMER/homeowners-renters-insurance-complaint-sp.html")),
+                ("health", ("Quejas de seguro de salud", "https://www.tdi.texas.gov/consumer/file-health-cmplntsp.html")),
+                ("life", ("Quejas de seguro de vida y de anualidades",
+                          "https://tdi.texas.gov/CONSUMER/annuity-life-insurance-complaint-sp.html")),
+                ("proceso", ("Cómo ayuda el departamento con una queja", "https://tdi.texas.gov/tips/spanish/wayswecanhelp-sp.html")),
+                ("legal", ("Cómo encontrar ayuda legal", "https://tdi.texas.gov/CONSUMER/legal-help-sp.html")),
+                ("portal", ("El sistema de quejas en línea", TDI_PORTAL)),
+            ]),
+            "before": [
+                "Hable primero con la compañía o con su agente. El departamento dice que muchos problemas se resuelven así.",
+            ],
+            "file": [
+                "Use el [sistema de quejas en línea](portal) del departamento. Puede adjuntar documentos, como cartas y fotos.",
+                "El sistema está en inglés. Arriba a la derecha tiene un menú que dice «Select Language»: elija «Spanish» "
+                "para verlo en español. La traducción es automática, de Google.",
+                "Para usarlo hay que crear una cuenta con un correo electrónico y una contraseña. El enlace dice «Create Account».",
+                "Si su queja es sobre un plan de salud, confirme primero que Texas lo regula: el departamento dice que busque "
+                "«TDI» o «DOI» en su tarjeta del seguro. También le pide firmar un formulario que le permite compartir sus "
+                "datos con la compañía. Lo explica [esta página en español](health).",
+                "¿Preguntas? Llame a la Línea de Ayuda del departamento, 800-252-3439, de lunes a viernes, de 8 a.m. a 5 p.m., "
+                "hora del centro.",
+            ],
+            "steps": [
+                "El departamento envía su queja a la compañía o al agente y le pide una respuesta.",
+                "En las quejas de auto y de vivienda, la compañía tiene 15 días para responder y puede pedir 10 más.",
+                "El departamento revisa la respuesta y le dice qué significa para su queja. Si necesita algo más de usted, se lo pide.",
+                "El sistema de quejas dice que usted recibirá una respuesta o un aviso sobre el estado de su queja en un plazo "
+                "de 90 días, y que toda la comunicación se hace por ese sistema.",
+                "Si todavía no está conforme y quiere demandar a la aseguradora, el departamento tiene una "
+                "[página en español con recursos para encontrar ayuda legal](legal).",
+            ],
+            "limits": [
+                "No puede obligar a una compañía a pagar una reclamación, a menos que no pagarla viole una ley o la póliza.",
+                "No decide quién tuvo la culpa en un choque. Dice que probablemente no podrá ayudar cuando la aseguradora del "
+                "otro conductor no acepta la responsabilidad.",
+                "No resuelve desacuerdos sobre los hechos, por ejemplo si el daño lo causó una tormenta o el desgaste normal.",
+                "En los planes de salud, no decide si un tratamiento era médicamente necesario. No regula la mayoría de los "
+                "planes de salud ni Medicare.",
+                "En los seguros de vida y las anualidades, no puede hacer que una compañía devuelva cargos que están en la póliza.",
+            ],
+            "more_title": "Páginas del departamento en español",
+            "more": ["ayuda", "auto", "home", "health", "life", "proceso", "legal"],
+            "note": "Los pasos y los límites resumen, en palabras sencillas, lo que dicen las páginas del departamento, en "
+                    "español y en inglés, y la página de entrada de su sistema de quejas, tal como estaban en diciembre de 2026.",
         },
         # The claim deadline check, a page that counts the days Texas law gives an insurer on a first-party claim.
         # The numbers and the section behind each one are in odds/deadlines.py. Every page listed here was read for
@@ -665,6 +740,55 @@ STATES = OrderedDict([
             ],
             "time": ("The department says the time a complaint takes depends on how complex it is, and that the company "
                      "has two weeks to respond and can ask for more.", "process"),
+        },
+        # The guide in Spanish: our own words. The department's page on the complaint process was read again for this
+        # site on December 28, 2026, in a browser, with its language button open: Spanish is one of the languages it
+        # lists. The Spanish page the department used to have was gone that day, so nothing here comes from it.
+        "es": {
+            "slug": "queja-de-seguros",
+            "regulator": "Departamento de Seguros de Connecticut",
+            "short": "CID",
+            "read": "diciembre de 2026",
+            "primary_phrase": "terminaron con dinero recuperado para la persona que se quejó",
+            "primary_word": ("Money recovered", "dinero recuperado para la persona que se quejó. Es la cifra principal de "
+                             "este sitio para Connecticut."),
+            "summary": "El departamento comprueba que la póliza esté bajo la autoridad de Connecticut, manda su queja a la "
+                       "compañía, revisa la respuesta y le envía un informe por escrito.",
+            "pages": OrderedDict([
+                ("process", ("El proceso de quejas, explicado por el departamento",
+                             "https://portal.ct.gov/cid/consumer-resource-library/the-complaint-process")),
+            ]),
+            "before": [],
+            "file": [
+                "Envíe la queja por escrito: en el formulario en línea, por correo electrónico a insurance@ct.gov, o en un "
+                "formulario en papel que se manda por correo o por fax. Los formularios están en "
+                "[esta página del departamento](process).",
+                "Si no usa el formulario, escriba su nombre y sus datos de contacto, el nombre de la compañía, el tipo de "
+                "seguro, su número de póliza o de identificación y un resumen corto del problema.",
+                "Las páginas del departamento están en inglés. Arriba tienen un botón con un globo («Select a language»): "
+                "elija «Spanish» para verlas en español.",
+                "¿Preguntas sobre el proceso? El departamento dice que llame al 860-297-3900. También tiene una línea "
+                "gratuita, 800-203-3447.",
+            ],
+            "steps": [
+                "La queja se asigna a un examinador. Al siguiente día hábil, el departamento le manda una carta para avisarle "
+                "que la tiene. Prefiere escribirle por correo electrónico.",
+                "El departamento comprueba si la póliza o el plan está bajo la autoridad de Connecticut. Si no lo está, le "
+                "indica qué agencia se encarga.",
+                "Si lo está, manda la queja a la compañía de seguros. La compañía tiene dos semanas para responder y puede "
+                "pedir más tiempo.",
+                "El departamento revisa la respuesta. Si hace falta, le dice a la compañía si incumplió la póliza o la ley.",
+                "Usted recibe un informe por escrito de lo que el departamento encontró.",
+                "El departamento dice que el tiempo que toma una queja depende de lo complicada que sea.",
+            ],
+            "limits": [
+                "No puede hacer que una compañía apruebe o pague algo que la póliza no cubre, ni actuar cuando no se "
+                "incumplió ninguna regla.",
+            ],
+            "more_title": "La página del departamento",
+            "more": ["process"],
+            "note": "Los pasos y los límites resumen, en palabras sencillas, lo que dice la página del departamento sobre el "
+                    "proceso de quejas, tal como estaba en diciembre de 2026. Esa página está en inglés.",
         },
         # Names people know. Legal name as the state lists it -> (the name its policies are sold under, the page that says so).
         # Each page is on the website of the insurer or of its group, and was read in December 2026. Only companies whose

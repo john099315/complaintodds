@@ -106,6 +106,22 @@ adding up their companies, and only from the four with the most complaints in a 
 100 each), so the pages stay few and every figure on them rests on a real count. The larger insurer comes first,
 and a pair has one page. The pages say that they do not say which insurer is better. See `compare_pairs()`.
 
+## The guide in Spanish
+
+`/texas/queja-de-seguros/` and `/connecticut/queja-de-seguros/` are each state's guide to filing a complaint, in
+Spanish. The words are this site's own and sit in `odds/config.py` under each state's `"es"` key, beside the
+English ones. They are not a translation of the department's pages. The figures come from the same records as the
+English guide, and a test checks that the two pages give the same numbers. See `guia_page()`.
+
+- The page is marked `lang="es"`. Its menus lead to English pages and are marked `lang="en"`, and the page says
+  that the rest of the site is in English.
+- The English guide and the Spanish guide name each other in the head with `hreflang`, English as the default.
+- What the page says about the Texas complaint system (its Spanish menu, the account it asks for, the response or
+  status within 90 days) was read on the system's sign-in page in a browser on December 28, 2026. The English
+  pages cite the same sign-in page for the same facts. The department's Spanish pages were read the same day.
+  Connecticut's department had no Spanish page that day; its pages have a language button that lists Spanish.
+- Reread those pages before changing a sentence, and change the English and the Spanish together.
+
 ## Page titles and what search engines read
 
 - A company page's title says "complaints" straight after the name, then the key figure, the state and the line:
