@@ -3,6 +3,33 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
+  // A long page gets a folded list of its parts under its head. Each part gets an address, so a link can point at it.
+  (function () {
+    var head = document.querySelector("main > .head"), parts = document.querySelectorAll("main > .sec > h2");
+    if (!head || parts.length < 5) return;
+    var words = document.documentElement.lang === "es" ? "En esta página" : "On this page";
+    var box = document.createElement("details"), sum = document.createElement("summary"), list = document.createElement("nav");
+    box.className = "toc"; sum.textContent = words; list.setAttribute("aria-label", words);
+    var used = {};
+    Array.prototype.forEach.call(document.querySelectorAll("[id]"), function (n) { used[n.id] = 1; });
+    Array.prototype.forEach.call(parts, function (h) {
+      var sec = h.parentNode;
+      if (!sec.id) {
+        var base = h.textContent.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "part";
+        var id = base, n = 2;
+        while (used[id]) { id = base + "-" + n; n += 1; }
+        used[id] = 1; sec.id = id;
+      }
+      var a = document.createElement("a"); a.href = "#" + sec.id; a.textContent = h.textContent; list.appendChild(a);
+    });
+    list.addEventListener("click", function () { box.open = false; });
+    box.appendChild(sum); box.appendChild(list); head.appendChild(box);
+    if (location.hash.length > 1) {
+      var at = null;
+      try { at = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) { at = null; }
+      if (at) at.scrollIntoView();
+    }
+  })();
   // The menu of states. It is hidden until this script runs, then goes to the state the reader picks.
   Array.prototype.forEach.call(document.querySelectorAll("select.go"), function (s) {
     s.hidden = false;
@@ -174,11 +201,15 @@
       return L.join("\n");
     };
     window.__buildSummary = buildSummary;
+    // Each other state's department and complaint page, when the page carries the list.
+    var DEPTS = {};
+    try { DEPTS = JSON.parse($("lb-depts").textContent); } catch (e) { DEPTS = {}; }
     var whereToFile = function () {
       var s = lbState.value, w = $("lb-where"); w.textContent = "";
       var link = function (href, text) { var a = el("a", null, text); a.href = href; return a; };
       if (s === "Texas") w.append("Where to file in Texas: ", link("https://www.tdi.texas.gov/tips/ways-we-can-help.html", "the Texas Department of Insurance complaint page"), ".");
       else if (s === "Connecticut") w.append("Where to file in Connecticut: email the Insurance Department's Consumer Affairs Division at insurance@ct.gov or call 800-203-3447. Its site is ", link("https://portal.ct.gov/cid", "portal.ct.gov/cid"), ".");
+      else if (DEPTS[s]) w.append("Where to file in " + DEPTS[s][3] + ": ", link(DEPTS[s][1], "the " + DEPTS[s][0]), ". ", link(DEPTS[s][2], "Its phone lines and what it publishes"), ".");
       else w.append("Where to file in " + s + ": find your insurance department on ", link("https://content.naic.org/consumer/how-to-file-complaint", "the NAIC's complaint page"), ".");
     };
     var drawSummary = function () {

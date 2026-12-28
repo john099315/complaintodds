@@ -128,14 +128,52 @@ English guide, and a test checks that the two pages give the same numbers. See `
   `Progressive County Mutual complaints: 44% settled or more money, Texas auto`. A company whose policies are sold
   under a better-known name leads with that name: `GEICO complaints (Government Employees): ...`. These titles may run
   to `COMPANY_TITLE_MAX` characters. Every other title aims for `TITLE_MAX`.
-- The typefaces are files of the site, in `assets/fonts/`, with their licences beside them. Public Sans and Barlow
-  Condensed were cut down to Latin letters from the files in github.com/google/fonts. The IBM Plex Mono files are IBM's
-  own, unchanged. No page asks another site for a font.
+- The typefaces are files of the site, in `assets/fonts/`, with their licences beside them. Public Sans, Newsreader
+  and Barlow Condensed were cut down to Latin letters from the files in github.com/google/fonts. The IBM Plex Mono
+  file is IBM's own, unchanged. No page asks another site for a font.
 - The sitemap dates each page by the day its content last changed. The build reads `/page-dates.json` from the live
   site, compares a fingerprint of what sits inside `<main>` on each page, and keeps the old date where nothing
   changed. It writes `changed-urls.txt`, and the workflow tells search engines about those pages only.
 - The home page carries the site's name and the project behind it in the form search engines read. Every listed page
   lets a search engine show its picture at full size.
+
+## Every state
+
+Every state and the District of Columbia has a page, whether or not it publishes complaint records. The facts are in
+`odds/directory.py`, and the top of that file says where each one came from.
+
+- **Texas and Connecticut** publish a record of every complaint. Their pages are counted from those records by the
+  rest of the program.
+- **The other 49** get a page from `directory_page` in `odds/render.py`: where to file, the department's phone lines,
+  the department's own yearly numbers (`TOTALS`), and the complaint reports it publishes (`PUBLISHES`). Every figure
+  there was read at its source, and the page links to that source. Where a department's site refuses automated
+  readers, the entry is marked `quoted` and the page says the figure was read in search results that quote it.
+- `/states/` lists all 51 in one table. Each department counts in its own way (complaints received or closed, a
+  calendar or a fiscal year, money from complaints alone or from all its work), so the page says the numbers cannot
+  be compared state to state, and nothing ranks one state against another.
+- The state menu at the top of every page and the list in the summary builder both come from the same directory, so
+  a state added or renamed there shows up everywhere.
+- To update a state: reread the department's page, change its entry, and keep the words beside each number saying
+  exactly what the department counted. `tests/test_build.py` (`EveryStateTests`) checks every entry and every page.
+- A state that starts to publish a record of every complaint moves out of this list and gets a parser of its own,
+  like `odds/texas.py`.
+
+## The look
+
+One set of rules in `assets/site.css`, used by every page.
+
+- **Paper and ink.** A pale ledger-paper page, white sheets, hairline rules. No shadows, and no gradients except the
+  faint ledger lines behind the figure on the home page.
+- **Type.** Titles in Newsreader, in sentence case. Text, labels and figures in Public Sans, with even-width
+  numerals in tables. Barlow Condensed is kept for the name and the one stamp. IBM Plex Mono only for the complaint
+  summary and for field names.
+- **Colour.** One accent, the blue of the stamp, for links, meters and the main button. The dark set follows the
+  reader's own setting.
+- **The way around.** The same top on every page: the name, four links and the state menu. Breadcrumbs under it.
+  A long page gets a folded "On this page" list from the page script. The foot has every section of the site in
+  three lists, then the small print.
+- **On paper.** The print rules drop the menus and buttons. Each guide must still print on two pages: check with a
+  browser's print preview after changing type sizes.
 
 ## Complaints against another driver's insurer
 

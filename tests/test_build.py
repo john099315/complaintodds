@@ -65,7 +65,7 @@ def check_links(case, pages):
             continue
         base = path[: -len("index.html")]
         for href in re.findall(r'href="([^"#?]+)', html):
-            if re.match(r"^(https?:|mailto:)", href) or href.endswith((".css", ".ico", ".svg", ".png", ".woff2")):
+            if re.match(r"^(https?:|mailto:|tel:)", href) or href.endswith((".css", ".ico", ".svg", ".png", ".woff2")):
                 continue                # the stylesheet, the icons and the typefaces are files in assets/, copied by build.py
             parts = [p for p in (base + href).split("/") if p not in ("", ".")]
             out = []
@@ -1654,11 +1654,12 @@ class SearchMarkupTests(Small):
         root = Path(__file__).resolve().parent.parent / "assets"
         css = (root / "site.css").read_text(encoding="utf-8")
         files = re.findall(r"url\((fonts/[^)]+\.woff2)\)", css)
-        self.assertEqual(len(files), 5)
+        self.assertEqual(len(files), 4)
         for name in files:
             self.assertGreater((root / name).stat().st_size, 10000, name)
-        self.assertEqual(css.count("font-display:swap"), 5)
-        for licence in ("OFL-PublicSans.txt", "OFL-BarlowCondensed.txt", "OFL-IBMPlexMono.txt"):
+        self.assertEqual({p.name for p in (root / "fonts").glob("*.woff2")}, {name.split("/")[1] for name in files})   # no file unused
+        self.assertEqual(css.count("font-display:swap"), 4)
+        for licence in ("OFL-PublicSans.txt", "OFL-Newsreader.txt", "OFL-BarlowCondensed.txt", "OFL-IBMPlexMono.txt"):
             self.assertIn("SIL Open Font License", (root / "fonts" / licence).read_text(encoding="utf-8"))
         for path, page in pages.items():
             if path.endswith(".html"):
@@ -1666,8 +1667,9 @@ class SearchMarkupTests(Small):
                 self.assertNotIn("fonts.gstatic.com", page, path)
                 head = page.split("</head>")[0]
                 self.assertEqual(head.count('rel="preload"'), 2, path)
-                self.assertRegex(head, r'<link rel="preload" href="(\.\./)*assets/fonts/public-sans-latin\.woff2" as="font" '
-                                       r'type="font/woff2" crossorigin>')
+                for face in ("public-sans-latin", "newsreader-latin"):               # the text face and the title face
+                    self.assertRegex(head, r'<link rel="preload" href="(\.\./)*assets/fonts/' + face + r'\.woff2" as="font" '
+                                           r'type="font/woff2" crossorigin>')
         self.assertNotIn("Google Fonts", pages["privacy/index.html"])
 
     def test_listed_pages_allow_a_large_picture_and_the_rest_stay_out(self):
@@ -1832,7 +1834,7 @@ class PlainWordsTests(Small):
         self.assertIn(">A short guide to print and share</a>", self.pages["texas/index.html"])
         css = (Path(__file__).resolve().parent.parent / "assets" / "site.css").read_text()
         self.assertIn("@media print{", css)
-        self.assertIn("main:has(.guide)~.foot{display:none}", css)
+        self.assertIn("body:has(.guide) .foot{display:none}", css)                 # the printed guide ends with its own sources
 
 
 class WhoAndWhatTests(Small):
@@ -2110,7 +2112,9 @@ class SpanishGuideTests(Small):
         self.assertIn("Registros de Texas hasta el 15 de junio de 2026. Páginas generadas el 27 de diciembre de 2026.", said)
         self.assertIn("El resto de este sitio está en inglés.", said)
         self.assertIn('<nav class="nav" aria-label="Menú principal, en inglés" lang="en">', raw)
-        self.assertIn('<nav lang="en">', raw)
+        self.assertIn('<div lang="en"><div class="cols">', raw)                    # the menus at the foot are English too
+        self.assertIn('<div class="pick" lang="en">', raw)
+        self.assertIn('<a class="skip" href="#content">Ir al contenido</a>', raw)
         self.assertIn('<meta property="og:locale" content="es_US">', raw)
         ld = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', raw, re.S)]
         self.assertIn("es", [d.get("inLanguage") for d in ld])
@@ -2210,7 +2214,30 @@ class EveryStateTests(Small):
                 self.assertIn(what, said)
                 self.assertIn(f'href="{html.escape(url)}"', main)
             if not any(k in ("index", "files", "other") for k, _, _ in e["publishes"]):
-                self.assertIn("found no complaint figures published by the " + e["regulator"], said)
+                self.assertIn("We found no complaint figures for each company published by the " + e["regulator"], said)
+            else:
+                self.assertNotIn("We found no complaint figures", said)
+            # the three things a reader came for, at the top: where to file, who to call, what is published
+            facts = main.split('<div class="facts">')[1].split("</section>")[0]
+            self.assertEqual(facts.count('<div class="fact">'), 3)
+            self.assertIn(f'<a href="{html.escape(e["file_url"])}">The department\'s complaint page</a>', facts)
+            by_company = directory.kind(e) in ("index", "files")
+            t = e["totals"]
+            self.assertIn("Figures for each company" if by_company else "A yearly total only" if t else "Nothing we could find", facts)
+            # the department's own numbers, in its words, each with the page they are on
+            if t:
+                numbers = main.split('<section class="sec" id="numbers">')[1].split("</section>")[0]
+                self.assertIn(html.escape(t["said"]), numbers)
+                self.assertIn(f'<a href="{html.escape(t["url"])}">{html.escape(t["source"])}</a>', numbers)
+                for value in (t["count_text"], t["money_text"]):
+                    if value:
+                        self.assertRegex(numbers, r'<div class="v(?: words)?">' + re.escape(html.escape(value)) + "</div>")
+                self.assertIn("these figures cannot be set beside another state's", text(numbers))
+                self.assertEqual("These are the newest figures we found." in text(numbers), t["old"], e["name"])
+                self.assertEqual("search results that quote it" in text(numbers), t["quoted"], e["name"])
+            else:
+                self.assertNotIn('id="numbers"', main)
+            self.assertIn(">All states</a> / ", page.split('<nav class="crumbs"')[1].split("</nav>")[0])
             # what records show elsewhere is offered as an example, never as this state's figure
             self.assertIn(f"another state's figures do not predict {place}'s.", said)
             self.assertIn("Nothing here is legal advice.", said)
@@ -2218,6 +2245,10 @@ class EveryStateTests(Small):
                 self.assertNotIn(never, said)
         self.assertEqual(len(seen_titles), 49)
         self.assertEqual(len(seen_descs), 49)
+        self.assertEqual(sum(1 for e in self.entries if e["totals"]), 41)
+        # a number a phone can dial is a link; one with letters stays as it is written
+        self.assertIn('<a href="tel:+18006861526">800-686-1526</a>', self.pages["ohio/index.html"])
+        self.assertIn("<b>1-800-INSURAK</b>", self.pages["alaska/index.html"])
         dc = text(main_of(self.pages["district-of-columbia/index.html"]))
         self.assertIn("File a complaint in the District of Columbia", dc)
         self.assertNotIn("in District of Columbia", dc)
@@ -2237,14 +2268,25 @@ class EveryStateTests(Small):
         for e, row in zip(self.entries, rows):
             self.assertIn(f'<a href="../{e["slug"]}/">{html.escape(e["name"])}</a>', row)
             self.assertIn(html.escape(e["phones"][0][1]), row)
+            t = e["totals"]
+            if t and e["slug"] not in ("texas", "connecticut"):                # the department's own figures, with what they count
+                for value, what in ((t["count_text"], t["count_what"]), (t["money_text"], t["money_what"])):
+                    if value:
+                        self.assertIn(f'{html.escape(value)} <span class="aka-s">{html.escape(what)}, {html.escape(t["period"])}</span>', row)
         kinds = [directory.kind(e) for e in self.entries]
         records, by_company = kinds.count("records"), kinds.count("files") + kinds.count("index")
-        self.assertEqual(records, 2)
-        self.assertIn("Two states publish a record of every complaint: Connecticut and Texas.", said)
-        self.assertIn(f"{by_company} publish yearly figures or files for each company:", said)
-        self.assertIn(f"For the other {51 - records - by_company} we ", said)
+        totals_only = sum(1 for e, k in zip(self.entries, kinds) if k not in ("records", "files", "index") and e["totals"])
+        nothing = 51 - records - by_company - totals_only
+        self.assertEqual((records, by_company, totals_only, nothing), (2, 23, 21, 5))
+        self.assertIn("Two states publish a record of every complaint. Connecticut and Texas.", said)
+        self.assertIn("23 more publish complaint figures for each company. Alaska, Arizona, California,", said)
+        self.assertIn("21 publish only the department's own yearly totals. Alabama, Arkansas, Delaware,", said)
+        self.assertIn("For five we found nothing. Kentucky, Minnesota, Rhode Island, Virginia, West Virginia.", said)
+        self.assertIn("They cannot be compared state to state.", said)
         self.assertIn("A record of every complaint, counted on this site", said)
         self.assertLessEqual(len(title(page)), 70)
+        desc = html.unescape(re.search(r'<meta name="description" content="(.*?)">', page).group(1))
+        self.assertLessEqual(len(desc), 165, desc)
         self.assertIn("<loc>https://complaintodds.com/states/</loc>", self.pages["sitemap.xml"])
         self.assertIn("https://complaintodds.com/states/", self.pages["llms.txt"])
         self.assertIn("https://complaintodds.com/wyoming/", self.pages["llms.txt"])
@@ -2258,7 +2300,8 @@ class EveryStateTests(Small):
             head = page.split("<main>")[0]
             self.assertEqual(head.count('<select class="go" aria-label="Go to a state" hidden>'), 1, path)
             self.assertIn('<optgroup label="Every state">' + options.replace("{}", depth) + "</optgroup>", head, path)
-            self.assertIn(f'<a href="{depth}states/">All states</a>', head.split("</select>")[1], path)     # the way in without script
+            here = ' aria-current="page"' if path == "states/index.html" else ""
+            self.assertIn(f'<a href="{depth}states/"{here}>All states</a>', head.split("</select>")[1], path)   # the way in without script
             self.assertEqual(len(re.findall(r"<option value=\"[^\"]+\">", head)), 53, path)         # two with records, then all 51
         home = self.pages["index.html"]
         self.assertIn('<label for="go-state">Your state</label><select class="go" id="go-state"', home)
@@ -2277,11 +2320,63 @@ class EveryStateTests(Small):
         self.assertIsNotNone(auto)
         self.assertIn(f"In Texas, {auto.group(1)}% of auto insurance complaints ended with the claim settled", why)
         self.assertIn("You can see what is kept out of view. We read the complaint pages of all 51 insurance departments, in 50 "
-                      "states and the District of Columbia. Two publish a record of every complaint", why)
+                      "states and the District of Columbia. Two publish a record of every complaint, which is what it takes to "
+                      "count how complaints ended. 23 more publish complaint figures for each company. For 21 we found only the "
+                      "department's own yearly totals, and for five we found nothing. See every state.", why)
         for corny in ("empower", "peace of mind", "fight back", "knowledge is power", "level the playing field", "!"):
             self.assertNotIn(corny, why)
         # the preview keeps to the two states it shows
         self.assertNotIn("Why these records matter", built(preview=True)["index.html"])
+
+
+class FrameTests(Small):
+    """What every page shares: the way around at the top, the map of the site at the foot, and the look."""
+
+    def setUp(self):
+        super().setUp()
+        self.pages = Site([texas.build(bigger_texas()), connecticut.build(bigger_connecticut())], date(2026, 12, 27)).build()
+
+    def test_every_page_has_the_same_top_and_foot(self):
+        for path, page in self.pages.items():
+            if not path.endswith(".html") or "<main>" not in page:
+                continue
+            top, rest = page.split("<main>")
+            self.assertEqual(page.count('<a class="skip" href="#content">'), 1, path)        # past the menus in one step
+            self.assertIn('<header class="top"><div class="wrap mast"><a class="brand" href="', top, path)
+            self.assertIn('<div class="wrap" id="content">', top, path)
+            self.assertEqual(top.count("<svg"), 1, path)                                      # the mark, once, beside the name
+            menu = top.split('<nav class="nav"')[1].split("</nav>")[0]
+            self.assertEqual(re.findall(r">([^<]+)</a>", menu), ["All states", "Find an insurer", "File a complaint", "How to read this"], path)
+            self.assertIn('#lookup">Find an insurer</a>', menu, path)
+            foot = rest.split('<footer class="foot">')[1]
+            for label, links in (("Complaint records", ["Texas", "Connecticut", "All states"]),
+                                 ("Tools", ["Find an insurer", "File a complaint", "Texas claim deadline check"]),
+                                 ("About the numbers", ["How to read this", "Words explained", "Use the data", "Findings", "About", "Privacy"])):
+                block = foot.split(f'<nav aria-label="{label}"><h2>{label}</h2>')[1].split("</nav>")[0]
+                self.assertEqual(re.findall(r">([^<]+)</a>", block), links, path)
+            self.assertEqual(page.count("</footer>"), 1, path)
+            self.assertLess(page.index("</main>"), page.index('<footer class="foot">'), path)
+        # the page a menu link leads to is marked as the one being read
+        self.assertIn('/" aria-current="page">File a complaint</a>', self.pages["file-a-complaint/index.html"].split("<main>")[0])
+        self.assertIn('/" aria-current="page">How to read this</a>', self.pages["method/index.html"].split("<main>")[0])
+        self.assertNotIn("aria-current", self.pages["index.html"].split("<main>")[0])
+        # the preview shows two states and no menus
+        preview = built(preview=True)["index.html"]
+        self.assertNotIn('class="skip"', preview)
+        self.assertNotIn('<select class="go"', preview.split("<main>")[0])
+
+    def test_the_look_is_one_set_of_rules(self):
+        css = (Path(__file__).resolve().parent.parent / "assets" / "site.css").read_text(encoding="utf-8")
+        for token in ("--plane:", "--surface:", "--ink:", "--ink-2:", "--line:", "--blue:", "--action:", "--title:", "--body:"):
+            self.assertIn(token, css.split("*{box-sizing")[0])
+        self.assertEqual(css.count("{color-scheme:dark"), 2)                   # the dark set, by the reader's setting and by choice
+        self.assertIn("h1,h2{font-family:var(--title)", css)                    # titles in the serif, in sentence case
+        heading = re.search(r"h1,h2\{([^}]*)\}", css).group(1)
+        self.assertNotIn("uppercase", heading)
+        self.assertIn(":focus-visible{outline:2px solid var(--blue)", css)
+        self.assertIn("@media (prefers-reduced-motion:reduce)", css)
+        self.assertNotIn("box-shadow", css)                                     # sheets and rules, no shadows
+        self.assertNotIn("gradient(", css.replace("repeating-linear-gradient(to bottom,transparent 0 35px", ""))   # but for the ledger lines
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ for page in root.rglob("*.html"):
         continue
     html = page.read_text(encoding="utf-8")
     for ref in re.findall(r'(?:href|src)="([^"#]+)', html):
-        if re.match(r"^(https?:|mailto:|data:)", ref):
+        if re.match(r"^(https?:|mailto:|tel:|data:)", ref):
             continue
         target = (page.parent / ref.split("?")[0]).resolve()
         if target.is_dir():
