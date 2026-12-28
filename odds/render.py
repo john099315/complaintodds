@@ -255,6 +255,18 @@ class Site:
         return f"{st['slug']}/{ln['slug']}/problems/{topic}/"
 
     @staticmethod
+    def p_rank(st, ln):
+        return f"{st['slug']}/{ln['slug']}/rankings/"
+
+    @staticmethod
+    def rank_group(st, ln):
+        """Companies big enough to rank: twice the floor for a company page, and at least ten of them."""
+        floor = st["min_company"] * 2
+        cos = [c for c in ln["companies"] if c["all"].n >= floor]
+        cos.sort(key=lambda c: (-c["all"].rate(st["primary"]), c["name"]))
+        return (floor, cos) if len(cos) >= 10 else None
+
+    @staticmethod
     def rel(cur, to):
         return ("../" * cur.count("/") + to) or "./"
 
@@ -499,13 +511,56 @@ class Site:
             f'<p class="sub">{len(ln["companies"])} companies drew at least {st["min_company"]} complaints. Bigger companies draw more complaints, '
             "so compare the percentages, not the counts. Sort by any column.</p>"
             + table(f"{state} · {ln['name']} · {window(st)}", tally_heads(st, "Company"), rows, sortable=True, tid="companies")
-            + tick_note(f"Dashed tick: all {adj} insurers in {state}.") + "</section>")
+            + tick_note(f"Dashed tick: all {adj} insurers in {state}.")
+            + ('<p class="more">' + self.a(cur, self.p_rank(st, ln), "See the highest and lowest shares side by side") + "</p>"
+               if self.rank_group(st, ln) else "") + "</section>")
         body.append(f'<section class="sec"><h2>File yours</h2>{self.file_block(cur, st, None, ln)}</section>')
         body.append(self.source_note(cur, st))
         title = f"{state} {adj} insurance complaints: how they ended"
         desc = (f"{num(A.n)} {state} {adj} insurance complaints, {month_year(st['from'])} to {month_year(st['to'])}. {pc(P)} "
                 f"{st['primary_phrase']}. Every insurer and claim type.")
         self.emit(cur, title, desc, "\n".join(body), [(state, self.p_state(st)), (ln["name"], cur)])
+
+    def rank_page(self, st, ln):
+        group = self.rank_group(st, ln)
+        if not group:
+            return
+        floor, cos = group
+        cur = self.p_rank(st, ln)
+        prim, A = st["primary"], ln["all"]
+        state, adj = st["name"], ln["adj"]
+        P = A.rate(prim)
+        k = min(10, len(cos) // 2)
+        heads = [("Rank", "num", "num")] + tally_heads(st, "Company")
+
+        def rows(pairs):
+            return [[td(str(i), "num", i, "Rank"), td(self.a(cur, self.p_company(st, ln, c), esc(c["name"])), "name", c["name"])]
+                    + tally_cells(st, c["all"], P, f"{state} average") for i, c in pairs]
+
+        first, last = cos[0], cos[-1]
+        body = [
+            f'<section class="head"><p class="kicker">{esc(state)} · {esc(ln["name"])} · {window(st)}</p>'
+            f'<h1>{esc(state)} {adj} insurers, ranked by how complaints ended</h1>'
+            f'<p class="lead">{len(cos)} {adj} insurers drew at least {floor} complaints. At {esc(first["name"])}, '
+            f'<b>{pc(first["all"].rate(prim))}</b> {st["primary_phrase"]}, the highest share. At {esc(last["name"])} it was '
+            f'<b>{pc(last["all"].rate(prim))}</b>, the lowest. Across all {adj} insurers in the state it was {pc(P)}.</p>'
+            '<p class="sub">A high share is not a grade. It can mean a company fixes claims once the state asks, or that more of the '
+            "complaints against it had merit.</p></section>",
+            '<section class="sec"><h2>Highest share</h2>'
+            + table(f"{state} · {ln['name']} · {st['short'][prim]} · highest", heads, rows(enumerate(cos[:k], 1)))
+            + tick_note(f"Dashed tick: all {adj} insurers in {state}.") + "</section>",
+            '<section class="sec"><h2>Lowest share</h2>'
+            + table(f"{state} · {ln['name']} · {st['short'][prim]} · lowest", heads, rows(enumerate(cos[-k:], len(cos) - k + 1)))
+            + '<p class="more">' + self.a(cur, self.p_line(st, ln), "All %d companies and every claim type" % len(ln["companies"]))
+            + "</p></section>",
+            f'<section class="sec"><h2>File yours</h2>{self.file_block(cur, st, None, ln)}</section>',
+            self.source_note(cur, st),
+        ]
+        title = f"{state} {adj} insurers ranked by how complaints ended"
+        desc = (f"{len(cos)} {state} {adj} insurers ranked by how complaints against them ended. Highest: {first['name']}, "
+                f"{pc(first['all'].rate(prim))}. Lowest: {last['name']}, {pc(last['all'].rate(prim))}.")
+        self.emit(cur, title, desc, "\n".join(body),
+                  [(state, self.p_state(st)), (ln["name"], self.p_line(st, ln)), ("Rankings", cur)])
 
     def state_page(self, st):
         cur = self.p_state(st)
@@ -712,6 +767,7 @@ class Site:
             self.state_page(st)
             for ln in st["lines"].values():
                 self.line_page(st, ln)
+                self.rank_page(st, ln)
                 for i, co in enumerate(ln["companies"]):
                     self.company_page(st, ln, co, i)
                 for t in ln["topic_pages"]:
