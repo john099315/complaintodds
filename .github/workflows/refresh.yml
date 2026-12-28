@@ -9,15 +9,13 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: publish
   cancel-in-progress: false
 
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,12 +24,15 @@ jobs:
           python-version: "3.13"
       - name: Test
         run: python -m unittest discover -s tests -v
-      - id: pages
-        uses: actions/configure-pages@v5
+      - name: Work out the site's address
+        run: |
+          if [ -s CNAME ]; then
+            echo "SITE_URL=https://$(head -n 1 CNAME | tr -d '[:space:]')" >> "$GITHUB_ENV"
+          else
+            echo "SITE_URL=https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}" >> "$GITHUB_ENV"
+          fi
       - name: Download the state records and build the site
         run: python build.py
-        env:
-          SITE_URL: ${{ steps.pages.outputs.base_url }}
       - name: Check every internal link
         run: python tests/check_links.py dist
       - name: Record this refresh
@@ -42,16 +43,14 @@ jobs:
           git add status.json
           git diff --cached --quiet || git commit -m "Weekly refresh [skip ci]"
           git push
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Publish the pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd dist
+          git init -q -b gh-pages
+          git config user.name "complaintodds-refresh"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publish $(date -u +%F)"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
