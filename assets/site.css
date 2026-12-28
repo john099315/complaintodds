@@ -1,7 +1,7 @@
 /* ComplaintOdds. A state ledger in blue ink: pale ledger-paper plane, white record cards, one ink-blue
    accent for the stamp, links and meters. Condensed civic headings over a government sans. */
 :root{--plane:#eef2ee;--surface:#ffffff;--ink:#171c1a;--ink-2:#5a6560;--line:#d3dbd5;--blue:#1757ac;--bar:#257de0;--track:#cce3fd;
---display:"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;--body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+--display:"Barlow Condensed","Avenir Next Condensed","Arial Narrow","Roboto Condensed",sans-serif-condensed,sans-serif;--body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--plane:#0c1110;--surface:#191919;--ink:#efefef;--ink-2:#9ca49f;--line:#313632;--blue:#84b9f3;--bar:#338ced;--track:#0e3d7e}}
 :root[data-theme="dark"]{color-scheme:dark;--plane:#0c1110;--surface:#191919;--ink:#efefef;--ink-2:#9ca49f;--line:#313632;--blue:#84b9f3;--bar:#338ced;--track:#0e3d7e}
 *{box-sizing:border-box}
@@ -50,7 +50,7 @@ p{margin:0}a{color:var(--blue)}
 .sec{padding:28px 0 32px;border-top:2px solid var(--ink)}
 .sec h2{font-size:clamp(29px,6.8vw,42px);font-weight:800;margin-bottom:9px}
 .sec h3{font-size:22px;font-weight:700;margin:22px 0 8px}
-.sub{color:var(--ink-2);max-width:64ch;margin-bottom:18px}
+.sub{color:var(--ink-2);max-width:64ch;margin-bottom:18px}.head .lead+.sub{margin-top:14px;margin-bottom:0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px}
 .note{font-size:13.5px;line-height:1.5;color:var(--ink-2);max-width:66ch;margin-top:12px}
 .note .key{display:inline-block;height:13px;border-left:1.5px dashed var(--ink-2);margin:0 7px -2px 2px}

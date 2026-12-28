@@ -26,8 +26,12 @@ jobs:
           python-version: "3.13"
       - name: Test
         run: python -m unittest discover -s tests -v
+      - id: pages
+        uses: actions/configure-pages@v5
       - name: Download the state records and build the site
         run: python build.py
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
       - name: Check every internal link
         run: python tests/check_links.py dist
       - name: Record this refresh
@@ -38,7 +42,6 @@ jobs:
           git add status.json
           git diff --cached --quiet || git commit -m "Weekly refresh [skip ci]"
           git push
-      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

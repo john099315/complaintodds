@@ -1,9 +1,9 @@
 """Renders every page of the site from the assembled state structures."""
 import html
 import json
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 
-from .config import CELL_MIN, SITE_NAME, SITE_URL, TOPICS
+from .config import CELL_MIN, FIND_DEFAULT, SITE_NAME, SITE_URL, TOPICS
 from .model import pct
 from .shape import topic_label
 
@@ -40,8 +40,32 @@ ABOUT = {
     "foundation": "foundation damage",
     "overhead-and-profit": "contractor overhead and profit",
     "hurricane-beryl": "Hurricane Beryl",
+    "medical-necessity": "whether care was medically necessary",
+    "prior-authorization": "prior authorization",
+    "balance-billing": "a balance bill",
+    "emergency-care": "emergency care",
+    "cost-sharing": "cost sharing or the out-of-pocket maximum",
+    "network-access": "access to care in the plan's network",
+    "provider-directory": "an inaccurate provider listing",
+    "prescriptions": "prescription drugs or a pharmacy",
+    "ground-ambulance": "a ground ambulance",
+    "air-ambulance": "an air ambulance",
+    "cancer-care": "cancer care",
+    "mental-health": "mental health care",
+    "lab-services": "lab services",
+    "cash-value": "a policy's cash value",
+    "policy-service": "service on the policy, including delays",
+    "premium-refund": "a premium refund",
+    "premium-rating": "premiums or how they were set",
+    "cancellation": "a cancelled policy",
+    "non-renewal": "a policy the company declined to renew",
+    "misrepresentation": "a claim that the policy was misrepresented",
 }
-ABOUT_BY_LINE = {("home", "loss-of-use"): "living expenses or loss of use"}
+ABOUT_BY_LINE = {
+    ("home", "loss-of-use"): "living expenses or loss of use",
+    ("health", "lowball-offer"): "a claim payment the person called too low",
+}
+BASE_PATH = urlparse(SITE_URL).path.rstrip("/") + "/"     # "/" on its own domain, "/name/" under a project address
 HOME_TOPICS = ["lowball-offer", "claim-delay", "claim-denied", "total-loss", "diminished-value", "loss-of-use",
                "fault-dispute", "storage-fees"]
 HOT = """<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>"""
@@ -177,7 +201,7 @@ BUILDER = """<div class="card" id="builder">
 <div><label for="lb-insurer">Insurance company</label><input type="text" id="lb-insurer" autocomplete="off"></div>
 <div><label for="lb-claim">Claim number</label><input type="text" id="lb-claim" autocomplete="off"></div>
 <div><label for="lb-role">You are</label><select id="lb-role"><option value="own">The company's policyholder</option><option value="third">Not its customer. It insures the other driver</option><option value="family">Filing for a family member</option></select></div>
-<div><label for="lb-dol">Date of the loss</label><input type="date" id="lb-dol"></div>
+<div><label for="lb-dol">Date of the loss or service</label><input type="date" id="lb-dol"></div>
 <div><label for="lb-reported">Date you reported the claim</label><input type="date" id="lb-reported"></div>
 <div class="wide"><span class="lab">What went wrong</span><div class="checks">
 <label for="lb-p-delay"><input type="checkbox" id="lb-p-delay">The claim is taking too long</label>
@@ -228,7 +252,7 @@ class Site:
 
     @staticmethod
     def p_topic(st, ln, topic):
-        return f"{st['slug']}/{ln['slug']}/claims/{topic}/"
+        return f"{st['slug']}/{ln['slug']}/problems/{topic}/"
 
     @staticmethod
     def rel(cur, to):
@@ -331,14 +355,15 @@ class Site:
     def year_rows(self, st, years):
         return [[td(str(y), "name", y)] + tally_cells(st, t) for y, t in years.items() if t.n >= CELL_MIN]
 
-    def file_block(self, cur, st, company=None):
+    def file_block(self, cur, st, company=None, ln=None):
         who = f" about {esc(company)}" if company else ""
+        find = (ln or {}).get("find") or FIND_DEFAULT
         query = "" if self.preview or not company else "?" + esc(urlencode({"c": company, "s": st["name"]}))
         builder = (f'<a href="{self.rel(cur, "file-a-complaint/")}{query}">complaint summary builder</a>'
                    if not self.preview else "complaint summary builder")
         return (
             '<ol class="steps">'
-            "<li><span>Find your claim number and the company's full name. Both are on the adjuster's letter or your policy declarations page.</span></li>"
+            f"<li><span>{esc(find)}</span></li>"
             "<li><span>Write down dates: when you reported the claim, when you last asked for an answer, and what you were told.</span></li>"
             f"<li><span>Put it in a short, factual summary. The {builder} writes one from your answers.</span></li>"
             f'<li><span>File it{who} with <a href="{st["file_url"]}">{esc(st["file_label"])}</a>.{esc(st["file_extra"])} '
@@ -382,7 +407,7 @@ class Site:
         if len(rows) > 1:
             body.append('<section class="sec"><h2>Year by year</h2>'
                         + table(f"{co['name']} · by the year the complaint was closed", tally_heads(st, "Year closed"), rows) + "</section>")
-        body.append(f'<section class="sec"><h2>File a complaint about this company</h2>{self.file_block(cur, st, co["name"])}</section>')
+        body.append(f'<section class="sec"><h2>File a complaint about this company</h2>{self.file_block(cur, st, co["name"], ln)}</section>')
         near = ln["companies"][max(0, rank - 3):rank] + ln["companies"][rank + 1:rank + 4]
         if near:
             items = "".join(
@@ -404,11 +429,14 @@ class Site:
         prim = st["primary"]
         label = topic_label(ln["key"], topic)
         state, adj = st["name"], ln["adj"]
-        p, P = T.rate(prim), A.rate(prim)
+        p = T.rate(prim)
+        lead = st.get("topic_lead", {}).get(topic, prim)        # the outcome the opening sentence is about
+        phrase = st["primary_phrase"] if lead == prim else st["phrases"][lead]
+        lp, LP = T.rate(lead), A.rate(lead)
         body = [
             f'<section class="head"><p class="kicker">{esc(state)} · {esc(ln["name"])} · {window(st)}</p><h1>{esc(label)}</h1>'
             f'<p class="lead">{num(T.n)} {esc(state)} {adj} insurance complaints were about {esc(about(ln["key"], topic))}. '
-            f'<b>{pc(p)}</b> {st["primary_phrase"]}. For all {adj} complaints in the state the figure is {pc(P)}.</p></section>',
+            f'<b>{pc(lp)}</b> {phrase}. For all {adj} complaints in the state the figure is {pc(LP)}.</p></section>',
             f'<section class="sec"><h2>How these complaints ended</h2><div class="card">{metric_list(st, T, A, f"all {adj} complaints")}'
             f'{tick_note(f"Dashed tick: all {adj} insurance complaints in {state}.")}</div></section>',
         ]
@@ -428,12 +456,12 @@ class Site:
         if others:
             items = "".join(f'<li>{self.a(cur, self.p_topic(st, ln, t), esc(topic_label(ln["key"], t)))} '
                             f'<span class="n">{pc(ln["topics"][t].rate(prim))} of {num(ln["topics"][t].n)}</span></li>' for t in others)
-            body.append(f'<section class="sec"><h2>Other {adj} claim problems in {esc(state)}</h2><ul class="links">{items}</ul></section>')
-        body.append(f'<section class="sec"><h2>File yours</h2>{self.file_block(cur, st)}</section>')
+            body.append(f'<section class="sec"><h2>Other {adj} insurance problems in {esc(state)}</h2><ul class="links">{items}</ul></section>')
+        body.append(f'<section class="sec"><h2>File yours</h2>{self.file_block(cur, st, None, ln)}</section>')
         body.append(self.source_note(cur, st))
         title = f"{label}: {state} {adj} insurance complaints"
-        desc = (f"{num(T.n)} {state} {adj} insurance complaints were about {about(ln['key'], topic)}. {pc(p)} "
-                f"{st['primary_phrase']}. See the record by company.")
+        desc = (f"{num(T.n)} {state} {adj} insurance complaints were about {about(ln['key'], topic)}. {pc(lp)} "
+                f"{phrase}. See the record by company.")
         self.emit(cur, title, desc, "\n".join(body),
                   [(state, self.p_state(st)), (ln["name"], self.p_line(st, ln)), (label, cur)])
 
@@ -447,7 +475,8 @@ class Site:
             f'<h1>{esc(state)} {adj} insurance complaints</h1>'
             f'<p class="lead">The {esc(st["regulator"])} closed {num(A.n)} {adj} insurance complaints against insurers between '
             f'{month_year(st["from"])} and {long_date(st["to"])}. <b>{pc(P)}</b> {st["primary_phrase"]}.</p>'
-            f'<p class="lead">{esc(extra_facts(st, A))}</p></section>',
+            f'<p class="lead">{esc(extra_facts(st, A))}</p>'
+            + (f'<p class="sub">{esc(ln["note"])}</p>' if ln["note"] else "") + "</section>",
             f'<section class="sec"><h2>How the complaints ended</h2><div class="card">{metric_list(st, A)}</div></section>',
         ]
         rows = self.topic_rows(cur, st, ln, ln["topics"])
@@ -471,7 +500,7 @@ class Site:
             "so compare the percentages, not the counts. Sort by any column.</p>"
             + table(f"{state} · {ln['name']} · {window(st)}", tally_heads(st, "Company"), rows, sortable=True, tid="companies")
             + tick_note(f"Dashed tick: all {adj} insurers in {state}.") + "</section>")
-        body.append(f'<section class="sec"><h2>File yours</h2>{self.file_block(cur, st)}</section>')
+        body.append(f'<section class="sec"><h2>File yours</h2>{self.file_block(cur, st, None, ln)}</section>')
         body.append(self.source_note(cur, st))
         title = f"{state} {adj} insurance complaints: how they ended"
         desc = (f"{num(A.n)} {state} {adj} insurance complaints, {month_year(st['from'])} to {month_year(st['to'])}. {pc(P)} "
@@ -637,7 +666,8 @@ class Site:
                 f'<section class="sec"><h2>{esc(st["name"])}</h2><div class="prose">'
                 f'<p>Source: <a href="{st["source_url"]}">{esc(st["source_title"])}</a>.</p>'
                 f'<p>Covered here: {esc(lines)}. The pages count complaints against insurers that were closed between {long_date(st["from"])} and '
-                f'{long_date(st["to"])}, a rolling four-year window. Companies with fewer than {st["min_company"]} complaints in a line are left out.</p>'
+                f'{long_date(st["to"])}, a rolling four-year window. Companies with fewer than {st["min_company"]} complaints in a line are left out.'
+                + (f' {esc(st["method_note"])}' if st.get("method_note") else "") + "</p>"
                 f"<ul>{defs}</ul></div></section>")
         parts.append('<section class="sec"><h2>Updates and corrections</h2><div class="prose">'
                      "<p>The pages are rebuilt from the state files every week. If a figure here ever differs from a state's own file, the state's file is right.</p>"
@@ -671,7 +701,7 @@ class Site:
     def not_found(self):
         body = ('<section class="head"><p class="kicker">404</p><h1>That page is not here</h1>'
                 f'<p class="lead">It may have moved when the records were rebuilt. {self.a("", "", "Start from the home page")}.</p></section>')
-        self.emit("", "Page not found", "Page not found.", body, listed=False, file_name="404.html", base="/")
+        self.emit("", "Page not found", "Page not found.", body, listed=False, file_name="404.html", base=BASE_PATH)
 
     # ---------- everything ----------
     def build(self):

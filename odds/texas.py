@@ -5,7 +5,8 @@ semicolon-separated lists, and each named party carries its own disposition.
 """
 from collections import defaultdict
 
-from .config import STATES, TX_INSURER_ROLES, TX_KEYWORDS, TX_LINES, TX_REASONS, TX_ROLES, WINDOW_MONTHS
+from .config import (STATES, TX_FIXED, TX_INSURER_ROLES, TX_INSURER_ROLES_EXTRA, TX_KEYWORDS, TX_LINES, TX_REASONS,
+                     TX_ROLES, TX_ROLES_EXTRA, WINDOW_MONTHS)
 from .model import parse_date, window_start
 from .shape import RawLine, add, assemble
 
@@ -23,6 +24,8 @@ def _flags(row):
         f.add("more")
     if f:
         f.add("either")
+    if disp & TX_FIXED:
+        f.add("fixed")
     if row["complaint_confirmed_code"].strip() == "Yes":
         f.add("confirmed")
     return f
@@ -41,7 +44,9 @@ def build(rows):
     for r in rows:
         closed = parse_date(r["closed_date"])
         line = TX_LINES.get(r["coverage_type"])
-        if closed is None or line is None or not r["respondent_role"].startswith(TX_INSURER_ROLES):
+        if closed is None or line is None:
+            continue
+        if not r["respondent_role"].startswith(TX_INSURER_ROLES + TX_INSURER_ROLES_EXTRA.get(line, ())):
             continue
         kept.append((line, closed, r))
         if latest is None or closed > latest:
@@ -56,7 +61,7 @@ def build(rows):
         if closed < start:
             continue
         flags, topics = _flags(r), _topics(r)
-        seg = TX_ROLES.get(r["complainant_role"])
+        seg = TX_ROLES_EXTRA.get(line, {}).get(r["complainant_role"]) or TX_ROLES.get(r["complainant_role"])
         segs = [seg] if seg else []
         received = parse_date(r["received_date"])
         days = (closed - received).days if received else None
@@ -72,4 +77,5 @@ def build(rows):
             c["topics"] |= topics
     for (line, _), c in complaints.items():
         add(raw[line], c["flags"], c["topics"], c["segs"], c["year"], c["days"], None)
-    return assemble(cfg, start, latest, raw, list(TX_ROLES.values()))
+    order = list(TX_ROLES.values()) + [label for extra in TX_ROLES_EXTRA.values() for label in extra.values()]
+    return assemble(cfg, start, latest, raw, list(dict.fromkeys(order)))

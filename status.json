@@ -13,6 +13,16 @@
           "complaints": 18209,
           "companies": 46,
           "either": 39.15
+        },
+        "health": {
+          "complaints": 15371,
+          "companies": 31,
+          "either": 35.6
+        },
+        "life": {
+          "complaints": 4004,
+          "companies": 9,
+          "either": 18.96
         }
       }
     },

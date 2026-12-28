@@ -62,7 +62,8 @@ def assemble(cfg, start, latest, raw_lines, segment_order):
                 "years": OrderedDict(sorted(c["years"].items())),
             })
         state["lines"][key] = {
-            "key": key, "name": meta["name"], "slug": meta["slug"], "adj": meta["adj"],
+            "key": key, "name": meta["name"], "slug": meta["slug"], "adj": meta["adj"], "find": meta.get("find", ""),
+            "note": cfg.get("line_notes", {}).get(key, ""),
             "all": raw.all, "topics": topics, "segments": segments,
             "years": OrderedDict(sorted(raw.years.items())),
             "companies": companies, "companies_total": len(raw.companies),

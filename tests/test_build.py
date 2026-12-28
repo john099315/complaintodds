@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from odds import config, connecticut, texas          # noqa: E402
 from odds.model import Tally, clean_name, slugify, unique_slugs, window_start   # noqa: E402
-from odds.render import Site                          # noqa: E402
+from odds.render import ABOUT, Site                   # noqa: E402
 
 TX_FIELDS = ["complaint_number", "respondent_name", "complainant_role", "reason", "complaint_confirmed_code", "disposition",
              "received_date", "closed_date", "complaint_type", "coverage_type", "coverage_level", "involved_party_type",
@@ -62,7 +62,13 @@ class TexasTests(Small):
             tx_row(6, 10, "ACME COUNTY MUTUAL INSURANCE COMPANY", "Claim Settled", closed="2021-01-10", received="2020-12-01"),
             # another line of insurance
             tx_row(7, 12, "Gamma Lloyds", "Claim Settled", cov="Homeowners", kw="ROOF; HAIL"),
-            tx_row(8, 13, "Delta Life", "Claim Settled", cov="Life & Annuity"),
+            tx_row(8, 13, "Delta Life", "Cash Surrender Paid", cov="Life & Annuity", reason="Cash Value", who="Beneficiary"),
+            # a health plan counts as an insurer for health complaints only
+            tx_row(10, 20, "ALPHA HEALTH PLAN OF TEXAS", "Premium Refunded; Information Furnished", cov="Accident and Health",
+                   role="Health Maintenance Org", who="Provider", reason="Medical Necessity; Refund Of Premium", kw="EMERGENCY CARE"),
+            tx_row(11, 20, "ALPHA HEALTH PLAN OF TEXAS", "Claim Settled", role="Health Maintenance Org"),
+            # a self-funded employer plan is outside the state's reach and is not counted
+            tx_row(12, 21, "BIG EMPLOYER PLAN", "Claim Settled", cov="Accident and Health", role="Self-Funded / Erisa"),
         ]
 
     def test_counts(self):
@@ -83,7 +89,19 @@ class TexasTests(Small):
         self.assertEqual(auto["topics"]["claim-denied"].m["either"], 0)
         self.assertEqual(auto["segments"]["Third parties, claiming against someone else's insurer"].n, 1)
         self.assertEqual(st["lines"]["home"]["all"].n, 1)
-        self.assertNotIn("life", st["lines"])
+        self.assertEqual(auto["all"].m["fixed"], 0)
+        life = st["lines"]["life"]
+        self.assertEqual((life["all"].n, life["all"].m["fixed"], life["all"].m["either"]), (1, 1, 0))
+        self.assertEqual(life["topics"]["cash-value"].n, 1)
+        self.assertEqual(life["segments"]["Beneficiaries"].n, 1)
+        health = st["lines"]["health"]
+        self.assertEqual((health["all"].n, health["all"].m["fixed"]), (1, 1))      # the plan, not the employer
+        self.assertEqual([c["name"] for c in health["companies"]], ["Alpha Health Plan of Texas"])
+        self.assertEqual(health["topics"]["medical-necessity"].n, 1)
+        self.assertEqual(health["topics"]["emergency-care"].n, 1)
+        self.assertEqual(health["topics"]["premium-refund"].m["fixed"], 1)
+        self.assertEqual(health["segments"]["Doctors, hospitals and other providers"].n, 1)
+        self.assertNotIn("Doctors, hospitals and other providers", auto["segments"])
         self.assertEqual(auto["all"].median_days(), 45)
         self.assertEqual(st["from"], date(2022, 7, 1))        # 48 months ending June 2026
 
@@ -129,12 +147,19 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(clean_name("USAA CASUALTY INSURANCE COMPANY"), "USAA Casualty Insurance Company")
         self.assertEqual(clean_name("ALLSTATE VEHICLE AND PROPERTY INSURANCE COMPANY"), "Allstate Vehicle and Property Insurance Company")
         self.assertEqual(clean_name("State Farm Lloyds"), "State Farm Lloyds")
+        self.assertEqual(clean_name("TRAVELERS HOME AND MARINE INSURANCE COMPANY, THE"), "The Travelers Home and Marine Insurance Company")
+        self.assertEqual(clean_name("Guardian Life Insurance Company of America, The"), "The Guardian Life Insurance Company of America")
         self.assertEqual(slugify("State Farm Fire & Casualty Company"), "state-farm-fire-and-casualty-company")
         self.assertEqual(unique_slugs(["A B", "A-B"]), {"A B": "a-b", "A-B": "a-b-2"})
 
     def test_window(self):
         self.assertEqual(window_start(date(2026, 12, 22), 48), date(2023, 1, 1))
         self.assertEqual(window_start(date(2027, 1, 3), 48), date(2023, 2, 1))
+
+    def test_every_topic_has_its_sentence(self):
+        self.assertEqual(set(config.TOPICS), set(ABOUT))
+        for mapping in (config.TX_REASONS, config.TX_KEYWORDS, config.CT_SUBREASONS):
+            self.assertLessEqual(set(mapping.values()), set(config.TOPICS))
 
     def test_tally(self):
         t = Tally()
@@ -151,6 +176,8 @@ class SiteTests(Small):
         pages = Site(states, date(2026, 12, 27)).build()
         self.assertIn("index.html", pages)
         self.assertIn("texas/auto-insurance/acme-county-mutual-insurance-company/index.html", pages)
+        self.assertIn("texas/health-insurance/alpha-health-plan-of-texas/index.html", pages)
+        self.assertIn("texas/life-insurance/index.html", pages)
         self.assertIn("sitemap.xml", pages)
         for path, html in pages.items():
             if not path.endswith(".html") or path == "404.html":

@@ -10,7 +10,12 @@ CELL_MIN = 20               # smallest group we print a percentage for
 LINES = OrderedDict([
     ("auto", {"name": "Auto insurance", "slug": "auto-insurance", "adj": "auto"}),
     ("home", {"name": "Home insurance", "slug": "home-insurance", "adj": "home"}),
+    ("health", {"name": "Health insurance", "slug": "health-insurance", "adj": "health",
+                "find": "Find your claim number and the plan's full name. Both are on the explanation of benefits or the denial letter."}),
+    ("life", {"name": "Life insurance and annuities", "slug": "life-insurance", "adj": "life",
+              "find": "Find your policy or claim number and the company's full name. Both are on the policy and on the company's letters."}),
 ])
+FIND_DEFAULT = "Find your claim number and the company's full name. Both are on the adjuster's letter or your policy declarations page."
 
 # topic key -> (label, group). "problem" = what the company did; "issue" = what the claim was about.
 TOPICS = OrderedDict([
@@ -44,8 +49,31 @@ TOPICS = OrderedDict([
     ("foundation", ("Foundation damage", "issue")),
     ("overhead-and-profit", ("Contractor overhead and profit", "issue")),
     ("hurricane-beryl", ("Hurricane Beryl", "issue")),
+    ("medical-necessity", ("Medical necessity", "issue")),
+    ("prior-authorization", ("Prior authorization", "issue")),
+    ("balance-billing", ("Balance bills", "issue")),
+    ("emergency-care", ("Emergency care", "issue")),
+    ("cost-sharing", ("Cost sharing and out-of-pocket limits", "issue")),
+    ("network-access", ("Access to in-network care", "issue")),
+    ("provider-directory", ("Wrong provider listings", "issue")),
+    ("prescriptions", ("Prescription drugs and pharmacies", "issue")),
+    ("ground-ambulance", ("Ground ambulance", "issue")),
+    ("air-ambulance", ("Air ambulance", "issue")),
+    ("cancer-care", ("Cancer care", "issue")),
+    ("mental-health", ("Mental health care", "issue")),
+    ("lab-services", ("Lab services", "issue")),
+    ("cash-value", ("Cash value", "issue")),
+    ("policy-service", ("Policy service and delays", "problem")),
+    ("premium-refund", ("Premium refunds", "issue")),
+    ("premium-rating", ("Premiums and rates", "issue")),
+    ("cancellation", ("Cancelled policies", "issue")),
+    ("non-renewal", ("Non-renewals", "issue")),
+    ("misrepresentation", ("Misrepresentation of the policy", "issue")),
 ])
-TOPIC_LABEL_BY_LINE = {("home", "loss-of-use"): "Living expenses and loss of use"}
+TOPIC_LABEL_BY_LINE = {
+    ("home", "loss-of-use"): "Living expenses and loss of use",
+    ("health", "lowball-offer"): "Low claim payments",
+}
 
 TX_REASONS = {
     "Unsatisfactory Settle/Offer": "lowball-offer",
@@ -53,6 +81,22 @@ TX_REASONS = {
     "Denial Of Claim": "claim-denied",
     "Cust Service Claim Handling": "claim-handling",
     "Liability Dispute": "fault-dispute",
+    "Claim Underpayment": "lowball-offer",
+    "Medical Necessity": "medical-necessity",
+    "Balance Billing": "balance-billing",
+    "Authorization Dispute": "prior-authorization", "Prior Authorization": "prior-authorization",
+    "Delays In Authorization": "prior-authorization", "Delayed Authorization": "prior-authorization",
+    "Access to Care": "network-access", "Participating Provider Avail.": "network-access",
+    "Inaccurate Provider Listing": "provider-directory",
+    "Maximum Out of Pocket": "cost-sharing",
+    "Denial Of Pymt For Emerg Care": "emergency-care",
+    "Cash Value": "cash-value",
+    "Cust Srvc Policy Holder Srvcs": "policy-service", "Delays (Policyholder Service)": "policy-service",
+    "Refund Of Premium": "premium-refund",
+    "Premium and Rating": "premium-rating",
+    "Cancellation": "cancellation",
+    "Non-Renewal": "non-renewal",
+    "Misrepresentation": "misrepresentation",
 }
 TX_KEYWORDS = {
     "ADJUSTER'S HANDLING": "adjuster-handling", "TOTAL LOSS": "total-loss", "ACV": "actual-cash-value",
@@ -63,9 +107,18 @@ TX_KEYWORDS = {
     "WIND": "wind", "PLUMBING": "plumbing", "DEDUCTIBLE": "deductible", "APPRAISAL": "appraisal",
     "DEPRECIATION": "depreciation", "MOLD": "mold", "FOUNDATION": "foundation",
     "OVERHEAD AND PROFIT": "overhead-and-profit", "2024 Hurricane Beryl": "hurricane-beryl",
+    "EMERGENCY CARE": "emergency-care", "PRESCRIPTION": "prescriptions", "PHARMACY": "prescriptions",
+    "PHARMACY BENEFIT MANAGEMENT": "prescriptions", "COST SHARING RESPONSIBILITY": "cost-sharing",
+    "GROUND AMBULANCE": "ground-ambulance", "AIR AMBULANCE": "air-ambulance", "CANCER": "cancer-care",
+    "Network Adequacy": "network-access", "LAB SERVICES": "lab-services", "Mental Health Condition": "mental-health",
 }
-TX_LINES = {"Automobile": "auto", "Homeowners": "home"}
+TX_LINES = {"Automobile": "auto", "Homeowners": "home", "Accident and Health": "health", "Life & Annuity": "life"}
 TX_INSURER_ROLES = ("Ins Co", "U.S. Domiciled Insurer", "TWIA", "Texas Fair Insurance Plan")
+# Health plans that are not licensed as insurance companies but do the same job for the person covered.
+TX_INSURER_ROLES_EXTRA = {"health": ("Health Maintenance Org", "Exclusive Provider Org")}
+# Texas closing labels that mean a refund, or a policy put back, rather than a claim payment.
+TX_FIXED = frozenset(["Premium Refunded", "Cash Surrender Paid", "Policy Issued/Restored", "Cancellation Withdrawn",
+                      "Non-Renewal Rescinded", "Rate Problem Resolved"])
 TX_ROLES = OrderedDict([
     ("Insured", "Policyholders"),
     ("Third Party", "Third parties, claiming against someone else's insurer"),
@@ -74,6 +127,13 @@ TX_ROLES = OrderedDict([
     ("Lienholder", "Lienholders"),
     ("Relative", "Relatives of the policyholder"),
 ])
+TX_ROLES_EXTRA = {
+    "health": OrderedDict([
+        ("Provider", "Doctors, hospitals and other providers"), ("Hospital", "Doctors, hospitals and other providers"),
+        ("Third Party Billing Service", "Billing services, filing for providers"),
+    ]),
+    "life": OrderedDict([("Beneficiary", "Beneficiaries")]),
+}
 
 CT_SUBREASONS = {
     "Unsatisfactory Settlement/Offer": "lowball-offer", "Unsatisfactory Settlement": "lowball-offer",
@@ -106,18 +166,33 @@ STATES = OrderedDict([
         "primary": "either",
         "metrics": OrderedDict([
             ("either", "Settled or more money"), ("settled", "Claim settled"),
-            ("more", "More money"), ("confirmed", "Confirmed by the state"),
+            ("more", "More money"), ("fixed", "Refund or policy restored"), ("confirmed", "Confirmed by the state"),
         ]),
-        "short": {"either": "Settled or more money", "settled": "Settled", "more": "More money", "confirmed": "Confirmed"},
+        "short": {"either": "Settled or more money", "settled": "Settled", "more": "More money",
+                  "fixed": "Refund or restored", "confirmed": "Confirmed"},
         "primary_phrase": "ended with the claim settled, more money, or both",
+        # Complaints that are not about a claim are led by the outcome that fits them.
+        "topic_lead": dict.fromkeys(["premium-refund", "premium-rating", "cancellation", "non-renewal", "cash-value",
+                                     "policy-service", "misrepresentation"], "fixed"),
+        "phrases": {"fixed": "ended with a refund, the cash value paid, or the policy put back in force"},
         "segment_title": "Who filed",
         "min_company": 75, "min_topic": 150, "min_topic_page": 300, "min_topic_company": 25,
         "definitions": [
             ("Claim settled", "Texas closed the complaint with the label Claim Settled."),
             ("More money", "Texas closed the complaint with the label Additional Monies Received or Additional Payment Expected."),
             ("Settled or more money", "Either of the two labels above. A complaint with both is counted once."),
+            ("Refund or policy restored", "Texas closed the complaint with one of these labels: Premium Refunded, Cash Surrender Paid, "
+             "Policy Issued/Restored, Cancellation Withdrawn, Non-Renewal Rescinded or Rate Problem Resolved."),
             ("Confirmed by the state", "Texas marked the complaint confirmed, meaning the regulator found that the company broke a law, a rule or a policy term, or was otherwise in error."),
         ],
+        "method_note": "For health insurance, health maintenance organizations and exclusive provider plans are counted "
+                       "along with insurance companies. Complaints against agents, adjusters and self-funded employer plans are not counted.",
+        "line_notes": {
+            "health": "Doctors, hospitals and their billing services file many of these complaints, usually over what a plan paid them. "
+                      "The table of who filed shows them apart from policyholders. Complaints against self-funded employer plans "
+                      "are not counted, because the state does not regulate those plans.",
+            "life": "This ledger covers life insurance and annuities together.",
+        },
     }),
     ("ct", {
         "code": "ct", "name": "Connecticut", "slug": "connecticut",

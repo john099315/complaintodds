@@ -127,7 +127,7 @@
       L.push("COMPLAINT SUMMARY", "");
       L.push("Insurance company: " + co);
       L.push("Claim number: " + (f.claim || "[claim number]"));
-      if (f.dol) L.push("Date of loss: " + f.dol);
+      if (f.dol) L.push("Date of loss or service: " + f.dol);
       L.push(f.role === "third" ? "I am not this company's customer. It insures the other driver, and my claim is against that policy." : f.role === "family" ? "I am filing for a family member, who is the claimant." : "I am this company's policyholder.");
       L.push("", "WHAT HAPPENED");
       var any = false;

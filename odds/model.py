@@ -44,9 +44,9 @@ def _cap(word):
 
 
 def clean_name(s):
-    """Tidy a company name as a regulator typed it: collapse spaces, fix ALL CAPS, move a trailing (The)."""
+    """Tidy a company name as a regulator typed it: collapse spaces, fix ALL CAPS, move a trailing The to the front."""
     s = re.sub(r"\s+", " ", s or "").strip()
-    m = re.match(r"^(.*)\s+\(The\)$", s, re.I)
+    m = re.match(r"^(.*?)(?:\s+\(The\)|,\s*The)$", s, re.I)
     if m:
         s = "The " + m.group(1)
     letters = [c for c in s if c.isalpha()]
