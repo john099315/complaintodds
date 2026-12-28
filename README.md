@@ -32,6 +32,15 @@ so a bad download never replaces good pages.
   `does-a-complaint-work/`, `how-long-does-a-complaint-take/` and `what-happens-after-you-file/`.
 - `assets/` — the stylesheet and the page script.
 
+## How the site is paid
+
+Two settings in `odds/config.py`. An empty value means off, and a switch that is off changes no page.
+
+- `ADSENSE_CLIENT` — the Google AdSense publisher id. While it is set, every page carries Google's AdSense script,
+  the build writes `ads.txt`, and the privacy page and the About page say so.
+- `QUOTE_LINKS` — a line of insurance (`"auto"`, `"home"`) and an https address. Company pages and line pages of
+  that line then show one box marked "Paid link" under the main figures, and the About page says how the site is paid.
+
 Page titles aim for 70 characters or fewer (`TITLE_MAX`). A company page's title leads with the company, the name people
 know it by and the key figure. When that does not fit, closing words such as Inc., Company and Insurance are dropped from
 the name, whole words only. A very long name can still run past the limit.

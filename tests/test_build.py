@@ -1,6 +1,8 @@
 """Unit tests for the parsers and the page writer. Run: python -m unittest discover -s tests"""
 import copy
+import hashlib
 import html
+import json
 import re
 import sys
 import unittest
@@ -12,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import build                                          # noqa: E402
 from odds import config, connecticut, texas, texas_policies          # noqa: E402
 from odds.model import Tally, clean_name, name_forms, name_key, per_100k, slugify, unique_slugs, window_start   # noqa: E402
-from odds.render import ABOUT, Site, fit, gap, ordinal, rate_text, year_change        # noqa: E402
+from odds.render import ABOUT, PAID_LINK, Site, fit, gap, ordinal, rate_text, year_change        # noqa: E402
 from odds.tips import TIPS, TIPS_BY_LINE, tips        # noqa: E402
 
 TX_FIELDS = ["complaint_number", "respondent_name", "complainant_role", "reason", "complaint_confirmed_code", "disposition",
@@ -79,6 +81,7 @@ class Small(unittest.TestCase):
 
     def setUp(self):
         self._saved = copy.deepcopy(config.STATES)
+        self._switches = config.ADSENSE_CLIENT, dict(config.QUOTE_LINKS)
         for st in config.STATES.values():
             st.update(min_company=1, min_topic=1, min_topic_page=1, min_topic_company=1)
             st.pop("rank_floor", None)        # the real floor is far above a handful of test rows
@@ -86,6 +89,7 @@ class Small(unittest.TestCase):
     def tearDown(self):
         config.STATES.clear()
         config.STATES.update(self._saved)
+        config.ADSENSE_CLIENT, config.QUOTE_LINKS = self._switches
 
 
 class TexasTests(Small):
@@ -875,6 +879,171 @@ class SearchFixTests(Small):
         self.assertEqual(points.count("<li>"), 3)
         self.assertIn("The claim number and the date the claim was made.", points)
         self.assertIn("not legal advice", rest.split("</section>")[0])
+
+
+ANTHEM_PAGE = "connecticut/health-insurance/anthem-health-plans-inc/index.html"
+ACME_PAGE = "texas/auto-insurance/acme-county-mutual-insurance-company/index.html"
+# Two company pages exactly as main built them from bigger_texas() and bigger_connecticut(), as SHA-256 of the file.
+# "off": commit 7b750c5, before the site had any advertising code or paid link.
+# "on": commit 0547f81, which put Google's AdSense tag for ca-pub-6021398757825825 on every page.
+BEFORE = {
+    "off": {ACME_PAGE: "aafd463bc4fc3f20526c80d3447324dc2f5c64e5cee03aa056bb81077e71dde4",
+            ANTHEM_PAGE: "f53c0db8a422ba484b67416be28e900b66f353b16cbca9e976a94699c14909db"},
+    "on": {ACME_PAGE: "4a092356ec9f79b4ddb188679eadb62d7608ca9afabc1a28e6cb92a1d2e46341",
+           ANTHEM_PAGE: "fc8b786a65938ab72596be726a1c219995ec1d34647a4d9ec567c333b3363f31"},
+}
+TEST_ADS = "ca-pub-1234567890123456"
+ADS_TAG = ('<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={}" '
+           'crossorigin="anonymous"></script>')
+
+
+def built(ads="", quotes=None, preview=False, texas_rows=()):
+    """The site from the bigger test rows, with the two revenue switches set as given. Empty means off."""
+    config.ADSENSE_CLIENT, config.QUOTE_LINKS = ads, dict(quotes or {})
+    states = [texas.build(bigger_texas() + list(texas_rows)), connecticut.build(bigger_connecticut())]
+    return Site(states, date(2026, 12, 27), preview=preview).build()
+
+
+def main_of(page):
+    return page.split("<main>")[1].split("</main>")[0]
+
+
+def digest(page):
+    return hashlib.sha256(page.encode("utf-8")).hexdigest()
+
+
+class RevenueSwitchTests(Small):
+    """ADSENSE_CLIENT and QUOTE_LINKS: nothing at all while empty; the code, the file, the box and the disclosures when set."""
+
+    def test_with_both_switches_empty_company_pages_are_byte_for_byte_what_they_were(self):
+        pages = built()
+        for path, before in BEFORE["off"].items():
+            self.assertEqual(digest(pages[path]), before, path)
+        check_links(self, pages)
+        self.assertNotIn("ads.txt", pages)
+        for path, page in pages.items():
+            for word in ("adsbygoogle", "googlesyndication", "sponsored", "Paid link", PAID_LINK):
+                self.assertNotIn(word, page, path)
+        about, privacy = text(pages["about/index.html"]), text(pages["privacy/index.html"])
+        self.assertIn("It is not a law firm, an insurer or a government agency, and it takes no money from insurers.", about)
+        self.assertNotIn("Advertising", about + privacy)
+        self.assertIn("Nothing. The site sets no cookies and runs no tracking scripts.", privacy)
+        self.assertIn('content="ComplaintOdds sets no cookies and runs no tracking.', pages["privacy/index.html"])
+
+    def test_adsense_puts_the_script_on_every_page_and_writes_ads_txt(self):
+        pages = built(ads=TEST_ADS)
+        tag = ADS_TAG.format(TEST_ADS)
+        htmls = [path for path in pages if path.endswith(".html")]
+        self.assertGreater(len(htmls), 30)
+        for path in ("index.html", "404.html", ACME_PAGE, "file-a-complaint/index.html", "privacy/index.html"):
+            self.assertIn(path, htmls)
+        for path in htmls:                                              # every page, the 404 page too, once, in the head
+            self.assertEqual(pages[path].count("adsbygoogle.js"), 1, path)
+            self.assertIn(tag, pages[path].split("</head>")[0], path)
+        self.assertEqual(pages["ads.txt"], "google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n")
+        check_links(self, pages)
+        # nothing else moves: with the publisher id main used, the company pages are the ones main built
+        shipped = built(ads="ca-pub-6021398757825825")
+        for path, before in BEFORE["on"].items():
+            self.assertEqual(digest(shipped[path]), before, path)
+        self.assertEqual(shipped["ads.txt"], "google.com, pub-6021398757825825, DIRECT, f08c47fec0942fa0\n")
+
+    def test_adsense_is_disclosed_on_the_privacy_and_about_pages(self):
+        pages = built(ads=TEST_ADS)
+        raw = pages["privacy/index.html"]
+        privacy = text(raw)
+        self.assertNotIn("sets no cookies and runs no tracking", raw)            # no longer true, so no longer said
+        self.assertIn("ComplaintOdds does not ask for, collect or store anything about you, and sets no cookies of its own. "
+                      "The pages carry Google's advertising code, and Google may use cookies.", privacy)
+        self.assertIn("This site uses Google AdSense to show advertising.", privacy)
+        self.assertIn("Google and its partners may use cookies and similar technology to show and measure ads, including ads based "
+                      "on your earlier visits to this and other sites.", privacy)
+        self.assertIn('<a href="https://policies.google.com/technologies/partner-sites">how Google uses information from sites '
+                      "that use its services</a>", raw)
+        self.assertIn('<a href="https://adssettings.google.com/">Google\'s Ads Settings</a>', raw)
+        self.assertIn("Advertising does not change any figure on this site.", privacy)
+        self.assertIn('content="ComplaintOdds collects nothing about you. It shows advertising through Google, which may use cookies.', raw)
+        self.assertNotIn("Paid link", raw)
+        about = text(pages["about/index.html"])
+        section = about.split("Advertising and paid links")[1].split("Who runs this")[0]
+        self.assertIn("This is how the site is paid.", section)
+        self.assertIn("Advertising. The pages show advertising through Google. Google chooses the ads and pays ComplaintOdds for "
+                      "showing them. An ad can be for an insurance company.", section)
+        self.assertIn("No one can pay to change, add or remove a figure.", section)
+        self.assertNotIn("Paid links.", section)
+        self.assertNotIn("takes no money", about)
+        self.assertIn("It is not a law firm, an insurer or a government agency. How the site is paid is set out below.", about)
+
+    def test_a_quote_link_shows_one_marked_box_under_the_main_figures(self):
+        link = "https://quotes.example.com/start?line=auto&ref=complaintodds"
+        pages = built(quotes={"auto": link})
+        anchor = ('<a href="https://quotes.example.com/start?line=auto&amp;ref=complaintodds" rel="sponsored nofollow">'
+                  "Compare auto insurance quotes</a>")
+        boxes = set()
+        with_box = [ACME_PAGE, "texas/auto-insurance/beta-lloyds/index.html", "texas/auto-insurance/index.html",
+                    "connecticut/auto-insurance/the-standard-fire-insurance-company/index.html", "connecticut/auto-insurance/index.html"]
+        for path in with_box:
+            page = pages[path]
+            self.assertEqual(page.count('<aside class="paid"'), 1, path)
+            box = page.split('<aside class="paid"')[1].split("</aside>")[0]
+            boxes.add(box)
+            # after the main figures and before the next section of the page
+            self.assertLess(page.index("<h2>How the complaints ended</h2>"), page.index('<aside class="paid"'), path)
+            self.assertTrue(page.split("</aside>")[1].lstrip().startswith('<section class="sec">'), path)
+            self.assertEqual(page.count("sponsored"), 1, path)
+        self.assertEqual(len(boxes), 1)                                 # the same words on every page and for every company
+        box = boxes.pop()
+        self.assertIn('<span class="paid-tag">Paid link</span> ' + anchor, box)
+        self.assertIn("ComplaintOdds may be paid when you ask for quotes through this link. That does not change any figure on this site.", box)
+        self.assertEqual(PAID_LINK, "ComplaintOdds may be paid when you ask for quotes through this link. "
+                                    "That does not change any figure on this site.")
+        said = text("<body>" + box + "</aside>")
+        self.assertEqual(said.split("> ")[-1], "Paid link Compare auto insurance quotes ComplaintOdds may be paid when you ask for quotes "
+                                               "through this link. That does not change any figure on this site.")
+        for word in ("Acme", "Beta", "Standard Fire", "Travelers", "best", "cheap", "save", "cover", "deductible", "%", "$"):
+            self.assertNotIn(word, said)                                # no insurer, no praise, no policy terms, no figures
+        # only the line that has a link, and only company pages and line pages
+        for path, page in pages.items():
+            if path not in with_box and not (path.startswith(("texas/auto-insurance/", "connecticut/auto-insurance/"))
+                                             and path.count("/") == 3 and "/problems/" not in path and "/rankings/" not in path):
+                self.assertNotIn("sponsored", page, path)
+        for path in ("texas/home-insurance/index.html", "texas/health-insurance/index.html", ANTHEM_PAGE,
+                     "texas/auto-insurance/rankings/index.html", "texas/auto-insurance/problems/claim-delay/index.html",
+                     "texas/index.html", "index.html"):
+            self.assertNotIn("Paid link", pages[path], path)
+        self.assertNotIn("adsbygoogle", "".join(pages[p] for p in with_box))    # the other switch is still off
+        self.assertNotIn("ads.txt", pages)
+        check_links(self, pages)
+        about = text(pages["about/index.html"])
+        section = about.split("Advertising and paid links")[1].split("Who runs this")[0]
+        self.assertIn("Paid links. The company pages and ledgers for auto insurance carry one box marked “Paid link”.", section)
+        self.assertIn("ComplaintOdds may be paid when you ask for quotes through that link. The box names no insurance company.", section)
+        self.assertNotIn("Advertising. The pages show advertising through Google.", section)
+        self.assertNotIn("takes no money", about)
+        self.assertIn("Some pages carry a link marked “Paid link”. If you follow it, you leave this site.", text(pages["privacy/index.html"]))
+        # two lines, each with its own wording
+        both = built(ads=TEST_ADS, quotes={"auto": link, "home": "https://quotes.example.com/home"})
+        home = both["texas/home-insurance/gamma-lloyds/index.html"]
+        self.assertIn('<a href="https://quotes.example.com/home" rel="sponsored nofollow">Compare home insurance quotes</a>', home)
+        section = text(both["about/index.html"]).split("Advertising and paid links")[1].split("Who runs this")[0]
+        self.assertIn("for auto insurance and home insurance carry one box", section)
+        self.assertIn("Advertising. The pages show advertising through Google.", section)
+
+    def test_a_switch_value_that_cannot_be_right_stops_the_build(self):
+        for ads in ("pub-1234567890123456", "ca-pub-12", 'ca-pub-1234567890123456"><script>', "yes"):
+            with self.assertRaises(ValueError):
+                built(ads=ads)
+        for quotes in ({"auto": "http://quotes.example.com/"}, {"boats": "https://quotes.example.com/"},
+                       {"auto": 'https://quotes.example.com/"><b>'}, {"home": "quotes.example.com"}):
+            with self.assertRaises(ValueError):
+                built(quotes=quotes)
+        self.assertNotIn("sponsored", "".join(built(quotes={"auto": "", "home": "  "}).values()))     # an empty address is off
+
+    def test_the_preview_carries_no_advertising_and_no_paid_link(self):
+        pages = built(ads=TEST_ADS, quotes={"auto": "https://quotes.example.com/"}, preview=True)
+        self.assertEqual(list(pages), ["index.html"])
+        self.assertNotIn("adsbygoogle", pages["index.html"])
+        self.assertNotIn("Paid link", pages["index.html"])
 
 
 if __name__ == "__main__":

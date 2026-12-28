@@ -129,9 +129,6 @@ def main():
     shutil.copytree(ROOT / "assets", out / "assets")
     if not args.preview:
         (out / ".nojekyll").write_text("", encoding="utf-8")      # the host serves the files as they are
-        from odds.config import ADSENSE_CLIENT
-        if ADSENSE_CLIENT:                                        # tells ad buyers who is allowed to sell this site's ad space
-            (out / "ads.txt").write_text(f"google.com, {ADSENSE_CLIENT.removeprefix('ca-')}, DIRECT, f08c47fec0942fa0\n", encoding="utf-8")
         if (ROOT / "CNAME").exists():                             # the site's own domain, when it has one
             shutil.copy(ROOT / "CNAME", out / "CNAME")
         key_file = ROOT / "indexnow.key"                          # lets search engines accept our change notices

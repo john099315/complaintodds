@@ -150,3 +150,9 @@ td[data-l]::before{content:attr(data-l);display:block;font:500 10.5px/1.3 var(--
 }
 .prose .q{font:700 17px/1.35 var(--body);text-transform:none;letter-spacing:0;margin:20px 0 6px}
 .prose .q:first-child{margin-top:0}
+
+/* a paid link: one box set apart from the record cards by a dashed rule and its own label */
+.paid{border:1.5px dashed var(--ink-2);border-radius:6px;padding:14px 16px;margin:0 0 30px;max-width:66ch}
+.paid-row{display:flex;align-items:baseline;gap:8px 12px;flex-wrap:wrap;font-weight:600}
+.paid-tag{font:500 11px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink);border:1px solid var(--ink);border-radius:3px;padding:3px 7px}
+.paid .note{margin-top:8px}

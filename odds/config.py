@@ -5,7 +5,16 @@ from collections import OrderedDict
 SITE_NAME = "ComplaintOdds"
 SITE_URL = os.environ.get("SITE_URL", "https://complaintodds.com").rstrip("/")
 CONTACT_EMAIL = "complaintodds@proton.me"     # printed for corrections and press
-ADSENSE_CLIENT = "ca-pub-6021398757825825"    # Google AdSense publisher id; empty means no advertising code anywhere
+
+# ---- Revenue switches. An empty value means off, and a switch that is off changes no page by a single byte. ----
+# Google AdSense: the publisher id, "ca-pub-" and its digits. While it is set, every page carries Google's AdSense
+# script in its head, the build writes /ads.txt for that publisher, the privacy page says the site shows
+# advertising through Google and how to turn off personalised ads, and the About page says how the site is paid.
+ADSENSE_CLIENT = "ca-pub-6021398757825825"
+# Paid links to a site where a reader can ask for insurance quotes: a line of insurance ("auto", "home") -> an
+# https address. Company pages and line pages of that line, in every state, then show one box marked "Paid link"
+# under the main figures. The box names no insurer. The About page says how the site is paid. Off: no address yet.
+QUOTE_LINKS = {}
 WINDOW_MONTHS = 48          # rolling window of closed complaints
 CELL_MIN = 20               # smallest group we print a percentage for
 TITLE_MAX = 70              # longest page title we aim for; a very long company name can still push past it

@@ -3,10 +3,12 @@ import csv
 import html
 import io
 import json
+import re
 from collections import Counter
 from urllib.parse import urlencode, urlparse
 
-from .config import ADSENSE_CLIENT, CELL_MIN, CONTACT_EMAIL, FIND_DEFAULT, SITE_NAME, SITE_URL, TITLE_MAX, TOPICS
+from . import config
+from .config import CELL_MIN, CONTACT_EMAIL, FIND_DEFAULT, LINES, SITE_NAME, SITE_URL, TITLE_MAX, TOPICS
 from .model import name_forms, pct, per_100k
 from .shape import topic_label
 from .tips import tips
@@ -315,6 +317,12 @@ BUILDER = """<div class="card" id="builder">
 <p class="note">Nothing you type here is sent anywhere. This page keeps it in your browser only.</p>
 </div>"""
 
+PAID_LINK = f"{SITE_NAME} may be paid when you ask for quotes through this link. That does not change any figure on this site."
+ADSENSE_SCRIPT = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"
+GOOGLE_PARTNER_SITES = "https://policies.google.com/technologies/partner-sites"     # how Google uses data from sites that use its services
+GOOGLE_AD_SETTINGS = "https://adssettings.google.com/"
+
+
 STEPS = """<ol class="steps">
 <li><span>Find your claim number and the company's full name. Both are on the adjuster's letter or your policy declarations page.</span></li>
 <li><span>Write down dates: when you reported the claim, when you last asked for an answer, and what you were told.</span></li>
@@ -331,6 +339,15 @@ class Site:
         self.paths = []
         self._ranked = {}           # (state, line) -> the insurers big enough to rank
         self._title_names = {}      # state -> company name -> the forms of it a page title may use
+        # The revenue switches, read from the config when the site is built. Empty means off, and nothing is added.
+        self.adsense = (config.ADSENSE_CLIENT or "").strip()
+        if self.adsense and not re.fullmatch(r"ca-pub-\d{10,20}", self.adsense):
+            raise ValueError(f"ADSENSE_CLIENT must look like ca-pub-1234567890123456, not {self.adsense!r}")
+        self.quote_links = {key: url.strip() for key, url in (config.QUOTE_LINKS or {}).items() if url and url.strip()}
+        for key, url in self.quote_links.items():
+            if key not in LINES or not re.fullmatch(r"https://[^\s\"'<>]+", url):
+                raise ValueError(f"QUOTE_LINKS: {key!r} must be a line of insurance and its value an https address, not {url!r}")
+        self.paid = bool(self.adsense or self.quote_links) and not preview
 
     # ---------- paths and links ----------
     @staticmethod
@@ -487,9 +504,8 @@ class Site:
                      f'<meta property="og:image" content="{SITE_URL}/assets/og.png">',
                      '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
                      '<meta name="twitter:card" content="summary_large_image">']
-            if ADSENSE_CLIENT:
-                head.append('<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='
-                            f'{ADSENSE_CLIENT}" crossorigin="anonymous"></script>')
+            if self.adsense:        # Google's own tag, as its help pages give it, in the head of every page
+                head.append(f'<script async src="{ADSENSE_SCRIPT}?client={esc(self.adsense)}" crossorigin="anonymous"></script>')
             head += ['<script type="application/ld+json">' + json.dumps(d).replace("</", "<\\/") + "</script>" for d in ld]
             if not listed:
                 head.append('<meta name="robots" content="noindex">')
@@ -591,6 +607,20 @@ class Site:
         if self.preview:
             return ""
         return '<p class="more">' + self.a(cur, self.p_line(st, ln) + "insurers.csv", "Download this table (CSV)") + "</p>"
+
+    # ---- the revenue switches: a paid link to insurance quotes, off unless the config names an address ----
+    def quote_box(self, ln):
+        """One box, set apart from the figures, for a line of insurance that has a paid link. Nothing when it has none.
+
+        The words are the same on every page and for every company. The box names no insurer and says nothing
+        about any policy.
+        """
+        url = self.quote_links.get(ln["key"])
+        if not url or self.preview:
+            return ""
+        return ('<aside class="paid" aria-label="Paid link"><p class="paid-row"><span class="paid-tag">Paid link</span> '
+                f'<a href="{esc(url)}" rel="sponsored nofollow">Compare {ln["adj"]} insurance quotes</a></p>'
+                f'<p class="note">{PAID_LINK}</p></aside>')
 
     # ---------- complaints per policy, for lines where the state also publishes policy counts ----------
     def rates_link(self, cur, st, ln, text=None):
@@ -804,6 +834,9 @@ class Site:
             f'<section class="sec"><h2>How the complaints ended</h2><div class="card">{metric_list(st, a_, A, avg_label)}'
             f'{tick_note(f"Dashed tick: all {adj} insurers in {state}.")}</div></section>',
         ]
+        box = self.quote_box(ln)        # a paid link, when the config names one for this line: right under the main figures
+        if box:
+            body.append(box)
         if ln.get("rates"):
             body.append(self.rate_block(cur, st, ln, co))
         rows = self.topic_rows(cur, st, ln, co["topics"], ln["topics"], avg_label)
@@ -898,6 +931,9 @@ class Site:
             + (f'<p class="sub">{esc(ln["note"])}</p>' if ln["note"] else "") + "</section>",
             f'<section class="sec"><h2>How the complaints ended</h2><div class="card">{metric_list(st, A)}</div></section>',
         ]
+        box = self.quote_box(ln)        # a paid link, when the config names one for this line: right under the main figures
+        if box:
+            body.append(box)
         rows = self.topic_rows(cur, st, ln, ln["topics"])
         if rows:
             body.append('<section class="sec"><h2>By problem and type of claim</h2>'
@@ -1553,41 +1589,70 @@ class Site:
         self.emit(cur, "What the records show", "The strongest plain facts in state insurance complaint records: how complaints ended, "
                   "by state, type of insurance, insurer and problem.", "\n".join(parts), [("Findings", cur)])
 
+    def paid_section(self):
+        """How the site is paid, for the About page. Nothing unless one of the two revenue switches is on."""
+        if not self.paid:
+            return ""
+        ways = []
+        if self.adsense:
+            ways.append(f"<li><b>Advertising.</b> The pages show advertising through Google. Google chooses the ads and pays "
+                        f"{SITE_NAME} for showing them. An ad can be for an insurance company. An ad is not a recommendation "
+                        "by this site.</li>")
+        if self.quote_links:
+            lines = " and ".join(LINES[key]["name"].lower() for key in LINES if key in self.quote_links)
+            ways.append(f"<li><b>Paid links.</b> The company pages and ledgers for {lines} carry one box marked "
+                        f"&ldquo;Paid link&rdquo;. It leads to another site where you can ask for insurance quotes. {SITE_NAME} "
+                        "may be paid when you ask for quotes through that link. The box names no insurance company.</li>")
+        return ('<section class="sec"><h2>Advertising and paid links</h2><div class="prose">'
+                f"<p>This is how the site is paid.</p><ul>{''.join(ways)}</ul>"
+                "<p>Being paid this way does not change any figure on this site. The figures are counted from state records by a program that "
+                "treats every company the same way. No one can pay to change, add or remove a figure.</p></div></section>")
+
     def about_page(self):
         cur = "about/"
+        # With advertising or paid links on, the page says how the site is paid and no longer says it takes no money.
+        money = ". How the site is paid is set out below." if self.paid else ", and it takes no money from insurers."
         body = ('<section class="head"><p class="kicker">About</p><h1>Why this exists</h1>'
                 '<p class="lead">It is easy to find out how many complaints an insurer gets. It is hard to find out what happened next. '
                 "State insurance departments publish that too, in files few people open. This site reads those files and shows the endings.</p></section>"
                 '<section class="sec"><h2>What it is</h2><div class="prose">'
-                f"<p>{SITE_NAME} is an independent project. It is not a law firm, an insurer or a government agency, and it takes no money from insurers.</p>"
+                f"<p>{SITE_NAME} is an independent project. It is not a law firm, an insurer or a government agency{money}</p>"
                 "<p>The pages are built by a program that counts the state records and writes the same sentences for every company, so no company gets special treatment.</p>"
                 f'<p>{self.a(cur, "method/", "How to read these numbers")}</p></div></section>'
+                + self.paid_section() +
                 f'<section class="sec"><h2>Contact</h2><div class="prose"><p>Corrections, questions and press: {MAIL}</p></div></section>')
         self.emit(cur, "About", "ComplaintOdds shows how insurance complaints filed with state regulators ended, using the states' own records.",
                   body, [("About", cur)])
 
     def privacy_page(self):
         cur = "privacy/"
-        if ADSENSE_CLIENT:
-            lead = ("ComplaintOdds does not ask for, collect or store anything about you. The pages carry Google's advertising code, "
-                    "and Google may use cookies.")
-            ads = ('<section class="sec"><h2>Advertising</h2><div class="prose">'
-                   "<p>This site uses Google AdSense to show advertising. Google and its partners may use cookies and similar "
-                   "technology to show and measure ads, including ads based on your earlier visits to this and other sites.</p>"
-                   '<p>You can turn off personalised ads in <a href="https://adssettings.google.com/">Google\'s Ads Settings</a>, and read '
-                   '<a href="https://policies.google.com/technologies/partner-sites">how Google uses information from sites that use its '
-                   "services</a>. Advertising does not change any figure on this site.</p></div></section>")
-            desc = "ComplaintOdds collects nothing about you. It shows advertising through Google, which may use cookies. The summary builder runs in your browser."
+        ads = bool(self.adsense) and not self.preview
+        if ads:
+            lead = (f"{SITE_NAME} does not ask for, collect or store anything about you, and sets no cookies of its own. The "
+                    "pages carry Google's advertising code, and Google may use cookies.")
+            desc = (f"{SITE_NAME} collects nothing about you. It shows advertising through Google, which may use cookies. "
+                    "The summary builder runs in your browser.")
         else:
-            lead, ads = "Nothing. The site sets no cookies and runs no tracking scripts.", ""
+            lead = "Nothing. The site sets no cookies and runs no tracking scripts."
             desc = "ComplaintOdds sets no cookies and runs no tracking. The complaint summary builder runs in your browser."
         body = ('<section class="head"><p class="kicker">Privacy</p><h1>What this site does with your information</h1>'
                 f'<p class="lead">{lead}</p></section>'
                 '<section class="sec"><h2>The summary builder</h2><div class="prose">'
                 "<p>The complaint summary builder runs entirely in your browser. What you type is not sent to this site or to anyone else. "
                 "It leaves your device only when you copy it and paste it somewhere yourself.</p>"
-                "<p>The pages load their typefaces from Google Fonts, which means your browser requests the font files from Google.</p></div></section>"
-                + ads)
+                "<p>The pages load their typefaces from Google Fonts, which means your browser requests the font files from Google.</p></div></section>")
+        if ads:         # what Google asks a site that shows its ads to tell visitors, in our own words
+            body += ('<section class="sec"><h2>Advertising</h2><div class="prose">'
+                     "<p>This site uses Google AdSense to show advertising. To do that, each page loads a script from Google. "
+                     "Google and its partners may use cookies and similar technology to show and measure ads, including ads based "
+                     "on your earlier visits to this and other sites.</p>"
+                     f'<p>You can turn off personalised ads in <a href="{GOOGLE_AD_SETTINGS}">Google\'s Ads Settings</a>, and read '
+                     f'<a href="{GOOGLE_PARTNER_SITES}">how Google uses information from sites that use its services</a>. '
+                     "Advertising does not change any figure on this site.</p></div></section>")
+        if self.quote_links and not self.preview:
+            body += ('<section class="sec"><h2>Paid links</h2><div class="prose">'
+                     "<p>Some pages carry a link marked &ldquo;Paid link&rdquo;. If you follow it, you leave this site. The site it "
+                     "leads to has its own privacy policy, and what you enter there goes to that site, not to this one.</p></div></section>")
         self.emit(cur, "Privacy", desc, body, [("Privacy", cur)])
 
     def not_found(self):
@@ -1623,4 +1688,6 @@ class Site:
         self.pages["sitemap.xml"] = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                                      + urls + "</urlset>\n")
         self.pages["robots.txt"] = f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}/sitemap.xml\n"
+        if self.adsense:        # the line Google asks a publisher to serve at /ads.txt: its id without the leading "ca-"
+            self.pages["ads.txt"] = f"google.com, {self.adsense[3:]}, DIRECT, f08c47fec0942fa0\n"
         return self.pages
