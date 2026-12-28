@@ -1,7 +1,7 @@
 /* ComplaintOdds. A public record, well kept: pale ledger paper, white sheets, hairline rules, and blue ink for
    links, meters and the one stamp. Serif titles over a government sans, figures in even-width numerals. */
 /* The typefaces, kept with the site. Public Sans, Newsreader and Barlow Condensed are cut down to Latin letters from
-   the files in github.com/google/fonts. The IBM Plex Mono file is IBM's own, unchanged. Their licences are in assets/fonts/. */
+   their makers' open files. The IBM Plex Mono file is IBM's own, unchanged. Their licences are in assets/fonts/. */
 @font-face{font-family:"Public Sans";font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/public-sans-latin.woff2) format("woff2")}
 @font-face{font-family:"Newsreader";font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/newsreader-latin.woff2) format("woff2")}
 @font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/barlow-condensed-800-latin.woff2) format("woff2")}

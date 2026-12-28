@@ -1687,7 +1687,7 @@ class SearchMarkupTests(Small):
         org = kinds["Organization"]
         self.assertEqual((org["name"], org["logo"], org["email"]),
                          ("ComplaintOdds", "https://complaintodds.com/apple-touch-icon.png", "complaintodds@proton.me"))
-        self.assertEqual(org["sameAs"], [config.REPO_URL])
+        self.assertNotIn("sameAs", org)                                    # nothing points at where the program is kept
         self.assertNotIn("Kevin", home)                                   # the About page alone names a person
 
     def test_the_about_page_says_how_the_pages_are_made_and_checked(self):
@@ -1699,7 +1699,9 @@ class SearchMarkupTests(Small):
         self.assertIn("The program and its wording were written with an AI coding assistant. The figures are not its work", said)
         self.assertIn("How it is checked", said)
         self.assertIn("nothing is published and the last good pages stay up", said)
-        self.assertIn(f'<a href="{config.REPO_URL}">github.com/john099315/complaintodds</a>', raw)
+        self.assertIn('Anyone can repeat the counts. Each table of insurers can be downloaded as a file, and the state files they '
+                      'are counted from are linked under <a href="../method/">How to read these numbers</a>.', raw)
+        self.assertIn("What it is ComplaintOdds is independent. It is not a law firm, an insurer or a government agency", said)
 
     def test_the_sitemap_dates_a_page_by_the_day_its_content_last_changed(self):
         states = lambda: [texas.build(bigger_texas()), connecticut.build(bigger_connecticut())]
@@ -2377,6 +2379,43 @@ class FrameTests(Small):
         self.assertIn("@media (prefers-reduced-motion:reduce)", css)
         self.assertNotIn("box-shadow", css)                                     # sheets and rules, no shadows
         self.assertNotIn("gradient(", css.replace("repeating-linear-gradient(to bottom,transparent 0 35px", ""))   # but for the ledger lines
+
+
+class ProductTests(Small):
+    """The site presents itself as a finished thing a reader uses, not as somebody's project with its workings on show."""
+
+    def setUp(self):
+        super().setUp()
+        self.pages = Site([texas.build(bigger_texas()), connecticut.build(bigger_connecticut())], date(2026, 12, 27)).build()
+
+    def test_nothing_the_site_serves_points_at_where_the_program_is_kept(self):
+        self.assertFalse(hasattr(config, "REPO_URL"))
+        for path, page in self.pages.items():                               # every page, table, feed and text file
+            self.assertNotIn("github", page.lower(), path)
+        root = Path(__file__).resolve().parent.parent / "assets"
+        for name in ("site.css", "app.js"):
+            self.assertNotIn("github", (root / name).read_text(encoding="utf-8").lower(), name)
+        # the typefaces' licences are the one place a maker's own address stays, as each licence requires: they are kept unchanged
+        for licence in ("OFL-PublicSans.txt", "OFL-Newsreader.txt", "OFL-BarlowCondensed.txt", "OFL-IBMPlexMono.txt"):
+            self.assertIn("SIL OPEN FONT LICENSE", (root / "fonts" / licence).read_text(encoding="utf-8"), licence)
+
+    def test_the_site_does_not_call_itself_a_project(self):
+        for path, page in self.pages.items():
+            if not path.endswith((".html", ".txt")):
+                continue
+            said = text(page) if path.endswith(".html") else page
+            for never in ("independent project", "proyecto independiente", "side project", "open source", "open-source"):
+                self.assertNotIn(never, said, path)
+        for path in ("index.html", "texas/index.html", "states/index.html", "ohio/index.html", "about/index.html"):
+            foot = text("<body>" + self.pages[path].split('<footer class="foot">')[1])
+            self.assertIn("ComplaintOdds is independent. It is not a law firm, an insurer or a government agency, and nothing here "
+                          "is legal advice.", foot, path)
+        self.assertIn("ComplaintOdds es independiente. No es un bufete de abogados", text(self.pages["texas/queja-de-seguros/index.html"]))
+        self.assertIn("ComplaintOdds is independent. It is not a law firm", self.pages["llms.txt"])
+        # what stays is what a reader can check: who runs it, how it is paid, and how the figures are made
+        about = text(self.pages["about/index.html"])
+        for kept in ("Who runs this", "Advertising and paid links", "How it is checked", "No figure is typed in by hand"):
+            self.assertIn(kept, about)
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ from urllib.parse import urlencode, urlparse
 
 from . import config, deadlines, directory
 from .config import FAMILIES_READ
-from .config import (CELL_MIN, COMPANY_TITLE_MAX, CONTACT_EMAIL, FIND_DEFAULT, LICENSE_NAME, LICENSE_URL, LINES, REPO_URL, SITE_NAME,
+from .config import (CELL_MIN, COMPANY_TITLE_MAX, CONTACT_EMAIL, FIND_DEFAULT, LICENSE_NAME, LICENSE_URL, LINES, SITE_NAME,
                      SITE_URL, TITLE_MAX, TOPICS, WHO_RUNS)
 from .model import Tally, name_forms, pct, per_100k
 from .shape import topic_label
@@ -1352,15 +1352,15 @@ class Site:
                          + "".join(self.a(path, target, esc(q)) for q, target in self.asked(st)) + "</nav>")
         if self.preview:
             foot_nav = ""
-        foot = (f'<footer class="foot"><div class="wrap">{foot_nav}{state_nav}<div class="legal"><p>{SITE_NAME} is an independent '
-                "project. It is not a law firm, an insurer or a government "
+        foot = (f'<footer class="foot"><div class="wrap">{foot_nav}{state_nav}<div class="legal"><p>{SITE_NAME} is independent. '
+                "It is not a law firm, an insurer or a government "
                 f"agency, and nothing here is legal advice. A complaint that ended with payment does not prove the complaint caused "
                 f"the payment.</p><p>{through} Pages built {long_date(self.built)}.</p></div></div></footer>")
         main_nav = f'<nav class="nav" aria-label="Main">{nav}</nav>'
         if lang == "es":        # the same notice in Spanish; the menus lead to English pages and say so to a screen reader
             hasta = " ".join(f"Registros de {esc(s['name'])} hasta el {fecha(s['to'])}." for s in ([st] if st else self.states))
-            foot = (f'<footer class="foot"><div class="wrap"><div lang="en">{foot_nav}</div><div class="legal"><p>{SITE_NAME} es un '
-                    "proyecto independiente. No es un bufete de abogados, ni una "
+            foot = (f'<footer class="foot"><div class="wrap"><div lang="en">{foot_nav}</div><div class="legal"><p>{SITE_NAME} es '
+                    "independiente. No es un bufete de abogados, ni una "
                     "aseguradora, ni una agencia del gobierno, y nada de lo que hay aquí es asesoría legal. Que una queja haya "
                     f"terminado con un pago no prueba que la queja haya causado el pago.</p><p>{hasta} Páginas generadas el "
                     f"{fecha(self.built)}.</p><p>El resto de este sitio está en inglés.</p></div></div></footer>")
@@ -2245,8 +2245,7 @@ class Site:
             "<li>A company that insures more people draws more complaints. Compare shares, or complaints for every 100,000 "
             "policies where the state publishes policy counts.</li>"
             "<li>A complaint that names two companies is counted for each. A complaint about two problems is counted under each.</li>"
-            f'<li>{self.a(cur, "about/", "How the pages are made and checked")}. The program that makes them is public: '
-            f'<a href="{REPO_URL}">{esc(REPO_URL.split("//", 1)[1])}</a>.</li></ul></div></section>',
+            f'<li>{self.a(cur, "about/", "How the pages are made and checked")}.</li></ul></div></section>',
             ('<section class="sec"><h2>For community groups and clinics</h2>'
              '<p class="sub">Each guide prints on one sheet of paper, front and back: how to file, what happens next and what the state\'s records show. '
              f'Print it, copy it and hand it out.</p><ul class="links">{handouts}</ul>'
@@ -2313,8 +2312,8 @@ class Site:
                         f"<p>{esc(short)} " + self.a(cur, self.p_deadline(st), "Check your own dates") + ".</p></div></section>")
         body.append(f'<p class="note">The steps and limits are the department\'s own account, put in plain words, from these pages as '
                     f'they read in {esc(proc["read"])}: {sources}. The department\'s own words are the ones that count.</p>')
-        body.append(f'<p class="note">Free to print, copy and hand out, with credit to {SITE_NAME}, {SITE_URL}/{cur}. {SITE_NAME} is an '
-                    "independent project, not a law firm, an insurer or a government agency. Nothing here is legal advice. "
+        body.append(f'<p class="note">Free to print, copy and hand out, with credit to {SITE_NAME}, {SITE_URL}/{cur}. {SITE_NAME} is '
+                    "independent: it is not a law firm, an insurer or a government agency. Nothing here is legal advice. "
                     f"Records through {long_date(st['to'])}.</p>")
         title = fit(f"How to file an insurance complaint in {state}: a guide to print", f"How to file an insurance complaint in {state}")
         desc = (f"A short guide to filing a complaint with the {reg}: what to do, what happens next and how past complaints "
@@ -2428,7 +2427,7 @@ class Site:
                     + "</ul></section>")
         body.append(f'<p class="note">{esc(es["note"])} Lo que cuenta es lo que dice el propio departamento. '
                     f"Esta guía se puede imprimir, copiar y repartir gratis, dando crédito a {SITE_NAME}, "
-                    f"{SITE_URL}/{cur}. {SITE_NAME} es un proyecto independiente: no es un bufete de abogados, ni una aseguradora, "
+                    f"{SITE_URL}/{cur}. {SITE_NAME} es independiente: no es un bufete de abogados, ni una aseguradora, "
                     f"ni una agencia del gobierno. Nada de lo que hay aquí es asesoría legal. Registros hasta el {fecha(st['to'])}.</p>")
         title = f"Cómo presentar una queja contra una aseguradora en {state}"
         desc = (f"Guía gratis en español para presentar una queja contra una aseguradora ante el {reg}: los pasos y cómo "
@@ -3482,12 +3481,12 @@ class Site:
         title = f"{SITE_NAME}: does a state insurance complaint get your claim paid?"
         desc = ("See how insurance complaints filed with state regulators ended, company by company: claim settled, more money "
                 "paid or due, or money recovered. Built on public state records.")
-        # The site's name and address, and the project behind it, in the form search engines read. Every value is on a page.
+        # The site's name and address, and who is behind it, in the form search engines read. Every value is on a page.
         about = "Shows how insurance complaints filed with state regulators ended, insurer by insurer, counted from the states' public records."
         site_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": SITE_NAME, "alternateName": "Complaint Odds",
                    "url": f"{SITE_URL}/", "description": about, "inLanguage": "en-US"}
         org_ld = {"@context": "https://schema.org", "@type": "Organization", "name": SITE_NAME, "url": f"{SITE_URL}/",
-                  "logo": f"{SITE_URL}/apple-touch-icon.png", "email": CONTACT_EMAIL, "description": about, "sameAs": [REPO_URL]}
+                  "logo": f"{SITE_URL}/apple-touch-icon.png", "email": CONTACT_EMAIL, "description": about}
         self.emit(cur, title, desc, "\n".join(body), ld=[site_ld, org_ld])
 
     def file_page(self):
@@ -3688,7 +3687,7 @@ class Site:
                 '<p class="lead">It is easy to find out how many complaints an insurer gets. It is hard to find out what happened next. '
                 "State insurance departments publish that too, in files few people open. This site reads those files and shows the endings.</p></section>"
                 '<section class="sec"><h2>What it is</h2><div class="prose">'
-                f"<p>{SITE_NAME} is an independent project. It is not a law firm, an insurer or a government agency{money}</p>"
+                f"<p>{SITE_NAME} is independent. It is not a law firm, an insurer or a government agency{money}</p>"
                 "<p>The pages are built by a program that counts the state records and writes the same sentences for every company, so no company gets special treatment.</p>"
                 f'<p>{self.a(cur, "method/", "How to read these numbers")}</p></div></section>'
                 '<section class="sec"><h2>How the pages are made</h2><div class="prose"><ul>'
@@ -3700,7 +3699,8 @@ class Site:
                 '<section class="sec"><h2>How it is checked</h2><div class="prose"><ul>'
                 "<li>Before anything is published, the program runs its tests, rebuilds the site and checks every link. If a state's file is smaller than expected, out of date, or gives impossible counts, nothing is published and the last good pages stay up.</li>"
                 "<li>For Texas auto and home insurers, the state's own yearly count of confirmed complaints is set against the count this site makes from the complaint records.</li>"
-                f'<li>Anyone can repeat the counts. Each table of insurers can be downloaded as a file, and the program is public at <a href="{REPO_URL}">{esc(REPO_URL.split("//", 1)[1])}</a>.</li>'
+                "<li>Anyone can repeat the counts. Each table of insurers can be downloaded as a file, and the state files they are "
+                f'counted from are linked under {self.a(cur, "method/", "How to read these numbers")}.</li>'
                 f"<li>If a figure here ever differs from a state's own file, the state's file is right. Write to {MAIL} and it will be corrected.</li>"
                 "</ul></div></section>"
                 + self.paid_section() +
@@ -3780,7 +3780,7 @@ class Site:
         out = [f"# {SITE_NAME}", "",
                f"> How insurance complaints filed with state insurance departments ended, insurer by insurer and problem by "
                f"problem. Counted from the public records of {regulators}, and rebuilt every week.", "",
-               f"{SITE_NAME} is an independent project. It is not a law firm, an insurer or a government agency, and nothing on it "
+               f"{SITE_NAME} is independent. It is not a law firm, an insurer or a government agency, and nothing on it "
                "is legal advice. A complaint that ended with payment does not prove the complaint caused the payment, and past "
                "outcomes do not predict the outcome of any one complaint. The outcomes are each state's own labels on its own records.",
                "", f"The tables and counts are free to reuse with credit to {SITE_NAME} under the {LICENSE_NAME}: {LICENSE_URL}", ""]

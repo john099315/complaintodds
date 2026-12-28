@@ -29,8 +29,6 @@ WINDOW_MONTHS = 48          # rolling window of closed complaints
 CELL_MIN = 20               # smallest group we print a percentage for
 TITLE_MAX = 70              # longest page title we aim for; a very long company name can still push past it
 COMPANY_TITLE_MAX = 80      # a company page's title always says "complaints" after the name, so it may run this long
-# Where the program that builds the site is kept, in public. The About page links to it.
-REPO_URL = "https://github.com/john099315/complaintodds"
 
 LINES = OrderedDict([
     ("auto", {"name": "Auto insurance", "slug": "auto-insurance", "adj": "auto", "es": "auto"}),
