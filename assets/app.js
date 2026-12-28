@@ -102,7 +102,7 @@
         r.appendChild(b); r.appendChild(el("div", "mval", p0(val))); box.appendChild(r);
       });
       var note = $("r-note"); note.textContent = "";
-      note.append(el("span", "key"), "Dashed tick: all " + l.adj + " insurers in " + s.name + ".");
+      note.append(el("span", "key"), "Dashed line: all " + l.adj + " insurers in " + s.name + ".");
       var more = $("r-more"); more.textContent = "";
       if (!D.preview) { var a = el("a", null, "Full record for this company"); a.href = s.slug + "/" + l.slug + "/" + c[1] + "/"; more.appendChild(a); }
     };

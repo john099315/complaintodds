@@ -40,7 +40,7 @@ LINES = OrderedDict([
     ("life", {"name": "Life insurance and annuities", "slug": "life-insurance", "adj": "life",
               "find": "Find your policy or claim number and the company's full name. Both are on the policy and on the company's letters."}),
 ])
-FIND_DEFAULT = "Find your claim number and the company's full name. Both are on the adjuster's letter or your policy declarations page."
+FIND_DEFAULT = "Find your claim number and the company's full name. Both are on the adjuster's letter, or on the first page of your policy, which lists what is covered (the declarations page)."
 
 # topic key -> (label, group). "problem" = what the company did; "issue" = what the claim was about.
 TOPICS = OrderedDict([
@@ -420,7 +420,7 @@ STATES = OrderedDict([
         # Complaints that are not about a claim are led by the outcome that fits them.
         "topic_lead": dict.fromkeys(["premium-refund", "premium-rating", "cancellation", "non-renewal", "cash-value",
                                      "policy-service", "misrepresentation"], "fixed"),
-        "phrases": {"fixed": "ended with a refund, the cash value paid, or the policy put back in force"},
+        "phrases": {"fixed": "ended with a refund, the cash value paid, or the policy restored"},
         "segment_title": "Who filed",
         "min_company": 40, "rank_floor": 150, "min_topic": 150, "min_topic_page": 300, "min_topic_company": 25,
         # A second Texas file: the complaints the state confirmed against each company in a year, and the company's
@@ -438,6 +438,15 @@ STATES = OrderedDict([
                         "mixes very different kinds of coverage, so policies do not measure a company's size the way they "
                         "do for auto and home insurance.",
         },
+        "plain": [
+            ("Settled or more money paid or due", "Either of the next two. This is the figure these pages lead with."),
+            ("Claim settled", "The state closed the complaint with its label Claim Settled."),
+            ("More money paid or due", "After the complaint the company paid more, or the state expected it to."),
+            ("Refund or policy restored", "The complaint ended with a premium refund, a policy's cash value paid out, a rate "
+             "problem fixed, or a cancelled or dropped policy put back."),
+            ("Confirmed by the state", "The state found that the company broke a law, a rule or the policy, or made an error. "
+             "The pages also say this as: the state found the company in the wrong."),
+        ],
         "definitions": [
             ("Claim settled", "Texas closed the complaint with the label Claim Settled."),
             ("More money paid or due", "Texas closed the complaint with the label Additional Monies Received or Additional Payment "
@@ -453,7 +462,7 @@ STATES = OrderedDict([
             "health": "Doctors, hospitals and their billing services file many of these complaints, usually over what a plan paid them. "
                       "The table of who filed shows them apart from policyholders. Complaints against self-funded employer plans "
                       "are not counted, because the state does not regulate those plans.",
-            "life": "This ledger covers life insurance and annuities together.",
+            "life": "This page covers life insurance and annuities together.",
         },
         # What the department's own pages say happens to a complaint, in our words. Every page listed was read for
         # this site in December 2026. Each step names the page it comes from. Nothing here is quoted at length.
@@ -601,6 +610,13 @@ STATES = OrderedDict([
         "title_phrase": "recovered money",
         "segment_title": "Type of coverage",
         "min_company": 30, "min_topic": 60, "min_topic_page": 100, "min_topic_company": 10,
+        "plain": [
+            ("Money recovered", "The state recorded a dollar amount that came back to the person who complained."),
+            ("Typical recovery", "The middle amount. Half of the recoveries were at least this much."),
+            ("Found justified", "The state closed the complaint with its conclusion Justified."),
+            ("Overturned", "The state recorded that it overturned the company's position. The bars and tables give this as a "
+             "share of all complaints."),
+        ],
         "definitions": [
             ("Money recovered", "Connecticut recorded a dollar amount recovered for the person who complained."),
             ("Typical recovery", "The median of the dollar amounts recovered: the middle value when the recoveries are put in "

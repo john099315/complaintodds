@@ -335,7 +335,7 @@ class PolicyTests(Small):
         check_links(self, pages)
         page = pages["texas/auto-insurance/complaint-rates/index.html"]
         self.assertIn("<h1>Texas auto insurers by complaints per policy</h1>", page)
-        self.assertIn("counts 9 confirmed complaints against auto insurers and 110,000 auto insurance policies", page)
+        self.assertIn("counts 9 confirmed complaints against auto insurers and 110,000 active auto insurance policies", page)
         self.assertIn("<b>8.2</b> confirmed complaints for every 100,000 policies", page)
         self.assertIn("3 insurers had at least 1,000 policies. One of them, The Big Quiet Insurance Company, had no confirmed complaints.", page)
         self.assertIn("The highest rate was <b>20.0</b>, at A Different Company: 1 confirmed complaint and 5,000 policies.", page)
@@ -363,7 +363,7 @@ class PolicyTests(Small):
         self.assertIn("Confirmed per 100,000 policies, 2025</button></th>", line)
         self.assertIn('data-v="5.000"', line)
         acme = pages["texas/auto-insurance/acme-county-mutual-insurance-company/index.html"]
-        self.assertIn("In 2025 Texas confirmed 3 auto insurance complaints against this company. It had 60,000 auto insurance policies", acme)
+        self.assertIn("In 2025 Texas confirmed 3 auto insurance complaints against this company. It had 60,000 active auto insurance policies", acme)
         self.assertIn("<b>5.0</b> confirmed complaints for every 100,000 policies, against 8.2 for all auto insurers", acme)
         self.assertIn("complaint index for the company was 0.61", acme)
         self.assertIn("The count is small", acme)
@@ -392,7 +392,7 @@ class PolicyTests(Small):
         check_links(self, pages)
         self.assertFalse("texas/home-insurance/complaint-rates/index.html" in pages)
         acme = pages["texas/auto-insurance/acme-county-mutual-insurance-company/index.html"]
-        self.assertIn("Texas lists 60,000 auto insurance policies in force for this company at the end of 2025, and confirmed 3 complaints", acme)
+        self.assertIn("Texas lists 60,000 active auto insurance policies for this company at the end of 2025, and confirmed 3 complaints", acme)
         self.assertIn("only for insurers with at least 100,000 policies", acme)
         self.assertNotIn("for every 100,000 policies", acme)
         self.assertIn('data-v="">', pages["texas/auto-insurance/index.html"])      # a dash that sorts last
@@ -1038,7 +1038,7 @@ class RevenueSwitchTests(Small):
         check_links(self, pages)
         about = text(pages["about/index.html"])
         section = about.split("Advertising and paid links")[1].split("Who runs this")[0]
-        self.assertIn("Paid links. The company pages and ledgers for auto insurance carry one box marked “Paid link”.", section)
+        self.assertIn("Paid links. The company pages and the pages that list insurers for auto insurance carry one box marked “Paid link”.", section)
         self.assertIn("ComplaintOdds may be paid when you ask for quotes through that link. The box names no insurance company.", section)
         self.assertNotIn("Advertising. The pages show advertising through Google.", section)
         self.assertNotIn("takes no money", about)
@@ -1289,7 +1289,7 @@ class OwnerAndReuseTests(Small):
         self.assertIn(licence, self.pages["findings/index.html"])
         self.assertIn("The underlying records belong to the state agencies named as the sources.", text(self.pages["findings/index.html"]))
         # the structured data of every line page names the licence
-        lines = [p for p, page in self.pages.items() if '"@type": "Dataset"' in page]
+        lines = [p for p, page in self.pages.items() if '"@type": "Dataset"' in page and p != "data/index.html"]
         self.assertEqual(len(lines), 5)                                 # Texas auto, home and health; Connecticut auto and health
         for path in lines:
             data = [json.loads(block) for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', self.pages[path])]
@@ -1614,8 +1614,8 @@ class FamilyTests(Small):
                     pol_row(100, "INSURER NUMBER 0 COMPANY", 9, 30000, 1.5)]
         _, pages = self.site(policies=policies)
         said = text(pages[self.PATH])
-        self.assertIn("Two of the companies in this table are matched to the state's policy file. Between them they had 100,000 auto insurance policies in "
-                      "force at the end of 2025, and Texas confirmed 9 complaints against them that year. That is 9.0 confirmed "
+        self.assertIn("Two of the companies in this table are matched to the state's policy file. Between them they had 100,000 active auto insurance policies "
+                      "at the end of 2025, and Texas confirmed 9 complaints against them that year. That is 9.0 confirmed "
                       "complaints for every 100,000 policies", said)
 
     def test_the_family_list_is_sound(self):
@@ -1741,6 +1741,89 @@ def year_rows(scale=1):
     add(36, 10, ACME, "Company Position Upheld", closed="2026-11-20", received="2026-10-31", reason="Denial Of Claim")   # 20 days
     add(5, 11, "Beta Lloyds", "Claim Settled", closed="2026-06-01", received="2026-05-02")                               # 30 days
     return rows
+
+
+class PlainWordsTests(Small):
+    """Words a reader may not know are said plainly where they appear, and explained on a page of their own."""
+
+    def setUp(self):
+        super().setUp()
+        self.pages = Site([texas.build(bigger_texas()), connecticut.build(bigger_connecticut())], date(2026, 12, 27)).build()
+        self.acme = self.pages["texas/auto-insurance/acme-county-mutual-insurance-company/index.html"]
+
+    def test_an_insurers_page_says_the_states_finding_plainly_and_explains_its_bars(self):
+        said = text(self.acme)
+        self.assertIn("The state found the company in the wrong in", said)
+        self.assertNotIn("The state confirmed", said)
+        self.assertIn("Dashed line: all auto insurers in Texas.", said)
+        self.assertNotIn("Dashed tick", self.acme)
+        self.assertIn('<details class="key"><summary>What these words mean</summary>', self.acme)
+        self.assertIn("Confirmed by the state. The state found that the company broke a law, a rule or the policy, or made an error.", said)
+        self.assertIn("on the first page of your policy, which lists what is covered (the declarations page)", said)
+        self.assertIn('href="../../../words/"', self.acme)
+
+    def test_the_page_of_words_covers_each_states_labels_and_the_everyday_terms(self):
+        raw = self.pages["words/index.html"]
+        said = text(raw)
+        self.assertEqual(title(raw), "What the words mean | ComplaintOdds")
+        for anchor in ("actual-cash-value", "third-party", "half-closed", "texas-confirmed-by-the-state", "connecticut-money-recovered"):
+            self.assertIn(f'<li id="{anchor}">', raw)
+        self.assertIn("In Texas it is the Texas Department of Insurance. In Connecticut it is the Connecticut Insurance Department.", said)
+        self.assertIn("A policy or a law can define a word more narrowly", said)
+        self.assertIn("Nothing here is legal advice.", said)
+        self.assertEqual(len(set(re.findall(r'<li id="([^"]+)">', raw))), len(re.findall(r'<li id="', raw)))    # no address twice
+
+    def test_every_page_leads_to_the_words_and_to_the_data(self):
+        for path, page in self.pages.items():
+            if path.endswith("index.html"):
+                self.assertIn(">Words explained</a>", page, path)
+                self.assertIn(">Use the data</a>", page, path)
+        check_links(self, self.pages)
+        for name in ("words/", "data/", "texas/complaint-guide/", "connecticut/complaint-guide/"):
+            self.assertIn(f"<loc>https://complaintodds.com/{name}</loc>", self.pages["sitemap.xml"])
+
+    def test_the_three_files_hold_the_same_counts_as_the_pages(self):
+        import csv as _csv
+        import io as _io
+        read = lambda name: list(_csv.DictReader(_io.StringIO(self.pages[f"data/{name}"])))      # noqa: E731
+        insurers, problems, years = read("insurers.csv"), read("problems.csv"), read("years.csv")
+        acme = [r for r in insurers if r["company"] == "Acme County Mutual Insurance Company" and r["type_of_insurance"] == "Auto insurance"]
+        self.assertEqual({r["complaints"] for r in acme}, {"60"})
+        main = next(r for r in acme if r["outcome"] == "Settled or more money paid or due")
+        self.assertEqual((main["complaints_with_outcome"], main["share_percent"], main["state"], main["records_through"]),
+                         ("30", "50.0", "Texas", "2026-06-15"))
+        self.assertEqual(len(acme), 5)                                     # one row for each outcome Texas records
+        denied = next(r for r in problems if r["problem"] == "Denied claims" and r["type_of_insurance"] == "Auto insurance"
+                      and r["outcome"] == "Settled or more money paid or due")
+        self.assertEqual((denied["complaints"], denied["complaints_with_outcome"]), ("30", "0"))
+        y25 = next(r for r in years if r["state"] == "Texas" and r["type_of_insurance"] == "Auto insurance"
+                   and r["year_closed"] == "2025" and r["outcome"] == "Claim settled")
+        self.assertEqual((y25["whole_year"], y25["complaints"], y25["complaints_with_outcome"], y25["half_closed_within_days"]),
+                         ("yes", "30", "12", "45"))
+        y26 = next(r for r in years if r["state"] == "Texas" and r["type_of_insurance"] == "Auto insurance" and r["year_closed"] == "2026")
+        self.assertEqual(y26["whole_year"], "no")                          # the records stop in June of that year
+        small = next(r for r in insurers if r["company"] == "Gamma Lloyds")
+        self.assertEqual((small["complaints"], small["share_percent"]), ("3", ""))    # too few complaints for a percentage
+        raw = self.pages["data/index.html"]
+        self.assertIn("Reuse is free with credit to ComplaintOdds. You do not need to ask.", text(raw))
+        ld = next(json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', raw, re.S)
+                  if json.loads(b).get("@type") == "Dataset")
+        self.assertEqual([d["contentUrl"] for d in ld["distribution"]],
+                         [f"https://complaintodds.com/data/{n}" for n in ("insurers.csv", "problems.csv", "years.csv")])
+
+    def test_the_guide_to_print_gives_the_steps_once_and_its_sources_once(self):
+        raw = self.pages["texas/complaint-guide/index.html"]
+        said = text(raw)
+        self.assertIn("<h1>How to file an insurance complaint in Texas</h1>", raw)
+        self.assertIn("Print this guide", said)
+        self.assertIn("Take the problem to the company or your agent first.", said)
+        self.assertNotIn("Source: Auto insurance complaints.", said)       # sources are named once, at the foot
+        self.assertEqual(said.count("as they read in December 2026"), 1)
+        self.assertIn("Free to print, copy and hand out, with credit to ComplaintOdds", said)
+        self.assertIn(">A short guide to print and share</a>", self.pages["texas/index.html"])
+        css = (Path(__file__).resolve().parent.parent / "assets" / "site.css").read_text()
+        self.assertIn("@media print{", css)
+        self.assertIn("main:has(.guide)~.foot{display:none}", css)
 
 
 class AssetMarkTests(Small):

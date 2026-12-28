@@ -74,6 +74,74 @@ ABOUT = {
     "misrepresentation": "a claim that the policy was misrepresented",
 }
 MAIL = f'<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>'
+# Everyday meanings of the words these pages use: (the part of the address after #, the word, what it means).
+# Each is a general meaning, kept to a sentence or two. A policy or a law can define the word more narrowly.
+WORDS_PEOPLE = [
+    ("insurer", "Insurer", "The insurance company. On these pages a company goes by its legal name, the one printed on the policy."),
+    ("policyholder", "Policyholder", "The person or business that bought the policy. Insurance papers also say the insured."),
+    ("third-party", "Third party", "Someone who is not the company's customer but has a claim against that customer. After a "
+     "crash, you are a third party to the other driver's insurer."),
+    ("adjuster", "Adjuster", "The person who looks into a claim and works out what the insurer will pay. Most work for the "
+     "insurer. A public adjuster is hired by the policyholder."),
+    ("agent", "Agent", "A person or business that sells policies. These pages count complaints against insurers, not against agents."),
+    ("county-mutual", "County mutual", "A kind of insurance company found in Texas. Many well-known auto insurers issue their "
+     "Texas policies through one, so its name is the one on the policy."),
+    ("lloyds", "Lloyds", "Another kind of insurance company in Texas, used by several large home insurers. It is not Lloyd's of London."),
+    ("surplus-lines", "Surplus lines insurer", "An insurer that is not licensed in the state but may sell coverage that licensed "
+     "companies do not offer. The policy carries a printed notice saying so."),
+    ("self-funded", "Self-funded plan", "A health plan where the employer pays the medical bills itself, often with an insurance "
+     "company handling the paperwork. State insurance departments do not regulate most of these plans."),
+]
+WORDS_CLAIM = [
+    ("claim", "Claim", "A request to the insurer to pay under the policy."),
+    ("premium", "Premium", "The price of the policy."),
+    ("deductible", "Deductible", "The part of a covered loss that you pay yourself. The insurer pays the rest, up to the policy's limit."),
+    ("declarations-page", "Declarations page", "The first page of a policy. It names the company and the people insured, and lists "
+     "what is covered, the limits, the deductibles and the price."),
+    ("liability", "Liability", "Legal responsibility for harm done to someone else. Liability coverage pays the other person when "
+     "the policyholder is at fault."),
+    ("actual-cash-value", "Actual cash value", "What the damaged property was worth just before the loss: the cost to replace "
+     "it, less an amount for age and wear."),
+    ("replacement-cost", "Replacement cost", "What it costs to repair or replace the property with new materials of the same "
+     "kind, with nothing taken off for age and wear."),
+    ("depreciation", "Depreciation", "The amount taken off for age and wear."),
+    ("total-loss", "Total loss", "The insurer decides a car costs too much to repair for what it was worth, and pays its value "
+     "instead of fixing it."),
+    ("diminished-value", "Diminished value", "The drop in what a car would sell for after a crash, even when the repairs are done well."),
+    ("loss-of-use", "Loss of use", "For a car, the cost of going without it while it is repaired or replaced, usually a rental. "
+     "For a home, the extra cost of living somewhere else while it cannot be lived in."),
+    ("appraisal", "Appraisal", "A step written into many policies for settling a disagreement over the amount of a loss. Each side "
+     "names an appraiser, and the two name an umpire. An amount that two of the three agree on settles it."),
+    ("prior-authorization", "Prior authorization", "A health plan's approval, needed before some care or medicine, for the plan to pay for it."),
+    ("medical-necessity", "Medical necessity", "A health plan's judgment of whether care is needed for the patient's condition. "
+     "Plans do not pay for care they judge not medically necessary."),
+    ("balance-bill", "Balance bill", "A bill from a doctor or hospital for the difference between what it charged and what the plan paid."),
+    ("cost-sharing", "Cost sharing", "The part of covered care that you pay: deductibles, copays and coinsurance. The out-of-pocket "
+     "maximum is the most you pay in a plan year for covered care in the plan's network."),
+    ("network", "Network", "The doctors, hospitals and pharmacies that have a contract with the health plan."),
+    ("cancellation", "Cancellation", "The policy is ended before its term is over."),
+    ("non-renewal", "Non-renewal", "The insurer declines to renew the policy when its term ends."),
+    ("rescission", "Rescission", "The insurer treats the policy as if it had never been issued, usually because it says the "
+     "application left something out or got it wrong."),
+    ("cash-value", "Cash value", "Money that builds up inside some life insurance policies. The owner can borrow against it, or "
+     "take it by giving up the policy."),
+    ("annuity", "Annuity", "A contract with an insurance company that pays out income, often in retirement."),
+]
+WORDS_NUMBERS = [
+    ("complaint", "Complaint", "A complaint about an insurer that a person, or someone acting for them, filed with the state insurance department."),
+    ("closed", "Closed", "The department finished its work on the complaint. These pages count a complaint by the day it was closed."),
+    ("share", "Share and points", "A share is a percentage of the complaints in a group. A point is the gap between two "
+     "percentages: 46% is 4 points below 50%."),
+    ("half-closed", "Half were closed within", "Put the complaints in order from fastest to slowest. The one in the middle took this "
+     "many days, so half took that long or less and half took longer. The usual name for it is the median."),
+    ("per-policy", "For every 100,000 policies", "The complaints the state confirmed in a year, divided by the company's active "
+     "policies, times 100,000. It lets a small company be set beside a large one."),
+    ("active-policies", "Active policies", "Policies in effect on the last day of the year. The state calls them policies in force."),
+    ("four-years", "The newest four years", "The pages count complaints closed in the newest four years of each state's records. "
+     "The four years move forward every week."),
+    ("at-least-20", f"At least {CELL_MIN} complaints", f"A percentage is given only for a group of at least {CELL_MIN} complaints. With "
+     "fewer, one complaint would move it too much."),
+]
 ABOUT_BY_LINE = {
     ("home", "loss-of-use"): "living expenses or loss of use",
     ("health", "lowball-offer"): "a claim payment the person called too low",
@@ -337,7 +405,7 @@ def table(caption, heads, rows, sortable=False, tid="", first=None):
 def extra_facts(st, tally, avg=None):
     out = []
     if st["code"] == "tx":
-        s = f"The state confirmed {pc(tally.rate('confirmed'))} of them"
+        s = f"The state found the company in the wrong in {pc(tally.rate('confirmed'))} of them"
         out.append(s + (f", against {pc(avg.rate('confirmed'))} for all insurers." if avg else "."))
     else:
         m = tally.money()
@@ -419,7 +487,7 @@ def span(rule):
 
 
 STEPS = """<ol class="steps">
-<li><span>Find your claim number and the company's full name. Both are on the adjuster's letter or your policy declarations page.</span></li>
+<li><span>Find your claim number and the company's full name. Both are on the adjuster's letter, or on the first page of your policy, which lists what is covered (the declarations page).</span></li>
 <li><span>Write down dates: when you reported the claim, when you last asked for an answer, and what you were told.</span></li>
 <li><span>Fill in the summary and copy it into your state insurance department's complaint form. The department forwards your complaint to the company and reviews its response.</span></li>
 </ol>"""
@@ -698,7 +766,8 @@ class Site:
                 head.append('<script type="application/ld+json">' + json.dumps(ld) + "</script>")
         brand = self.a(path, "", "Complaint<b>Odds</b>", "brand")
         tag = '<span class="tag">Preview</span>' if self.preview else ""
-        foot_nav = (self.a(path, "method/", "How to read this") + self.a(path, "findings/", "Findings") + self.a(path, "about/", "About")
+        foot_nav = (self.a(path, "method/", "How to read this") + self.a(path, "words/", "Words explained")
+                    + self.a(path, "data/", "Use the data") + self.a(path, "findings/", "Findings") + self.a(path, "about/", "About")
                     + self.a(path, "privacy/", "Privacy"))
         # Each state's records end on their own day. A page about one state gives that state's day and its question pages.
         through = " ".join(f"{esc(s['name'])} records through {long_date(s['to'])}." for s in ([st] if st else self.states))
@@ -854,14 +923,14 @@ class Site:
                     "so there is no figure for complaints per policy.</p>")
         elif rec["policies"] < rates["floor"]:
             text = (f'<div class="card"><p class="lead">{esc(state)} lists '
-                    f'{counted(rec["policies"], f"{adj} insurance policy", f"{adj} insurance policies")} in force for this company '
+                    f'{counted(rec["policies"], f"active {adj} insurance policy", f"active {adj} insurance policies")} for this company '
                     f'at the end of {year}, and confirmed {counted(rec["complaints"], "complaint")} against it '
                     f'that year.</p><p class="note">This site gives a rate only for insurers with at least {num(rates["floor"])} policies. '
                     "With fewer, a handful of complaints would change the rate a lot.</p></div>")
         else:
             text = (f'<div class="card"><p class="lead">In {year} {esc(state)} confirmed '
                     f'{counted(rec["complaints"], f"{adj} insurance complaint")} against this company. It had {num(rec["policies"])} '
-                    f'{adj} insurance policies in force at the end of that year. ')
+                    f'active {adj} insurance policies at the end of that year. ')
             if rec["complaints"]:
                 text += (f'That is <b>{rate_text(rec["rate"])}</b> confirmed complaints for every 100,000 policies, against '
                          f'{rate_text(rates["rate"])} for all {adj} insurers in the state.</p>')
@@ -899,7 +968,7 @@ class Site:
             '<h3 class="q">Complaints per policy</h3>'
             f'<p>Source: <a href="{pol["url"]}">{esc(pol["title"])}</a>.</p>'
             f'<p>For {" and ".join(ln["name"].lower() for ln in rated)}, {esc(st["name"])} also publishes, company by company, the '
-            "complaints it confirmed in a year and the policies the company had in force on December 31 of that year. The pages use "
+            "complaints it confirmed in a year and the policies the company had active on December 31 of that year. The pages use "
             f"the newest year in that file: {when}. See the lists for {pages}.</p>"
             "<ul><li><b>Confirmed complaints for every 100,000 policies.</b> The state's count of confirmed complaints against the "
             "company for the year, divided by the state's count of its policies, times 100,000. The state's count is of confirmed "
@@ -1024,7 +1093,7 @@ class Site:
             + (f'<p class="lead">{own}</p>' if own else "")
             + f'<p class="lead">{esc(extra_facts(st, a_, A))}</p>{self.family_link(cur, st, co)}</section>',
             f'<section class="sec"><h2>How the complaints ended</h2><div class="card">{metric_list(st, a_, A, avg_label)}'
-            f'{tick_note(f"Dashed tick: all {adj} insurers in {state}.")}</div></section>',
+            f'{tick_note(f"Dashed line: all {adj} insurers in {state}.")}{self.words_key(cur, st)}</div></section>',
         ]
         box = self.quote_box(ln)        # a paid link, when the config names one for this line: right under the main figures
         if box:
@@ -1038,7 +1107,7 @@ class Site:
                 f'<p class="sub">{counted(len(rows), "group")} had at least {CELL_MIN} complaints against this company. '
                 "One complaint can fall in more than one group.</p>"
                 + table(f"{co['name']} · {state} · {ln['name']}", tally_heads(st, "Problem or claim type"), rows)
-                + tick_note(f"Dashed tick: the same kind of complaint across all {adj} insurers in {state}.") + "</section>")
+                + tick_note(f"Dashed line: the same kind of complaint across all {adj} insurers in {state}.") + "</section>")
         rows = self.segment_rows(st, co["segments"], ln["segments"], avg_label)
         if rows:
             body.append(f'<section class="sec"><h2>{esc(st["segment_title"])}</h2>'
@@ -1078,7 +1147,7 @@ class Site:
             f'<p class="lead">{num(T.n)} {esc(state)} {adj} insurance complaints were about {esc(about(ln["key"], topic))}. '
             f'<b>{pc(lp)}</b> {phrase}. For all {adj} complaints in the state the figure is {pc(LP)}.</p></section>',
             f'<section class="sec"><h2>How these complaints ended</h2><div class="card">{metric_list(st, T, A, f"all {adj} complaints")}'
-            f'{tick_note(f"Dashed tick: all {adj} insurance complaints in {state}.")}</div></section>',
+            f'{tick_note(f"Dashed line: all {adj} insurance complaints in {state}.")}{self.words_key(cur, st)}</div></section>',
         ]
         # Right under the account of the problem: what a complaint about it usually needs to carry.
         body.insert(1, '<section class="sec"><h2>What to put in a complaint about this</h2><div class="prose"><ul>'
@@ -1100,7 +1169,7 @@ class Site:
             f'<section class="sec"><h2>By company</h2><p class="sub">Companies with at least {st["min_topic_company"]} complaints of this kind. '
             "Bigger companies draw more complaints, so compare the percentages. Sort by any column.</p>"
             + table(f"{label} · {state} · {ln['name']}", tally_heads(st, "Company"), [r for _, r in rows], sortable=True, tid="companies")
-            + tick_note(f"Dashed tick: all complaints of this kind in {state}.") + "</section>")
+            + tick_note(f"Dashed line: all complaints of this kind in {state}.") + "</section>")
         others = [t for t in ln["topic_pages"] if t != topic]
         if others:
             items = "".join(f'<li>{self.a(cur, self.p_topic(st, ln, t), esc(topic_label(ln["key"], t)))} '
@@ -1126,7 +1195,7 @@ class Site:
             f'{month_year(st["from"])} and {long_date(st["to"])}. <b>{pc(P)}</b> {st["primary_phrase"]}.</p>'
             f'<p class="lead">{esc(extra_facts(st, A))}</p>'
             + (f'<p class="sub">{esc(ln["note"])}</p>' if ln["note"] else "") + "</section>",
-            f'<section class="sec"><h2>How the complaints ended</h2><div class="card">{metric_list(st, A)}</div></section>',
+            f'<section class="sec"><h2>How the complaints ended</h2><div class="card">{metric_list(st, A)}{self.words_key(cur, st)}</div></section>',
         ]
         box = self.quote_box(ln)        # a paid link, when the config names one for this line: right under the main figures
         if box:
@@ -1155,7 +1224,7 @@ class Site:
             for row, co in zip(rows, ln["companies"]):
                 row.append(self.rate_td(rates, co))
             per_policy = (f" The last column is the number of complaints the state confirmed in {rates['year']} for every 100,000 policies "
-                          f"the company had in force. A dash means the state lists no policy count for the company, or fewer than "
+                          f"the company had active. A dash means the state lists no policy count for the company, or fewer than "
                           f"{num(rates['floor'])} policies.")
         body.append(
             f'<section class="sec"><h2>Every insurer with enough complaints to count</h2>'
@@ -1163,7 +1232,7 @@ class Site:
             f"so compare the percentages, not the counts. Sort by any column.{per_policy}</p>"
             + self.line_families(cur, st, ln)
             + table(f"{state} · {ln['name']} · {window(st)}", heads, rows, sortable=True, tid="companies")
-            + tick_note(f"Dashed tick: all {adj} insurers in {state}.")
+            + tick_note(f"Dashed line: all {adj} insurers in {state}.")
             + ('<p class="more">' + self.a(cur, self.p_rank(st, ln), "See the ranked insurers in one table") + "</p>"
                if self.rank_group(st, ln) else "")
             + ('<p class="more">' + self.rates_link(cur, st, ln, "Compare insurers by complaints per policy") + "</p>" if rates else "")
@@ -1207,7 +1276,7 @@ class Site:
             "percentages, not the counts.</p>"
             + table(f"{state} · {ln['name']} · {st['short'][prim]} · {len(cos)} insurers with at least {floor} complaints",
                     heads, rows, sortable=True, tid="ranking", first=(0, "asc"))
-            + tick_note(f"Dashed tick: all {adj} insurers in {state}.")
+            + tick_note(f"Dashed line: all {adj} insurers in {state}.")
             + '<p class="more">' + self.a(cur, self.p_line(st, ln), "All %d companies and every claim type" % len(ln["companies"]))
             + "</p>"
             + ('<p class="more">' + self.rates_link(cur, st, ln, f"See {adj} insurers by complaints per policy") + "</p>"
@@ -1249,7 +1318,7 @@ class Site:
 
         k = min(10, len(listed) // 2)
         tied = len({r["rate"] for r in listed[:k]}) < k
-        columns = (f"Policies are those in force on December 31, {year}. State index is the {esc(st['regulator'])}'s own complaint index, "
+        columns = (f"Policies are those active on December 31, {year}, which the state calls policies in force. State index is the {esc(st['regulator'])}'s own complaint index, "
                    f"where 1.00 is the average. {esc(share)} is the share of complaints closed {month_year(st['from'])} to "
                    f"{long_date(st['to'])} that {st['primary_phrase']}. A dash there means the company drew fewer than "
                    f"{st['min_company']} complaints in that time.")
@@ -1257,8 +1326,10 @@ class Site:
             f'<section class="head"><p class="kicker">{esc(state)} · {esc(ln["name"])} · confirmed complaints and policies, {year}</p>'
             f'<h1>{esc(state)} {adj} insurers by complaints per policy</h1>'
             f'<p class="lead">For {year}, the {esc(st["regulator"])} counts {num(rates["complaints"])} confirmed complaints against {adj} '
-            f'insurers and {num(rates["policies"])} {adj} insurance policies in force at the end of the year. That is '
+            f'insurers and {num(rates["policies"])} active {adj} insurance policies at the end of the year. That is '
             f'<b>{rate_text(rates["rate"])}</b> confirmed complaints for every 100,000 policies.</p>'
+            '<p class="lead">A confirmed complaint is one where the state found that the company broke a law, a rule or the '
+            'policy, or made an error.</p>'
             f'<p class="lead">{len(listed)} insurers had at least {num(floor)} policies. {self.rate_spread(rates)}</p>'
             '<p class="sub">A low rate is not a guarantee. It counts only the complaints the state confirmed, in one year, and it cannot '
             "tell you how a claim of yours will go. Confirmed complaints are rare, so a few more or fewer in a year can move an insurer "
@@ -1267,12 +1338,12 @@ class Site:
             f'<p class="sub">The fewest confirmed complaints in {year} for every 100,000 policies, among insurers with at least {num(floor)} '
             f'policies.{" Where rates are equal, the insurer with more policies is listed first." if tied else ""}</p>'
             + table(f"{state} · {ln['name']} · {year} · lowest rates", [("Rank", "num", "num")] + heads, ranked(listed[:k]))
-            + f'<p class="note">{columns}</p>' + tick_note(f"Dashed tick: all {adj} insurers in {state}.") + "</section>",
+            + f'<p class="note">{columns}</p>' + tick_note(f"Dashed line: all {adj} insurers in {state}.") + "</section>",
             '<section class="sec"><h2>Highest rates</h2>'
             f'<p class="sub">The most confirmed complaints in {year} for every 100,000 policies, among the same {len(listed)} insurers. '
             f"For all {adj} insurers the rate was {rate_text(rates['rate'])}.</p>"
             + table(f"{state} · {ln['name']} · {year} · highest rates", [("Rank", "num", "num")] + heads, ranked(listed[:-k - 1:-1]))
-            + tick_note(f"Dashed tick: all {adj} insurers in {state}.") + "</section>",
+            + tick_note(f"Dashed line: all {adj} insurers in {state}.") + "</section>",
             f'<section class="sec"><h2>Every insurer with at least {num(floor)} policies</h2>'
             '<p class="sub">The largest come first. Sort by any column.</p>'
             + table(f"{state} · {ln['name']} · {year} · {len(listed)} insurers", heads,
@@ -1324,7 +1395,7 @@ class Site:
             which, them = f"{spelled(len(recs))} of the companies in this table are matched to the state's policy file. Between them they", "them"
         else:
             which, them = "One of the companies in this table is matched to the state's policy file. It", "it"
-        return (f'<p class="lead">{which} had {num(policies)} {ln["adj"]} insurance policies in force at the end of {rates["year"]}, and '
+        return (f'<p class="lead">{which} had {num(policies)} active {ln["adj"]} insurance policies at the end of {rates["year"]}, and '
                 f'{esc(st["name"])} confirmed {counted(complaints, "complaint")} against {them} that year. That is '
                 f'<b>{rate_text(per_100k(complaints, policies))}</b> confirmed complaints for every 100,000 policies, against '
                 f'{rate_text(rates["rate"])} for all {ln["adj"]} insurers in the state. '
@@ -1346,7 +1417,7 @@ class Site:
             f"complaint under the company that wrote the policy. This page adds up the {num(fam['count'])} {esc(short)} companies in "
             f"the {esc(st['regulator'])}'s records: <b>{num(total.n)}</b> complaints closed between {month_year(st['from'])} and "
             f"{long_date(st['to'])}.</p>"
-            f'<p class="lead">Your policy names one of these companies. Look on the declarations page or on the adjuster\'s letter, '
+            f'<p class="lead">Your policy names one of these companies. Look on the first page of your policy (the declarations page) or on the adjuster\'s letter, '
             "then open that company's own page from the lists below.</p></section>"]
         # ---- every line side by side
         if len(shown) > 1:
@@ -1355,7 +1426,7 @@ class Site:
                     for part in shown]
             body.append('<section class="sec"><h2>By type of insurance</h2>'
                         + table(f"{name} companies · {state}", tally_heads(st, "Type of insurance"), rows)
-                        + tick_note(f"Dashed tick: every insurer in {state} for that type of insurance.") + "</section>")
+                        + tick_note(f"Dashed line: every insurer in {state} for that type of insurance.") + "</section>")
         # ---- one section for each line
         for part in shown:
             ln, tally, adj = part["line"], part["all"], part["line"]["adj"]
@@ -1372,7 +1443,7 @@ class Site:
                    f'{st["primary_phrase"]}. That is {gap(p, P)} the {pc(P)} for all {adj} insurers in the state.'
                    + (f" {trend}" if trend else "") + "</p>"
                    f'<div class="card" style="margin:16px 0">{metric_list(st, tally, A, f"{state} average")}'
-                   f'{tick_note(f"Dashed tick: all {adj} insurers in {state}.")}</div>']
+                   f'{tick_note(f"Dashed line: all {adj} insurers in {state}.")}</div>']
             rows = [[self.co_td(cur, st, ln, m["co"])] + tally_cells(st, m["all"], P, f"{state} average") for m in members if m["co"]]
             if rows:
                 out.append(table(f"{name} companies · {state} · {ln['name']}", tally_heads(st, "Company"), rows))
@@ -1389,7 +1460,7 @@ class Site:
                 out.append(f'<h3 class="q">What the complaints were about</h3>'
                            f'<p class="sub">The {spelled(len(rows)).lower()} groups named most often. One complaint can fall in more than one group.</p>'
                            + table(f"{name} companies · {state} · {ln['name']}", tally_heads(st, "Problem or claim type"), rows)
-                           + tick_note(f"Dashed tick: the same kind of complaint across all {adj} insurers in {state}."))
+                           + tick_note(f"Dashed line: the same kind of complaint across all {adj} insurers in {state}."))
             rows = self.year_rows(st, part["years"])
             if len(rows) > 1:
                 out.append('<h3 class="q">Year by year</h3>'
@@ -1448,6 +1519,209 @@ class Site:
                 f'<p class="sub">The state files a complaint under the company that wrote the policy, so a well-known insurer is '
                 "spread over several pages. These pages add each one up.</p>"
                 f'<ul class="links">{items}</ul></section>')
+
+    # ---------- plain words, the numbers to take away, and a page to print ----------
+    def words_key(self, cur, st):
+        """Under a page's main bars: what each one means in a sentence, folded away until asked for."""
+        if self.preview:
+            return ""
+        items = "".join(f"<li><b>{esc(term)}.</b> {esc(meaning)}</li>" for term, meaning in st["plain"])
+        return (f'<details class="key"><summary>What these words mean</summary><ul>{items}</ul>'
+                f'<p>{self.a(cur, "words/", "More words explained")} · {self.a(cur, "method/", "The exact definitions")}</p></details>')
+
+    def words_page(self):
+        """Every word a reader may not know, in everyday language, with an address of its own to link to."""
+        cur = "words/"
+
+        def group(heading, sub_, rows):
+            items = "".join(f'<li id="{anchor}"><b>{esc(term)}.</b> {esc(meaning)}</li>' for anchor, term, meaning in rows)
+            return (f'<section class="sec"><h2>{esc(heading)}</h2>' + (f'<p class="sub">{sub_}</p>' if sub_ else "")
+                    + f'<div class="prose"><ul class="words">{items}</ul></div></section>')
+
+        offices = " ".join(f"In {st['name']} it is the {st['regulator']}." for st in self.states)
+        people = WORDS_PEOPLE[:5] + [("department", "State insurance department",
+                                      f"The state office that licenses insurers and takes complaints about them. {offices}")] + WORDS_PEOPLE[5:]
+        parts = ['<section class="head"><p class="kicker">Plain words</p><h1>What the words mean</h1>'
+                 '<p class="lead">Insurance has its own vocabulary, and so do complaint records. This page puts the words used on '
+                 "this site into everyday language.</p>"
+                 '<p class="lead">These are general meanings. A policy or a law can define a word more narrowly, and for your own '
+                 "claim that wording is the one that counts. Nothing here is legal advice.</p></section>"]
+        for st in self.states:
+            rows = [(f"{st['slug']}-{re.sub('[^a-z]+', '-', term.lower()).strip('-')}", term, meaning) for term, meaning in st["plain"]]
+            parts.append(group(f"How a complaint ended: {st['name']}",
+                               f"The {esc(st['regulator'])} records how each complaint ended. These are its labels, as these pages use "
+                               f'them. {self.a(cur, "method/", "The exact definitions")}.', rows))
+        parts.append(group("People and companies", "", people))
+        parts.append(group("Words on a policy and a claim", "", WORDS_CLAIM))
+        parts.append(group("Words about the numbers", "", WORDS_NUMBERS))
+        parts.append('<section class="sec"><h2>A word that is missing or wrong</h2><div class="prose">'
+                     f"<p>Write to {MAIL}. This page is kept in step with the rest of the site.</p></div></section>")
+        self.emit(cur, "What the words mean", "Insurance and complaint-record words in everyday language: confirmed complaint, "
+                  "actual cash value, total loss, prior authorization, third party and more.", "\n".join(parts), [("Words explained", cur)])
+
+    DATA_FILES = [
+        ("insurers.csv", "One row for each insurer, type of insurance and outcome"),
+        ("problems.csv", "One row for each problem, type of insurance and outcome"),
+        ("years.csv", "One row for each year, type of insurance and outcome"),
+    ]
+
+    def data_files(self):
+        """Every count on the site in three files of one shape, for anyone who wants to work with the numbers."""
+        def sheet(head, rows):
+            buf = io.StringIO()
+            w = csv.writer(buf, lineterminator="\n")
+            w.writerow(head)
+            w.writerows(rows)
+            return buf.getvalue()
+
+        def outcomes(st, tally):
+            """(outcome, complaints with it, its share to one decimal or nothing for a group under CELL_MIN)."""
+            return [(label, tally.m[k], f"{tally.rate(k):.1f}" if tally.n >= CELL_MIN else "") for k, label in st["metrics"].items()]
+
+        tail = ["complaints", "outcome", "complaints_with_outcome", "share_percent"]
+        insurers, problems, years = [], [], []
+        for st in self.states:
+            through = st["to"].isoformat()
+            for ln in st["lines"].values():
+                for co in ln["companies"]:
+                    insurers += [[st["name"], ln["name"], co["name"], co.get("brand", ""), co["all"].n, o, n, share, through]
+                                 for o, n, share in outcomes(st, co["all"])]
+                for t, tally in ln["topics"].items():
+                    problems += [[st["name"], ln["name"], topic_label(ln["key"], t), tally.n, o, n, share, through]
+                                 for o, n, share in outcomes(st, tally)]
+                for y, tally in sorted(ln["review"]["whole"].items()):
+                    if date(y, 1, 1) < st["from"]:
+                        continue                    # a year the four years only partly hold
+                    whole = "no" if y == st["to"].year and (st["to"].month, st["to"].day) != (12, 31) else "yes"
+                    d = tally.median_days()
+                    years += [[st["name"], ln["name"], y, whole, tally.n, o, n, share,
+                               "" if d is None or tally.timed() < CELL_MIN else f"{d:g}", through] for o, n, share in outcomes(st, tally)]
+        self.pages["data/insurers.csv"] = sheet(["state", "type_of_insurance", "company", "known_as"] + tail + ["records_through"], insurers)
+        self.pages["data/problems.csv"] = sheet(["state", "type_of_insurance", "problem"] + tail + ["records_through"], problems)
+        self.pages["data/years.csv"] = sheet(["state", "type_of_insurance", "year_closed", "whole_year"] + tail
+                                             + ["half_closed_within_days", "records_through"], years)
+
+    def data_page(self):
+        """For people who work with the numbers: the files, what each column holds, how to cite, and what a group may print."""
+        cur = "data/"
+        self.data_files()
+        states = " and ".join(st["name"] for st in self.states)
+        files = "".join(f'<li><a href="{name}">{name}</a> <span class="n">{esc(what)}</span></li>' for name, what in self.DATA_FILES)
+        columns = [
+            ("state, type_of_insurance", "Where the complaint was filed and the kind of insurance."),
+            ("company, known_as", "The company's legal name as the state lists it, and the better-known name its policies are sold under, where there is one."),
+            ("problem", "What the complaint was about. One complaint can be about more than one problem."),
+            ("year_closed, whole_year", "The year the state closed the complaint. whole_year is no for a year that is still running."),
+            ("complaints", "Complaints in the group."),
+            ("outcome", "One of the ways the state records a complaint as ending. Each outcome has its own row."),
+            ("complaints_with_outcome", "How many of the group's complaints ended that way. One complaint can have more than one outcome."),
+            ("share_percent", f"That count as a percentage of the group. Empty for a group of fewer than {CELL_MIN} complaints."),
+            ("half_closed_within_days", "The number of days within which half of the group's complaints were closed, counted from filing."),
+            ("records_through", "The newest day in the state's records when the file was made."),
+        ]
+        rows = [[td(f"<code>{esc(name)}</code>", "name", name), td(esc(what), "", None, "What it holds")] for name, what in columns]
+        handouts = "".join(f"<li>{self.a(cur, self.p_handout(st), f'{st["name"]}: a short guide to filing a complaint')}</li>"
+                           for st in self.states if st.get("process"))
+        lines_csv = "".join(
+            f'<li>{self.a(cur, self.p_line(st, ln) + "insurers.csv", f"{st["name"]} {ln["adj"]} insurers")} '
+            f'<span class="n">one row for each insurer, every outcome in a column</span></li>'
+            for st in self.states for ln in st["lines"].values())
+        through = "; ".join(f"{st['name']} through {long_date(st['to'])}" for st in self.states)
+        parts = [
+            '<section class="head"><p class="kicker">For researchers, reporters and community groups</p><h1>Use the data</h1>'
+            f'<p class="lead">Every count on this site can be downloaded, checked and reused. The files cover {esc(states)} and are '
+            "made again every week from each state's own records.</p>"
+            f'<p class="lead">Reuse is free with credit to {SITE_NAME}. You do not need to ask.</p></section>',
+            '<section class="sec"><h2>The files</h2>'
+            '<p class="sub">Three files in the same shape. Each opens in any spreadsheet program. A row is one group of complaints and '
+            f'one way they ended, so a group has a row for each outcome.</p><ul class="links">{files}</ul>'
+            f'<p class="note">Records: {esc(through)}.</p></section>',
+            '<section class="sec"><h2>What each column holds</h2>'
+            + table("The columns of the three files", [("Column", "", "text"), ("What it holds", "", "text")], rows)
+            + f'<p class="note">The outcomes are each state\'s own labels. {self.a(cur, "words/", "What they mean in plain words")} · '
+            f'{self.a(cur, "method/", "The exact definitions, sources and limits")}</p></section>',
+            '<section class="sec"><h2>One table for each type of insurance</h2>'
+            '<p class="sub">The same counts laid out the way the pages show them: one row for each insurer.</p>'
+            f'<ul class="links">{lines_csv}</ul></section>',
+            '<section class="sec"><h2>How to cite</h2><div class="prose">'
+            f"<p>{SITE_NAME}, {SITE_URL}/, with the address of the page or file you used and the date its records run through. "
+            "Every page gives a line to copy at the bottom.</p>"
+            f'<p>The files and tables are free to reuse under the <a href="{LICENSE_URL}">{LICENSE_NAME}</a>. The underlying '
+            "records belong to the state agencies named as the sources.</p></div></section>",
+            '<section class="sec"><h2>What the numbers can and cannot support</h2><div class="prose"><ul>'
+            "<li>They show how complaints ended, as the state recorded it. They do not show why.</li>"
+            "<li>A complaint that ended with payment does not prove the complaint caused the payment.</li>"
+            "<li>A company that insures more people draws more complaints. Compare shares, or complaints for every 100,000 "
+            "policies where the state publishes policy counts.</li>"
+            "<li>A complaint that names two companies is counted for each. A complaint about two problems is counted under each.</li>"
+            f'<li>{self.a(cur, "about/", "How the pages are made and checked")}. The program that makes them is public: '
+            f'<a href="{REPO_URL}">{esc(REPO_URL.split("//", 1)[1])}</a>.</li></ul></div></section>',
+            ('<section class="sec"><h2>For community groups and clinics</h2>'
+             '<p class="sub">Each guide prints on one sheet of paper, front and back: how to file, what happens next and what the state\'s records show. '
+             f'Print it, copy it and hand it out.</p><ul class="links">{handouts}</ul>'
+             '<p class="note">Any page on this site prints without its menus and buttons.</p></section>') if handouts else "",
+            '<section class="sec"><h2>Ask for a count that is not here</h2><div class="prose">'
+            f"<p>If your work needs a cut of these records that the pages do not show, write to {MAIL} and say what you need. "
+            "Corrections are welcome at the same address.</p></div></section>",
+        ]
+        desc = (f"Download every count on {SITE_NAME} as CSV: how {states} insurance complaints ended, by insurer, problem and year. "
+                "Free to reuse with credit.")
+        ld = {"@context": "https://schema.org", "@type": "Dataset",
+              "name": f"{SITE_NAME}: how state insurance complaints ended, by insurer, problem and year",
+              "description": desc, "url": f"{SITE_URL}/{cur}", "license": LICENSE_URL, "isAccessibleForFree": True,
+              "creator": {"@type": "Organization", "name": SITE_NAME, "url": f"{SITE_URL}/"},
+              "temporalCoverage": f"{min(st['from'] for st in self.states).isoformat()}/{max(st['to'] for st in self.states).isoformat()}",
+              "spatialCoverage": [st["name"] for st in self.states], "isBasedOn": [st["source_url"] for st in self.states],
+              "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv", "name": what,
+                                "contentUrl": f"{SITE_URL}/{cur}{name}"} for name, what in self.DATA_FILES]}
+        self.emit(cur, "Use the data", desc, "\n".join(x for x in parts if x), [("Use the data", cur)], ld=[ld])
+
+    @staticmethod
+    def p_handout(st):
+        return f"{st['slug']}/complaint-guide/"
+
+    def handout_page(self, st):
+        """A sheet to print and hand out: how to file in a state, what happens next and what its records show."""
+        proc = st.get("process")
+        if not proc:
+            return
+        cur = self.p_handout(st)
+        state, reg, prim = st["name"], st["regulator"], st["primary"]
+        # A page to hand out carries its sources once, at the foot, and not after every line.
+        steps = "".join(f"<li><span>{esc(text)}</span></li>" for text, _ in proc["steps"])
+        limits = "".join(f"<li>{esc(text)}</li>" for text, _ in proc["limits"])
+        used = list(dict.fromkeys(key for _, key in list(proc["steps"]) + list(proc["limits"])))
+        sources = "; ".join(f'<a href="{proc["pages"][key][1]}">{esc(proc["pages"][key][0])}</a>' for key in used)
+        shares = (f"<li>Share of complaints that {st['primary_phrase']}: "
+                  + ", ".join(f"{ln['adj']} {pc(ln['all'].rate(prim))}" for ln in st["lines"].values()) + ".</li>")
+        wait = " ".join(x for x in (self.wait_text(st), self.recent_wait_text(st)) if x)
+        body = [
+            f'<section class="head guide"><p class="kicker">{esc(state)} · a guide to print and share</p>'
+            f"<h1>How to file an insurance complaint in {esc(state)}</h1>"
+            f'<p class="lead">Filing a complaint with the {esc(reg)} is free. {esc(proc["summary"])}</p>'
+            '<p class="cta"><button class="btn solid" type="button" onclick="window.print()">Print this guide</button></p></section>',
+            f'<section class="sec"><h2>Three things to do</h2>{self.file_block(cur, st)}</section>',
+            f'<section class="sec"><h2>The steps, as the department describes them</h2><ol class="steps">{steps}</ol></section>',
+            f'<section class="sec"><h2>What the department says it cannot do</h2><div class="prose"><ul>{limits}</ul></div></section>',
+            f'<section class="sec"><h2>What happened to other people\'s complaints</h2>'
+            f'<p class="sub">From the {esc(reg)}\'s own records, {window(st)}.</p>'
+            f'<div class="prose"><ul>{shares}<li>{esc(wait)}</li>'
+            "<li>A complaint that ended with payment does not prove the complaint caused the payment. Past complaints do not "
+            "predict yours.</li></ul></div></section>",
+        ]
+        short = self.deadline_short(st) if self.p_deadline(st) else ""
+        if short:
+            body.append('<section class="sec"><h2>How long the insurer has on the claim itself</h2><div class="prose">'
+                        f"<p>{esc(short)} " + self.a(cur, self.p_deadline(st), "Check your own dates") + ".</p></div></section>")
+        body.append(f'<p class="note">The steps and limits are the department\'s own account, put in plain words, from these pages as '
+                    f'they read in {esc(proc["read"])}: {sources}. The department\'s own words are the ones that count.</p>')
+        body.append(f'<p class="note">Free to print, copy and hand out, with credit to {SITE_NAME}, {SITE_URL}/{cur}. {SITE_NAME} is an '
+                    "independent project, not a law firm, an insurer or a government agency. Nothing here is legal advice. "
+                    f"Records through {long_date(st['to'])}.</p>")
+        title = fit(f"How to file an insurance complaint in {state}: a guide to print", f"How to file an insurance complaint in {state}")
+        desc = (f"A short guide to filing a complaint with the {reg}: what to do, what happens next and how past complaints "
+                "ended. Prints on one sheet. Free to copy and share.")
+        self.emit(cur, title, desc, "\n".join(body), [(state, self.p_state(st)), ("Guide to print", cur)], st=st)
 
     # ---------- a year set against the years before it ----------
     @staticmethod
@@ -1598,7 +1872,7 @@ class Site:
                     + table(f"{state} · {y_word} against {b_head}",
                             [("Type of insurance", "", "text"), (f"{short}, {Y}", "", "num"), (f"{short}, {B}", "num", "num"),
                              (f"Half closed within, {Y}", "num", "num"), (f"Half closed within, {B}", "num", "num")], rows)
-                    + tick_note(f"Dashed tick: the same share {in_b}.")
+                    + tick_note(f"Dashed line: the same share {in_b}.")
                     + f'<div class="prose" style="margin-top:16px"><ul>{"".join(notes)}</ul></div></section>')
 
         # ---- every whole year the window holds: bars, a panel for each line, each bar with its value
@@ -1740,7 +2014,9 @@ class Site:
                                     f"{self.deadline_short(st)} Enter your dates and the claim deadline check works out each one.")
         if lead_to:
             body.append(lead_to)
-        body.append(f'<section class="sec"><h2>File a complaint in {esc(state)}</h2>{self.file_block(cur, st)}</section>')
+        guide = ('<p class="more">' + self.a(cur, self.p_handout(st), "A short guide to print and share") + "</p>"
+                 if st.get("process") and not self.preview else "")
+        body.append(f'<section class="sec"><h2>File a complaint in {esc(state)}</h2>{self.file_block(cur, st)}{guide}</section>')
         body.append(self.source_note(cur, st))
         title = f"{state} insurance complaints: how they ended"
         desc = f"What happened to {num(total)} insurance complaints closed by the {st['regulator']}, by company and type of claim."
@@ -2091,7 +2367,7 @@ class Site:
                      f"complaints from policyholders it was {days_text(O.median_days())}.</p>")
         body.append('<section class="sec"><h2>How these complaints ended</h2>'
                     f'<div class="card">{metric_list(st, T, O, "complaints from policyholders")}</div>'
-                    + tick_note("Dashed tick: complaints from policyholders.") + timed + "</section>")
+                    + tick_note("Dashed line: complaints from policyholders.") + timed + "</section>")
 
         rows = []
         for t, a in sorted(TT.items(), key=lambda kv: -kv[1].n):
@@ -2111,7 +2387,7 @@ class Site:
                         "own policies: service, premiums and cancellations. So this table compares the groups one problem at a time. "
                         "A complaint can fall in more than one group, so the rows overlap.</p>"
                         + table(f"{state} · {ln['name']} · complaints from third parties and from policyholders", heads, rows)
-                        + tick_note("Dashed tick: complaints from policyholders about the same problem.") + "</section>")
+                        + tick_note("Dashed line: complaints from policyholders about the same problem.") + "</section>")
 
         rows = self.year_rows(st, ln["segment_years"][seg])
         if len(rows) > 1:
@@ -2136,7 +2412,7 @@ class Site:
                 "of the complaints against it had merit. Sort by any column.</p>"
                 + table(f"{state} · {ln['name']} · complaints from third parties, by insurer · {window(st)}", heads, rows,
                         sortable=True, tid="third")
-                + tick_note("Dashed tick: all complaints from third parties.") + "</section>")
+                + tick_note("Dashed line: all complaints from third parties.") + "</section>")
 
         body.append("<section class=\"sec\"><h2>What is different about a claim against someone else's insurer</h2>"
                     f'<div class="prose"><ul>{listed(cfg["different"])}</ul></div></section>')
@@ -2385,7 +2661,7 @@ class Site:
             + (f'<a class="btn" href="{self.rel(cur, "file-a-complaint/")}">File a complaint</a>' if not self.preview
                else '<a class="btn" href="#file">File a complaint</a>') + "</div></section>",
             '<section class="sec" id="lookup"><h2>Look up your insurer</h2>'
-            '<p class="sub">Pick the state that regulates your claim, the type of insurance, then the company named on your policy or on the '
+            '<p class="sub">Pick your state, the type of insurance, then the company named on your policy or on the '
             "adjuster's letter. In Texas that is often a county mutual company whose name differs from the brand on your card. "
             "Where a company's policies are sold under a better-known name, the list shows it under that name too.</p>"
             '<div class="controls"><div><label for="f-state">State</label><select id="f-state"></select></div>'
@@ -2404,7 +2680,7 @@ class Site:
                          f'<div class="l">{esc(st["metrics"][st["primary"]].lower())}, out of {num(t.n)} complaints</div>')
                 tiles.append(f'<a class="tile" href="{self.rel(cur, self.p_line(st, ln))}">{inner}</a>' if not self.preview
                              else f'<div class="tile">{inner}</div>')
-        body.append('<section class="sec"><h2>The ledgers</h2><p class="sub">Each ledger covers every insurer with enough complaints to count, '
+        body.append('<section class="sec"><h2>By state and type of insurance</h2><p class="sub">Each page covers every insurer with enough complaints to count, '
                     'broken out by problem and type of claim.</p><div class="tiles">' + "".join(tiles) + "</div></section>")
         rows = self.topic_rows(cur, st0, ln0, {t: ln0["topics"][t] for t in HOME_TOPICS if t in ln0["topics"]})
         body.append('<section class="sec"><h2>What you complained about matters</h2>'
@@ -2449,6 +2725,16 @@ class Site:
                         "The department forwards your complaint to the company and reviews its response.</p>"
                         f'<div class="cta"><a class="btn solid" href="{self.rel(cur, "file-a-complaint/")}">Write my complaint summary</a></div></section>')
         body.append(self.home_reviews(cur))
+        if not self.preview:
+            guides = "".join(f"<li>{self.a(cur, self.p_handout(st), f'{st["name"]}: a short guide to filing a complaint, to print and hand out')}</li>"
+                             for st in self.states if st.get("process"))
+            body.append('<section class="sec"><h2>For community groups, reporters and researchers</h2>'
+                        '<p class="sub">Everything here is free to print, quote and reuse with credit.</p><ul class="links">'
+                        + guides
+                        + f"<li>{self.a(cur, 'data/', 'Use the data')} <span class=\"n\">every count to download, and what each column holds</span></li>"
+                        + f"<li>{self.a(cur, 'findings/', 'What the records show')} <span class=\"n\">the main figures on one page, ready to quote</span></li>"
+                        + f"<li>{self.a(cur, 'words/', 'What the words mean')} <span class=\"n\">insurance terms in everyday language</span></li>"
+                        + "</ul></section>")
         if not self.preview:
             asked = "".join(f"<li>{self.a(cur, to, esc(q))}</li>" for st in self.states for q, to in self.asked(st))
             body.append('<section class="sec"><h2>Common questions</h2><p class="sub">Answered from each state\'s own records, '
@@ -2498,7 +2784,9 @@ class Site:
         cur = "method/"
         parts = ['<section class="head"><p class="kicker">Definitions, sources and limits</p><h1>How to read these numbers</h1>'
                  '<p class="lead">Every figure on this site is counted from records that state insurance departments publish themselves. '
-                 "Nothing is estimated or modeled.</p></section>",
+                 "Nothing is estimated or modeled.</p>"
+                 f'<p class="lead">{self.a(cur, "words/", "The words in everyday language")} · '
+                 f'{self.a(cur, "data/", "The numbers to download")}</p></section>',
                  '<section class="sec"><h2>What the numbers can and cannot tell you</h2><div class="prose"><ul>'
                  "<li>A complaint that ended with payment does not prove the complaint caused the payment. Some of those claims would have been paid anyway.</li>"
                  "<li>Past outcomes do not predict the outcome of your complaint.</li>"
@@ -2615,12 +2903,12 @@ class Site:
                 rates = ln.get("rates")
                 if rates:
                     items.append(f"For {rates['year']}, the state counts {num(rates['complaints'])} confirmed complaints against {adj} insurers, "
-                                 f"or <b>{rate_text(rates['rate'])}</b> for every 100,000 policies in force. {len(rates['rows'])} insurers had "
+                                 f"or <b>{rate_text(rates['rate'])}</b> for every 100,000 active policies. {len(rates['rows'])} insurers had "
                                  f"at least {num(rates['floor'])} policies. {self.rate_spread(rates)} "
                                  + self.rates_link(cur, st, ln, "See complaints per policy") + ".")
                 parts.append(f'<section class="sec"><h2>{esc(st["name"])} · {esc(ln["name"])}</h2><div class="prose"><ul>'
                              + "".join(f"<li>{i}</li>" for i in items) + "</ul><p>"
-                             + self.a(cur, self.p_line(st, ln), "The full ledger") + " · "
+                             + self.a(cur, self.p_line(st, ln), "Every insurer and every problem") + " · "
                              + self.a(cur, self.p_line(st, ln) + "insurers.csv", "Company table (CSV)") + "</p></div></section>")
         parts.append('<section class="sec"><h2>How to read and cite these</h2><div class="prose">'
                      "<p>The outcomes are each state's own labels. A complaint that ended with payment does not prove the complaint caused "
@@ -2642,7 +2930,7 @@ class Site:
                         "by this site.</li>")
         if self.quote_links:
             lines = " and ".join(LINES[key]["name"].lower() for key in LINES if key in self.quote_links)
-            ways.append(f"<li><b>Paid links.</b> The company pages and ledgers for {lines} carry one box marked "
+            ways.append(f"<li><b>Paid links.</b> The company pages and the pages that list insurers for {lines} carry one box marked "
                         f"&ldquo;Paid link&rdquo;. It leads to another site where you can ask for insurance quotes. {SITE_NAME} "
                         "may be paid when you ask for quotes through that link. The box names no insurance company.</li>")
         return ('<section class="sec"><h2>Advertising and paid links</h2><div class="prose">'
@@ -2670,7 +2958,7 @@ class Site:
                 '<section class="sec"><h2>How it is checked</h2><div class="prose"><ul>'
                 "<li>Before anything is published, the program runs its tests, rebuilds the site and checks every link. If a state's file is smaller than expected, out of date, or gives impossible counts, nothing is published and the last good pages stay up.</li>"
                 "<li>For Texas auto and home insurers, the state's own yearly count of confirmed complaints is set against the count this site makes from the complaint records.</li>"
-                f'<li>Anyone can repeat the counts. Each ledger can be downloaded as a file, and the program is public at <a href="{REPO_URL}">{esc(REPO_URL.split("//", 1)[1])}</a>.</li>'
+                f'<li>Anyone can repeat the counts. Each table of insurers can be downloaded as a file, and the program is public at <a href="{REPO_URL}">{esc(REPO_URL.split("//", 1)[1])}</a>.</li>'
                 f"<li>If a figure here ever differs from a state's own file, the state's file is right. Write to {MAIL} and it will be corrected.</li>"
                 "</ul></div></section>"
                 + self.paid_section() +
@@ -2781,6 +3069,8 @@ class Site:
             out.append("")
         out += ["## Reading the numbers", "",
                 link("How to read these numbers", "method/", "definitions, sources and limits"),
+                link("What the words mean", "words/", "insurance and complaint-record words in everyday language"),
+                link("Use the data", "data/", "every count as CSV: by insurer, by problem and by year, with what each column holds"),
                 link("Findings", "findings/", "the main figures for each state on one page"),
                 link("File a complaint", "file-a-complaint/", "where to file in each state, and a builder that drafts the summary"),
                 link("About", "about/", "who runs the site and how it is paid"), ""]
@@ -2803,6 +3093,7 @@ class Site:
                 self.family_page(st, fam)
             for rv in st.get("reviews", ()):
                 self.review_page(st, rv)
+            self.handout_page(st)
             for ln in st["lines"].values():
                 self.line_page(st, ln)
                 self.rank_page(st, ln)
@@ -2813,6 +3104,8 @@ class Site:
                     self.topic_page(st, ln, t)
         self.file_page()
         self.method_page()
+        self.words_page()
+        self.data_page()
         self.findings_page()
         self.about_page()
         self.privacy_page()

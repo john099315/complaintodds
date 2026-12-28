@@ -70,6 +70,21 @@ ended, how long they took, what they were about and which insurers' counts moved
 The rules are in `reviews()` in `odds/shape.py`, and the page is `review_page()` in `odds/render.py`.
 The pages state what the records show and say plainly that the records do not give reasons.
 
+## Plain words, files to download and a guide to print
+
+- `/words/` puts insurance and complaint-record words into everyday language. Each state's outcome labels come
+  from the `plain` list in its config, the same list that feeds the "What these words mean" key under the bars
+  on insurer, problem and type-of-insurance pages. The exact definitions stay on `/method/`.
+- `/data/` offers every count in three files of one shape (`insurers.csv`, `problems.csv`, `years.csv`): one row
+  for each group of complaints and each way they ended. The page says what each column holds and how to cite.
+  A share is left empty for a group of fewer than 20 complaints, as on the pages.
+- `/texas/complaint-guide/` and `/connecticut/complaint-guide/` are short guides to filing, meant to be printed
+  and handed out. They print on one sheet, front and back. Any page prints without its menus and buttons
+  (the `@media print` rules at the end of `assets/site.css`).
+- Where a reader meets an insider term, the page says it plainly first: "the state found the company in the
+  wrong" for a confirmed complaint, "active policies" for policies in force, "the first page of your policy" for
+  the declarations page.
+
 ## Page titles and what search engines read
 
 - A company page's title says "complaints" straight after the name, then the key figure, the state and the line:

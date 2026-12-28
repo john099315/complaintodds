@@ -198,3 +198,26 @@ td[data-l]::before{content:attr(data-l);display:block;white-space:normal;font:50
 .ybrow .meter{padding:5px 0}.ybrow .track{height:10px}
 .meter.mag .track{background:none}
 @media (min-width:700px){.ybars.two{grid-template-columns:repeat(2,1fr)}}
+/* what the words under the bars mean, folded away until asked for */
+details.key{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:14.5px;line-height:1.5}
+details.key summary{cursor:pointer;font-weight:600;color:var(--blue)}
+details.key ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;max-width:70ch}
+details.key p{margin-top:10px}
+.words li{scroll-margin-top:12px}
+code{font:500 13px/1.4 var(--mono)}
+/* on paper: the words and the numbers, without the menus and buttons */
+@media print{
+:root{--plane:#fff;--surface:#fff;--ink:#000;--ink-2:#333;--line:#999;--blue:#000}
+body{background:#fff;font-size:10pt;line-height:1.35}
+.mast .nav,.crumbs,.foot nav,.cta,.btn,#tip,ins,details.key,.more{display:none!important}
+.wrap{max-width:none;padding:0}
+a{color:inherit;text-decoration:none}
+.mast{padding:0 0 6px}.head{padding:8px 0 10px}.head h1{font-size:20pt}.head .lead{margin-top:6px}
+.sec{padding:8px 0}.sec h2{font-size:13pt;margin-bottom:4px}.sec h3{font-size:11pt;margin:8px 0 4px}
+.steps{margin-bottom:4px;gap:5px}.steps li::before{font-size:14pt}
+.lead,.sub,.note,.prose,.prose ul,.steps,.steps li span{max-width:none}
+.lead{font-size:10.5pt}.sub{margin-bottom:6px}.steps li{margin-bottom:4px}.prose li{margin-bottom:2px}
+main:has(.guide)~.foot{display:none}
+.scroll{overflow:visible}
+tr,li,.card,.yb{break-inside:avoid}
+}
