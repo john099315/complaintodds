@@ -7,13 +7,14 @@ import io
 import json
 import re
 from collections import Counter, OrderedDict
+from datetime import date
 from urllib.parse import urlencode, urlparse
 
 from . import config, deadlines
 from .config import FAMILIES_READ
 from .config import (CELL_MIN, COMPANY_TITLE_MAX, CONTACT_EMAIL, FIND_DEFAULT, LICENSE_NAME, LICENSE_URL, LINES, REPO_URL, SITE_NAME,
                      SITE_URL, TITLE_MAX, TOPICS, WHO_RUNS)
-from .model import name_forms, pct, per_100k
+from .model import Tally, name_forms, pct, per_100k
 from .shape import topic_label
 from .tips import tips
 
@@ -183,6 +184,46 @@ def year_change(st, years):
     so_far = " so far" if y == st["to"].year and (st["to"].month, st["to"].day) != (12, 31) else ""
     return (f"In {y}{so_far} the share was {pc(now.rate(prim))} of {counted(now.n, 'complaint')}, {move} "
             f"{pc(before.rate(prim))} of {num(before.n)} in {y - 1}.")
+
+
+def moved(now, before):
+    """The change from one count to a later one as a whole percentage with its sign. None when there was nothing before."""
+    if not before:
+        return None
+    p = int(abs(now - before) * 100 / before + 0.5)
+    return p if now >= before else -p
+
+
+def moved_text(now, before):
+    """The same change for a table cell: '+26%', '&minus;13%', '0%'. A dash when there was nothing before."""
+    p = moved(now, before)
+    if p is None:
+        return "&ndash;"
+    return "0%" if p == 0 else f"{'+' if p > 0 else '&minus;'}{abs(p)}%"
+
+
+def more_or_fewer(now, before):
+    """The same change in words that lead into what it is set against: '26% more than', '13% fewer than'."""
+    p = moved(now, before)
+    if now == before:
+        return "the same number as"
+    if not p:
+        return "almost the same number as" if p == 0 else "more than"
+    return f"{abs(p)}% {'more' if p > 0 else 'fewer'} than"
+
+
+def up_or_down(now, before):
+    """The same change after a name, in a list: 'up 26%', 'down 13%', 'unchanged'."""
+    p = moved(now, before)
+    return "unchanged" if not p else f"{'up' if p > 0 else 'down'} {abs(p)}%"
+
+
+def days_cell(tally, lab):
+    """Half of a group's complaints were closed within this many days. A dash for a group too small to say."""
+    d = tally.median_days()
+    if d is None or tally.timed() < CELL_MIN:
+        return td("&ndash;", "num", "", lab)
+    return td(days_text(d), "num", f"{d:g}", lab)
 
 
 # ---------- components ----------
@@ -404,6 +445,10 @@ class Site:
     @staticmethod
     def p_family(st, fam):
         return f"{st['slug']}/{fam['slug']}/"
+
+    @staticmethod
+    def p_review(st, year):
+        return f"{st['slug']}/{year}/"
 
     @staticmethod
     def p_works(st):
@@ -1369,6 +1414,258 @@ class Site:
                 "spread over several pages. These pages add each one up.</p>"
                 f'<ul class="links">{items}</ul></section>')
 
+    # ---------- a year set against the years before it ----------
+    @staticmethod
+    def review_lines(st, rv):
+        """The lines of a state with enough complaints in the year and in the year before it for the two to be compared."""
+        counts = lambda ln: [ln["review"][rv["part"]].get(y, Tally()).n for y in (rv["year"], rv["year"] - 1)]      # noqa: E731
+        return [ln for ln in st["lines"].values() if min(counts(ln)) >= CELL_MIN]
+
+    @staticmethod
+    def review_words(st, rv):
+        """When the year's complaints were closed, and the same for the year before: two phrases that start with a preposition."""
+        if rv["part"] == "early":
+            return f"between January 1 and {long_date(st['to'])}", f"in the same days of {rv['year'] - 1}"
+        return f"in {rv['year']}", f"in {rv['year'] - 1}"
+
+    def review_total(self, st, rv):
+        """Complaints closed in the year and in the year before it, over the lines the page compares."""
+        tallies = [ln["review"][rv["part"]] for ln in self.review_lines(st, rv)]
+        return sum(t[rv["year"]].n for t in tallies), sum(t[rv["year"] - 1].n for t in tallies)
+
+    def review_sentence(self, st, rv):
+        """A year in one sentence, for the pages that lead to its page."""
+        now, before = self.review_total(st, rv)
+        in_y, in_b = self.review_words(st, rv)
+        return f"{num(now)} complaints closed {in_y}, {more_or_fewer(now, before)} {in_b}."
+
+    def review_facts(self, cur, st, rv):
+        """A year's main figures as plain statements for the findings page, each one also on the year's own page."""
+        lines = self.review_lines(st, rv)
+        Y, part, prim = rv["year"], rv["part"], st["primary"]
+        in_y, in_b = self.review_words(st, rv)
+        now, before = self.review_total(st, rv)
+        pair = lambda ln: (ln["review"][part][Y], ln["review"][part][Y - 1])      # noqa: E731
+        facts = [f"The {esc(st['regulator'])} closed <b>{num(now)}</b> complaints against insurers {in_y}, "
+                 f"{more_or_fewer(now, before)} {in_b} ({num(before)})."]
+        if len(lines) > 1:
+            facts.append("By type of insurance: " + "; ".join(
+                f"{ln['adj']} {up_or_down(pair(ln)[0].n, pair(ln)[1].n)}, {num(pair(ln)[0].n)} against {num(pair(ln)[1].n)}"
+                for ln in lines) + ".")
+        shares = []
+        for ln in lines:
+            t1, t0 = pair(ln)
+            d = int(t1.rate(prim) + 0.5) - int(t0.rate(prim) + 0.5)
+            shares.append(f"{ln['adj']} {pc(t1.rate(prim))}" + (", unchanged" if d == 0 else
+                                                              f", {'up' if d > 0 else 'down'} {points(d)} from {pc(t0.rate(prim))}"))
+        facts.append(f"Share that {st['primary_phrase']}: " + "; ".join(shares) + ".")
+        waits = [(ln, pair(ln)) for ln in lines if min(pair(ln)[0].timed(), pair(ln)[1].timed()) >= CELL_MIN]
+        if waits:
+            facts.append("Days within which half of the complaints were closed, counted from filing: " + "; ".join(
+                f"{ln['adj']} {int(t1.median_days() + 0.5)}, against {int(t0.median_days() + 0.5)}" for ln, (t1, t0) in waits) + ".")
+        return facts
+
+    def home_reviews(self, cur):
+        """The home page's way in to each state's newest year page. Nothing when there are none."""
+        found = [(st, rv) for st in self.states for rv in st.get("reviews", ())[:1] if self.review_lines(st, rv)]
+        if not found or self.preview:
+            return ""
+        items = "".join(f'<li>{self.a(cur, self.p_review(st, rv["year"]), f"{st["name"]} insurance complaints in {rv["year"]}")} '
+                        f'<span class="n">{esc(self.review_sentence(st, rv))}</span></li>' for st, rv in found)
+        return ('<section class="sec"><h2>The year in numbers</h2><p class="sub">Each state\'s newest year set against the one '
+                f'before it.</p><ul class="links">{items}</ul></section>')
+
+    def reviews_block(self, cur, st):
+        """The state page's way in to its year pages. Nothing when the state has none."""
+        found = [rv for rv in st.get("reviews", ()) if self.review_lines(st, rv)]
+        if not found or self.preview:
+            return ""
+        items = "".join(f'<li>{self.a(cur, self.p_review(st, rv["year"]), f"{st["name"]} insurance complaints in {rv["year"]}")} '
+                        f'<span class="n">{esc(self.review_sentence(st, rv))}</span></li>' for rv in found)
+        return ('<section class="sec"><h2>Year by year</h2>'
+                '<p class="sub">Each year set against the one before it: how many complaints the state closed, how they ended, '
+                f'what they were about and which insurers they named.</p><ul class="links">{items}</ul></section>')
+
+    def review_page(self, st, rv):
+        """One year of a state's complaints against the years before: how many, how they ended, about what, naming whom."""
+        lines = self.review_lines(st, rv)
+        if not lines:
+            return
+        cur = self.p_review(st, rv["year"])
+        state, prim, reg, to = st["name"], st["primary"], st["regulator"], st["to"]
+        Y, part = rv["year"], rv["part"]
+        B, early = Y - 1, part == "early"
+        in_y, in_b = self.review_words(st, rv)
+        b_head = f"{B}, same days" if early else str(B)          # the column of the year before
+        y_word = f"{Y} so far" if early else str(Y)
+        days = f"January 1 to {to:%B} {to.day}"
+        short = st["short"][prim]
+
+        def T(ln, y):
+            return ln["review"][part].get(y, Tally())
+
+        now, before = self.review_total(st, rv)
+        kinds = [ln["adj"] for ln in lines]
+        kinds = kinds[0] if len(kinds) == 1 else ", ".join(kinds[:-1]) + " and " + kinds[-1]
+        head = [f'<section class="head"><p class="kicker">{esc(state)} · complaints closed '
+                f'{days + ", " + str(Y) if early else "in " + str(Y)}</p><h1>{esc(state)} insurance complaints in {Y}</h1>'
+                f'<p class="lead">The {esc(reg)} closed <b>{num(now)}</b> complaints against {kinds} insurers {in_y}. That is '
+                f"{more_or_fewer(now, before)} {in_b}, when it closed {num(before)}.</p>"]
+        if len(lines) > 1:
+            head.append('<p class="lead">By type of insurance: '
+                        + ", ".join(f"{ln['adj']} {up_or_down(T(ln, Y).n, T(ln, B).n)}" for ln in lines) + ".</p>")
+        first = lines[0]
+        d1, d0 = T(first, Y).median_days(), T(first, B).median_days()
+        if d1 is not None and d0 is not None and min(T(first, Y).timed(), T(first, B).timed()) >= CELL_MIN:
+            same = int(d1 + 0.5) == int(d0 + 0.5)
+            head.append(f'<p class="lead">Half of the {first["adj"]} insurance complaints closed in {y_word} had been open '
+                        f"{days_text(d1)} or less. {in_b[0].upper() + in_b[1:]} the figure was "
+                        f"{'the same' if same else days_text(d0)}.</p>")
+        if early:
+            head.append(f'<p class="lead">The year is not over in the records, which run through {long_date(to)}. Every year on '
+                        f"this page is counted over the same days, {days}.</p>")
+        body = ["".join(head) + "</section>"]
+
+        # ---- how many
+        rows = [[td(self.a(cur, self.p_line(st, ln), esc(ln["name"])), "name", ln["name"]),
+                 td(num(T(ln, Y).n), "num", T(ln, Y).n, str(Y)), td(num(T(ln, B).n), "num", T(ln, B).n, b_head),
+                 td(moved_text(T(ln, Y).n, T(ln, B).n), "num", moved(T(ln, Y).n, T(ln, B).n), "Change")] for ln in lines]
+        if len(lines) > 1:
+            rows.append([td("All of these", "name", "~"), td(num(now), "num", now, str(Y)), td(num(before), "num", before, b_head),
+                         td(moved_text(now, before), "num", moved(now, before), "Change")])
+        body.append('<section class="sec"><h2>How many complaints</h2>'
+                    + table(f"{state} · complaints closed {days + ' of each year' if early else 'in each year'}",
+                            [("Type of insurance", "", "text"), (str(Y), "num", "num"), (b_head, "num", "num"), ("Change", "num", "num")],
+                            rows) + "</section>")
+
+        # ---- how they ended, and how long they took
+        rows, notes = [], []
+        short = st["title_phrase"].capitalize()        # the outcome in the fewest accurate words, for column heads
+        for ln in lines:
+            t1, t0 = T(ln, Y), T(ln, B)
+            rows.append([td(self.a(cur, self.p_line(st, ln), esc(ln["name"])), "name", ln["name"]),
+                         bar_td(t1.m[prim], t1.n, f"{short}, {Y}", t0.rate(prim), b_head),
+                         td(pc(t0.rate(prim)), "num", f"{t0.rate(prim):.3f}", f"{short}, {B}"),
+                         days_cell(t1, f"Half closed within, {Y}"), days_cell(t0, f"Half closed within, {B}")])
+            d = int(t1.rate(prim) + 0.5) - int(t0.rate(prim) + 0.5)
+            went = "the same as" if d == 0 else f"{'up' if d > 0 else 'down'} {points(d)} from"
+            note = (f"<b>{esc(ln['name'])}.</b> {pc(t1.rate(prim))} {st['primary_phrase']}, {went} "
+                    f"{'' if d == 0 else pc(t0.rate(prim)) + ' '}{in_b}.")
+            others = [(abs(t1.rate(k) - t0.rate(k)), k) for k in st["metrics"] if k != prim and max(t1.m[k], t0.m[k]) >= CELL_MIN]
+            if others and max(others)[0] >= 3:
+                k = max(others)[1]
+                note += (f" Of the state's other labels, the one that moved most was {esc(st['metrics'][k].lower())}: "
+                         f"{num(t1.m[k])} complaints ({pc(t1.rate(k))}), against {num(t0.m[k])} ({pc(t0.rate(k))}).")
+            notes.append(f"<li>{note}</li>")
+        body.append('<section class="sec"><h2>How they ended, and how long they took</h2>'
+                    f'<p class="sub">The share that {st["primary_phrase"]}, and the number of days within which half of the '
+                    f'complaints were closed, counted from the day each was filed.{" Both years are counted over the same days." if early else ""}</p>'
+                    + table(f"{state} · {y_word} against {b_head}",
+                            [("Type of insurance", "", "text"), (f"{short}, {Y}", "", "num"), (f"{short}, {B}", "num", "num"),
+                             (f"Half closed within, {Y}", "num", "num"), (f"Half closed within, {B}", "num", "num")], rows)
+                    + tick_note(f"Dashed tick: the same share {in_b}.")
+                    + f'<div class="prose" style="margin-top:16px"><ul>{"".join(notes)}</ul></div></section>')
+
+        # ---- every whole year the window holds, a column for each line
+        shown = [y for y in rv["years"] if all(T(ln, y).n >= CELL_MIN for ln in lines)]
+        if len(shown) > 1:
+            label = lambda y: f"{y} so far" if early and y == Y else str(y)      # noqa: E731
+            heads = [("Year closed", "", "text")] + [(ln["name"], "num", "num") for ln in lines]
+            each = "of each year" if early else "in each year"
+            grids = [
+                ("Complaints closed", f"{state} · complaints closed {days + ' ' + each if early else each}",
+                 lambda t, ln: td(num(t.n), "num", t.n, ln["name"])),
+                (st["short"][prim], f"{state} · share of complaints that {st['primary_phrase']}",
+                 lambda t, ln: td(pc(t.rate(prim)), "num", f"{t.rate(prim):.3f}", ln["name"])),
+                ("Days within which half were closed", f"{state} · days from filing to closing, for half of the complaints",
+                 lambda t, ln: days_cell(t, ln["name"])),
+            ]
+            out = "".join(f'<h3 class="q">{esc(h)}</h3>'
+                          + table(cap, heads, [[td(label(y), "name", y)] + [cell(T(ln, y), ln) for ln in lines] for y in shown])
+                          for h, cap, cell in grids)
+            body.append('<section class="sec"><h2>Year by year</h2>'
+                        f'<p class="sub">Each year these pages cover{", over the same days of each year" if early else ""}. '
+                        "The page for each type of insurance gives every outcome the state records, year by year.</p>"
+                        + out + "</section>")
+
+        # ---- what the complaints were about
+        out = []
+        for ln in lines:
+            t1, t0 = ln["review_topics"][part].get(Y, {}), ln["review_topics"][part].get(B, {})
+            n = lambda src, t: src[t].n if t in src else 0      # noqa: E731
+            found = sorted((t for t in ln["topics"] if max(n(t1, t), n(t0, t)) >= CELL_MIN), key=lambda t: -n(t1, t))[:8]
+            rows = []
+            for t in found:
+                label = topic_label(ln["key"], t)
+                name = self.a(cur, self.p_topic(st, ln, t), esc(label)) if t in ln["topic_pages"] else esc(label)
+                rows.append([td(name, "name", label), td(num(n(t1, t)), "num", n(t1, t), str(Y)),
+                             td(num(n(t0, t)), "num", n(t0, t), b_head),
+                             td(moved_text(n(t1, t), n(t0, t)), "num", moved(n(t1, t), n(t0, t)), "Change")])
+            if len(rows) > 1:
+                out.append(f'<h3 class="q">{esc(ln["name"])}</h3>'
+                           + table(f"{state} · {ln['name']} · the problems named most often in {y_word}",
+                                   [("Problem or claim type", "", "text"), (str(Y), "num", "num"), (b_head, "num", "num"),
+                                    ("Change", "num", "num")], rows))
+        if out:
+            body.append('<section class="sec"><h2>What the complaints were about</h2>'
+                        f'<p class="sub">The problems named most often in {y_word}, each set against {in_b[3:]}. One complaint '
+                        "can fall in more than one group, so the rows add up to more than the total.</p>" + "".join(out) + "</section>")
+
+        # ---- the insurers whose counts moved most
+        out = []
+        for ln in lines:
+            pairs = []
+            for co in ln["companies"]:
+                a, b = co["review"][part].get(Y, Tally()).n, co["review"][part].get(B, Tally()).n
+                if max(a, b) >= st["min_company"] and a != b:
+                    pairs.append((a - b, co, a, b))
+            ups = sorted((x for x in pairs if x[0] > 0), key=lambda x: (-x[0], x[1]["name"]))[:5]
+            downs = sorted((x for x in pairs if x[0] < 0), key=lambda x: (x[0], x[1]["name"]))[:5]
+            rows = [[self.co_td(cur, st, ln, co), td(num(a), "num", a, str(Y)), td(num(b), "num", b, b_head),
+                     td(f"{'+' if diff > 0 else '&minus;'}{num(abs(diff))}", "num", diff, "Change in complaints"),
+                     # a percentage of a handful of complaints says little, so it is left out below CELL_MIN
+                     td(moved_text(a, b) if b >= CELL_MIN else "&ndash;", "num", moved(a, b) if b >= CELL_MIN else "", "Change")]
+                    for diff, co, a, b in ups + downs[::-1]]
+            if len(rows) > 1:
+                out.append(f'<h3 class="q">{esc(ln["name"])}</h3>'
+                           + table(f"{state} · {ln['name']} · the largest rises and falls, {y_word} against {b_head}",
+                                   [("Company", "", "text"), (str(Y), "num", "num"), (b_head, "num", "num"),
+                                    ("Change in complaints", "num", "num"), ("Change", "num", "num")], rows)
+                           + ('<p class="more">' + self.rates_link(cur, st, ln, f"{state} {ln['adj']} insurers by complaints per policy")
+                              + "</p>" if ln.get("rates") else ""))
+        if out:
+            body.append('<section class="sec"><h2>Insurers with the largest rises and falls</h2>'
+                        f'<p class="sub">Up to five companies with the largest rise in complaints and five with the largest fall, among '
+                        f'those with at least {st["min_company"]} complaints in either year. A count is not a grade: a company that '
+                        "insures more people draws more complaints, and these counts are not set against the number of policies. "
+                        "A complaint that names two companies is counted for each.</p>" + "".join(out) + "</section>")
+
+        # ---- how to read it
+        notes = ["A complaint is counted in the year the department closed it, not the year it was filed. Complaints that are "
+                 "still open are not in the records, and a year in which the department closes complaints faster takes in "
+                 "some that would otherwise have closed the year after."]
+        if early:
+            notes.append(f"{Y} is counted through {long_date(to)}, the newest day in the records, and every other year over "
+                         f"the same days, {days}. The figures on this page change as the last days of the year are added.")
+        notes += ["A complaint about two types of insurance is counted under each.",
+                  "The outcomes are the state's own labels on its own records. The records do not say why a share moved. A "
+                  "change in how the department labels complaints shows up here in the same way as a change in what insurers did.",
+                  "A complaint that ended with payment does not prove the complaint caused the payment. "
+                  + self.a(cur, "method/", "How each outcome is defined") + "."]
+        body.append('<section class="sec"><h2>How to read these figures</h2><div class="prose"><ul>'
+                    + "".join(f"<li>{x}</li>" for x in notes) + "</ul></div></section>")
+        others = [o for o in st["reviews"] if o is not rv and self.review_lines(st, o)]
+        items = "".join(f'<li>{self.a(cur, self.p_review(st, o["year"]), f"{state} insurance complaints in {o["year"]}")}</li>' for o in others)
+        items += "".join(f"<li>{self.a(cur, to_, esc(q))}</li>" for q, to_ in self.asked(st))
+        items += "".join("<li>" + self.a(cur, self.p_line(st, ln), esc(f"{state} {ln['adj']} insurance complaints, insurer by insurer"))
+                         + "</li>" for ln in st["lines"].values())
+        body.append(f'<section class="sec"><h2>More on {esc(state)} complaints</h2><ul class="links">{items}</ul></section>')
+        body.append(self.source_note(cur, st))
+        title = fit(f"{state} insurance complaints in {Y}: the year in numbers", f"{state} insurance complaints in {Y}")
+        desc = (f"The {reg} closed {num(now)} complaints against insurers {in_y}, {more_or_fewer(now, before)} {in_b}. "
+                "By type of insurance, problem and insurer.")
+        self.emit(cur, title, desc, "\n".join(body), [(state, self.p_state(st)), (str(Y), cur)], st=st)
+
     def state_page(self, st):
         cur = self.p_state(st)
         state, prim = st["name"], st["primary"]
@@ -1389,6 +1686,7 @@ class Site:
                 + '<p class="more">' + self.a(cur, self.p_line(st, ln), "All %d companies and every claim type" % len(ln["companies"]))
                 + (" · " + self.rates_link(cur, st, ln, "Insurers by complaints per policy") if ln.get("rates") else "") + "</p></section>")
         body.append(self.families_block(cur, st))
+        body.append(self.reviews_block(cur, st))
         qa = self.short_answers(st)
         if self.p_third(st):
             qa.append(self.third_answer(st))
@@ -1419,20 +1717,69 @@ class Site:
         else:
             works = (f"It depends on the type of insurance and on the problem: the share of complaints that {st['primary_phrase']} "
                      f"ran from {pc(lo['all'].rate(prim))} for {lo['name'].lower()} to {pc(hi['all'].rate(prim))} for {hi['name'].lower()}.")
-        waits = sorted(int(d + 0.5) for d in (ln["all"].median_days() for ln in st["lines"].values()) if d is not None)
-        if not waits:
-            took = "The records used here do not carry the dates needed to say."
-        elif waits[0] == waits[-1]:
-            took = f"Half of the complaints were closed within {counted(waits[0], 'day')} of being filed."
-        else:
-            span = "or" if waits[-1] - waits[0] == 1 else "to"
-            took = (f"Half of the complaints were closed within {waits[0]} {span} {waits[-1]} days of being filed, depending on "
-                    "the type of insurance.")
+        took = " ".join(x for x in (self.wait_text(st), self.recent_wait_text(st)) if x)
         after = (st.get("process") or {}).get("summary") or "The department sends your complaint to the company and reviews its response."
         (q1, to1), (q2, to2), (q3, to3) = self.questions(st)
         return [(q1, works, "See the figures by problem and by insurer", to1),
                 (q2, took, "See the share closed within 30, 60 and 90 days", to2),
                 (q3, after, "See each step, and what the records show", to3)]
+
+    @staticmethod
+    def wait_text(st):
+        """How long a complaint took over the whole window, in one sentence."""
+        waits = sorted(int(d + 0.5) for d in (ln["all"].median_days() for ln in st["lines"].values()) if d is not None)
+        if not waits:
+            return "The records used here do not carry the dates needed to say."
+        if waits[0] == waits[-1]:
+            return f"Half of the complaints were closed within {counted(waits[0], 'day')} of being filed."
+        span = "or" if waits[-1] - waits[0] == 1 else "to"
+        return (f"Half of the complaints were closed within {waits[0]} {span} {waits[-1]} days of being filed, depending on "
+                "the type of insurance.")
+
+    @staticmethod
+    def recent_waits(st):
+        """The same wait for the newest year in which every line has at least 100 dated complaints.
+
+        Returns (the year in words, each line's median in whole days, shortest first), or None.
+        """
+        to = st["to"]
+        for y in (to.year, to.year - 1):
+            tallies = [ln["review"]["whole"].get(y) for ln in st["lines"].values()]
+            if tallies and all(t is not None and t.timed() >= 100 for t in tallies):
+                running = y == to.year and (to.month, to.day) != (12, 31)
+                return (f"{y} so far" if running else str(y)), sorted(int(t.median_days() + 0.5) for t in tallies)
+        return None
+
+    def recent_wait_text(self, st):
+        """One sentence on the newest year's wait, to follow the sentence on the whole window. Nothing when it cannot be said."""
+        recent = self.recent_waits(st)
+        if not recent or not any(ln["all"].median_days() is not None for ln in st["lines"].values()):
+            return ""
+        lo, hi = recent[1][0], recent[1][-1]
+        days = counted(lo, "day") if lo == hi else f"{lo} {'or' if hi - lo == 1 else 'to'} {hi} days"
+        return f"For complaints closed in {recent[0]} it was {days}."
+
+    def wait_years(self, st):
+        """The time page's table of the wait by the year a complaint was closed, a column for each line. Nothing without two years."""
+        lines = list(st["lines"].values())
+        years = [y for y in range(st["from"].year, st["to"].year + 1) if date(y, 1, 1) >= st["from"]]
+        running = (st["to"].month, st["to"].day) != (12, 31)
+        rows = []
+        for y in years:
+            tallies = [ln["review"]["whole"].get(y, Tally()) for ln in lines]
+            if all(t.timed() < CELL_MIN for t in tallies):
+                continue
+            label = f"{y} so far" if running and y == st["to"].year else str(y)
+            rows.append([td(label, "name", y)] + [days_cell(t, ln["name"]) for t, ln in zip(tallies, lines)])
+        if len(rows) < 2:
+            return ""
+        heads = [("Year closed", "", "text")] + [(ln["name"], "num", "num") for ln in lines]
+        return ('<section class="sec"><h2>By the year the complaint was closed</h2>'
+                '<p class="sub">The number of days within which half of the complaints were closed, counted from the day each was '
+                "filed. The pace has not been the same from year to year, so the newest year says more about a complaint filed "
+                "now than the four years together.</p>"
+                + table(f"{st['name']} · days within which half were closed · by the year the complaint was closed", heads, rows)
+                + "</section>")
 
     @staticmethod
     def src(st, key, full=False):
@@ -1551,7 +1898,8 @@ class Site:
         """How long does a complaint take? Median days from filing to closing, and the share closed within 30, 60 and 90."""
         cur = self.p_time(st)
         state, reg = st["name"], st["regulator"]
-        question, answer = self.short_answers(st)[1][:2]
+        question = self.short_answers(st)[1][0]
+        answer, recent = self.wait_text(st), self.recent_wait_text(st)
         limits = (30, 60, 90)
         heads = ([("Type of insurance", "", "text"), ("Complaints with both dates", "num", "num"), ("Half closed within", "num", "num")]
                  + [(f"Closed within {d} days", "num", "num") for d in limits])
@@ -1574,11 +1922,13 @@ class Site:
         body = [
             f'<section class="head"><p class="kicker">{esc(state)} · {window(st)}</p><h1>{esc(question)}</h1>'
             f'<p class="lead">{esc(answer)} The other half took longer.</p>'
+            + (f'<p class="lead">{esc(recent)}</p>' if recent else "")
             + (f'<p class="lead">{esc(said[0])} {self.src(st, said[1], full=True)}</p>' if said else "") + "</section>",
             '<section class="sec"><h2>By type of insurance</h2>'
             f'<p class="sub">Days from the date the {esc(reg)} recorded the complaint to the date it closed it, for complaints '
             f"closed {month_year(st['from'])} to {long_date(st['to'])}.</p>"
             + table(f"{state} · days from filing to closing · {window(st)}", heads, rows) + "</section>",
+            self.wait_years(st),
             '<section class="sec"><h2>How to read these figures</h2><div class="prose"><ul>'
             "<li>The count starts when the department records the complaint. Time spent with the company before that is not in it.</li>"
             "<li>Only closed complaints are counted. Recent complaints that are still open will add to the longer times once "
@@ -2059,6 +2409,7 @@ class Site:
             body.append('<section class="sec"><h2>File yours</h2><p class="sub">Filing with your state insurance department costs nothing. '
                         "The department forwards your complaint to the company and reviews its response.</p>"
                         f'<div class="cta"><a class="btn solid" href="{self.rel(cur, "file-a-complaint/")}">Write my complaint summary</a></div></section>')
+        body.append(self.home_reviews(cur))
         if not self.preview:
             asked = "".join(f"<li>{self.a(cur, to, esc(q))}</li>" for st in self.states for q, to in self.asked(st))
             body.append('<section class="sec"><h2>Common questions</h2><p class="sub">Answered from each state\'s own records, '
@@ -2118,6 +2469,8 @@ class Site:
                  "<li>A company name here is the legal company the state lists. One brand can sell policies through several companies. "
                  "Where a company's policies are sold under one better-known name, its page gives that name under the legal one. "
                  "Where an insurer names its companies on its own website, one page adds them up.</li>"
+                 "<li>A complaint belongs to the year the state closed it. On the pages that set one year against another, a year "
+                 "that is still running is counted through the newest day in the records, and the earlier years over the same days.</li>"
                  f"<li>Percentages are shown only for groups of at least {CELL_MIN} complaints.</li></ul></div></section>"]
         for st in self.states:
             defs = "".join(f"<li><b>{esc(k)}.</b> {esc(v)}</li>" for k, v in st["definitions"])
@@ -2182,6 +2535,15 @@ class Site:
                  '<p class="lead">Every figure below is counted from a state insurance department\'s own complaint file and is recounted '
                  "every week. Use any of them, with a link to the page it comes from.</p>"
                  f'<p class="sub">Questions, corrections and interview requests: {MAIL}</p></section>']
+        for st in self.states:
+            for rv in st.get("reviews", ())[:1]:
+                if not self.review_lines(st, rv):
+                    continue
+                before_words = self.review_words(st, rv)[1][3:]        # "the same days of 2025", "2025"
+                parts.append(f'<section class="sec"><h2>{esc(st["name"])} · {rv["year"]} against {esc(before_words)}</h2>'
+                             '<div class="prose"><ul>' + "".join(f"<li>{f}</li>" for f in self.review_facts(cur, st, rv)) + "</ul><p>"
+                             + self.a(cur, self.p_review(st, rv["year"]),
+                                      f"{st['name']} insurance complaints in {rv['year']}: by problem and by insurer") + "</p></div></section>")
         for st in self.states:
             prim = st["primary"]
             for ln in st["lines"].values():
@@ -2371,6 +2733,8 @@ class Site:
                     out.append(link(f"{state} {ln['adj']} insurers by confirmed complaints per 100,000 policies", self.p_rates(st, ln)))
             out += [link(f"{fam['name']} companies in {state}, added up", self.p_family(st, fam),
                          f"{num(fam['all'].n)} complaints against {fam['count']} companies") for fam in st.get("families", ())]
+            out += [link(f"{state} insurance complaints in {rv['year']}, set against the year before", self.p_review(st, rv["year"]),
+                         self.review_sentence(st, rv).rstrip(".")) for rv in st.get("reviews", ()) if self.review_lines(st, rv)]
             out += [link(q, to) for q, to in self.asked(st)]
             if self.p_deadline(st):
                 out.append(link(f"{state} claim deadline check", self.p_deadline(st),
@@ -2398,6 +2762,8 @@ class Site:
                 self.deadline_page(st)
             for fam in st.get("families", ()):
                 self.family_page(st, fam)
+            for rv in st.get("reviews", ()):
+                self.review_page(st, rv)
             for ln in st["lines"].values():
                 self.line_page(st, ln)
                 self.rank_page(st, ln)

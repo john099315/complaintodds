@@ -51,11 +51,13 @@ def build(rows):
         raise ValueError("Connecticut: no usable rows")
     start = window_start(latest, WINDOW_MONTHS)
 
+    cut = (latest.month, latest.day)       # a complaint closed by this day of its own year is in the "early" part
     raw = defaultdict(RawLine)
     files = {}      # (line, file number) -> merged complaint-level record
     for (file_no, company_name, line), p in pairs.items():
         if p["closed"] < start:
             continue
+        early = (p["closed"].month, p["closed"].day) <= cut
         flags = set()
         if p["amount"] > 0:
             flags.add("money")
@@ -68,18 +70,18 @@ def build(rows):
         days = (p["closed"] - p["opened"]).days if p["opened"] else None
         company = raw[line].company(company_name)
         company["names"][company_name] += 1
-        add(company, flags, p["topics"], p["segs"], p["closed"].year, days, p["amount"])
+        add(company, flags, p["topics"], p["segs"], p["closed"].year, days, p["amount"], early)
         key = (line, file_no)
         f = files.get(key)
         if f is None:
             files[key] = {"flags": set(flags), "topics": set(p["topics"]), "segs": set(p["segs"]),
-                          "year": p["closed"].year, "days": days, "amount": p["amount"]}
+                          "year": p["closed"].year, "days": days, "amount": p["amount"], "early": early}
         else:
             f["flags"] |= flags
             f["topics"] |= p["topics"]
             f["segs"] |= p["segs"]
             f["amount"] += p["amount"]
     for (line, _), f in files.items():
-        add(raw[line], f["flags"], f["topics"], f["segs"], f["year"], f["days"], f["amount"])
+        add(raw[line], f["flags"], f["topics"], f["segs"], f["year"], f["days"], f["amount"], f["early"])
     order = [label for segs in CT_SEGMENTS_BY_LINE.values() for label in segs.values()]
     return assemble(cfg, start, latest, raw, list(dict.fromkeys(order)))

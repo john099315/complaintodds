@@ -14,7 +14,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import build                                          # noqa: E402
 from odds import config, connecticut, deadlines, texas, texas_policies          # noqa: E402
 from odds.model import Tally, clean_name, name_forms, name_key, per_100k, slugify, unique_slugs, window_start   # noqa: E402
-from odds.render import ABOUT, DEADLINE_NOTICE, PAID_LINK, Site, fit, gap, ordinal, rate_text, year_change        # noqa: E402
+from odds.render import (ABOUT, DEADLINE_NOTICE, PAID_LINK, Site, fit, gap, moved, moved_text, more_or_fewer, ordinal,    # noqa: E402
+                         rate_text, up_or_down, year_change)
+from odds.shape import reviews                       # noqa: E402
 from odds.tips import TIPS, TIPS_BY_LINE, tips        # noqa: E402
 
 TX_FIELDS = ["complaint_number", "respondent_name", "complainant_role", "reason", "complaint_confirmed_code", "disposition",
@@ -1717,6 +1719,132 @@ class SearchMarkupTests(Small):
         odd = Site(states(), date(2027, 1, 10), previous={"about/": {"print": dates["about/"]["print"], "date": "yesterday"}, "x": 3})
         odd.build()
         self.assertIn("about/", odd.changed)
+
+
+def year_rows(scale=1):
+    """Texas auto complaints over three years, with the newest record on November 20, 2026.
+
+    Through November 20 of each year: 2024 has 20 complaints, 2025 has 40 (25 settled) and 2026 has 50 (14 settled).
+    2025 has 10 more in December, which a count over the same days leaves out. `scale` multiplies every count.
+    """
+    rows, number = [], iter(range(30000, 39999))
+
+    def add(count, rid, name, disp, **kw):
+        rows.extend(tx_row(next(number), rid, name, disp, **kw) for _ in range(count * scale))
+
+    add(20, 10, ACME, "Claim Settled", closed="2024-03-10", received="2024-02-09")                                       # 30 days
+    add(15, 10, ACME, "Claim Settled", closed="2025-05-10", received="2025-03-01")                                       # 70 days
+    add(15, 10, ACME, "Company Position Upheld", closed="2025-05-10", received="2025-03-01", reason="Denial Of Claim")   # 70 days
+    add(10, 10, ACME, "Claim Settled", closed="2025-12-05", received="2025-11-05")                                       # after the cut
+    add(10, 11, "Beta Lloyds", "Claim Settled", closed="2025-06-01", received="2025-05-02")                              # 30 days
+    add(9, 10, ACME, "Claim Settled", closed="2026-11-20", received="2026-10-31")                                        # 20 days
+    add(36, 10, ACME, "Company Position Upheld", closed="2026-11-20", received="2026-10-31", reason="Denial Of Claim")   # 20 days
+    add(5, 11, "Beta Lloyds", "Claim Settled", closed="2026-06-01", received="2026-05-02")                               # 30 days
+    return rows
+
+
+class YearTests(Small):
+    """A year set against the year before it: over the same days while the year is running, whole once it is over."""
+
+    def site(self, scale=1):
+        state = texas.build(year_rows(scale))
+        return state, Site([state, connecticut.build(bigger_connecticut())], date(2026, 11, 22)).build()
+
+    def test_which_years_get_a_page_and_how_each_is_counted(self):
+        both = reviews(date(2022, 12, 1), date(2026, 11, 20))
+        self.assertEqual(both, [{"year": 2026, "part": "early", "years": [2023, 2024, 2025, 2026]},
+                                {"year": 2025, "part": "whole", "years": [2023, 2024, 2025]}])
+        # before October the running year is too young for a page, and the newest page is last year's, counted whole
+        self.assertEqual([(r["year"], r["part"]) for r in reviews(date(2022, 10, 1), date(2026, 9, 30))],
+                         [(2025, "whole"), (2024, "whole")])
+        # in January the year just ended is counted whole, and a year the window only partly holds is not shown
+        january = reviews(date(2023, 2, 1), date(2027, 1, 5))
+        self.assertEqual([(r["year"], r["part"], r["years"]) for r in january],
+                         [(2026, "whole", [2024, 2025, 2026]), (2025, "whole", [2024, 2025])])
+        # on the last day of the year there is nothing left to wait for
+        self.assertEqual(reviews(date(2023, 1, 1), date(2026, 12, 31))[0]["part"], "whole")
+        # a year is dropped when the year before it is not wholly in the window
+        self.assertEqual([r["year"] for r in reviews(date(2025, 6, 1), date(2026, 11, 20))], [])
+
+    def test_the_change_between_two_counts_reads_the_same_in_a_cell_and_in_words(self):
+        self.assertEqual((moved(50, 40), moved(40, 50), moved(40, 40), moved(5, 0)), (25, -20, 0, None))
+        self.assertEqual((moved_text(50, 40), moved_text(40, 50), moved_text(40, 40), moved_text(5, 0)),
+                         ("+25%", "&minus;20%", "0%", "&ndash;"))
+        self.assertEqual((more_or_fewer(50, 40), more_or_fewer(40, 50), more_or_fewer(40, 40), more_or_fewer(1001, 1000)),
+                         ("25% more than", "20% fewer than", "the same number as", "almost the same number as"))
+        self.assertEqual((up_or_down(50, 40), up_or_down(40, 50), up_or_down(40, 40)), ("up 25%", "down 20%", "unchanged"))
+
+    def test_a_running_year_is_counted_over_the_same_days_as_the_year_before(self):
+        state, pages = self.site()
+        auto = state["lines"]["auto"]
+        early, whole = auto["review"]["early"], auto["review"]["whole"]
+        self.assertEqual((early[2026].n, early[2025].n, whole[2025].n, early[2024].n), (50, 40, 50, 20))
+        self.assertEqual((early[2026].m["either"], early[2025].m["either"]), (14, 25))
+        self.assertEqual((early[2026].median_days(), early[2025].median_days()), (20, 70))
+        raw = pages["texas/2026/index.html"]
+        said = text(raw)
+        self.assertEqual(title(raw), "Texas insurance complaints in 2026: the year in numbers")
+        self.assertIn("<h1>Texas insurance complaints in 2026</h1>", raw)
+        self.assertIn("The Texas Department of Insurance closed 50 complaints against auto insurers between January 1 and "
+                      "November 20, 2026. That is 25% more than in the same days of 2025, when it closed 40.", said)
+        self.assertNotIn("By type of insurance:", said)                    # one line of insurance: nothing to list
+        self.assertIn("Half of the auto insurance complaints closed in 2026 so far had been open 20 days or less. In the same days "
+                      "of 2025 the figure was 70 days.", said)
+        self.assertIn("The year is not over in the records, which run through November 20, 2026. Every year on this page is counted "
+                      "over the same days, January 1 to November 20.", said)
+        self.assertIn("28% ended with the claim settled, more money paid or due, or both, down 35 points from 63% in the same days "
+                      "of 2025. Of the state's other labels, the one that moved most was claim settled: 14 complaints (28%), against "
+                      "25 (63%).", said)
+        self.assertRegex(said, r"Year closed Auto insurance 2024 20 2025 40 2026 so far 50 ")       # the years side by side
+        # the problems and the insurers, each against the same days
+        self.assertRegex(said, r"Denied claims 36 15 \+140%")
+        self.assertRegex(said, r"Claim delays 14 25 −44%")
+        self.assertRegex(said, r"Acme County Mutual Insurance Company 45 30 \+15 \+50%")
+        self.assertRegex(said, r"Beta Lloyds 5 10 −5 –")                  # too few the year before for a percentage
+        self.assertIn("2026 is counted through November 20, 2026, the newest day in the records", said)
+        self.assertIn("A change in how the department labels complaints shows up here in the same way as a change in what insurers did.", said)
+        self.assertEqual(raw.count("<h1"), 1)
+
+    def test_a_finished_year_is_counted_whole(self):
+        _, pages = self.site()
+        said = text(pages["texas/2025/index.html"])
+        self.assertIn("The Texas Department of Insurance closed 50 complaints against auto insurers in 2025. That is 150% more than "
+                      "in 2024, when it closed 20.", said)
+        self.assertNotIn("same days", said)
+        self.assertNotIn("so far", said)
+        self.assertNotIn("The year is not over", said)
+        self.assertIn("Texas · complaints closed in 2025", said)
+
+    def test_the_year_pages_are_linked_listed_and_only_built_where_two_years_can_be_compared(self):
+        _, pages = self.site()
+        check_links(self, pages)
+        self.assertIn("<loc>https://complaintodds.com/texas/2026/</loc>", pages["sitemap.xml"])
+        self.assertIn("<loc>https://complaintodds.com/texas/2025/</loc>", pages["sitemap.xml"])
+        state_page = text(pages["texas/index.html"])
+        self.assertIn("Texas insurance complaints in 2026 50 complaints closed between January 1 and November 20, 2026, 25% more than "
+                      "in the same days of 2025.", state_page)
+        self.assertIn("Texas insurance complaints in 2025 50 complaints closed in 2025, 150% more than in 2024.", state_page)
+        self.assertIn('href="texas/2026/"', pages["index.html"])
+        self.assertIn("Texas · 2026 against the same days of 2025", text(pages["findings/index.html"]))
+        self.assertIn("auto 28%, down 35 points from 63%", text(pages["findings/index.html"]))
+        self.assertIn("https://complaintodds.com/texas/2026/", pages["llms.txt"])
+        # the Connecticut test file holds one year only: no page, no link, no empty section
+        self.assertFalse([p for p in pages if re.match(r"connecticut/\d{4}/", p)])
+        self.assertNotIn("Year by year", text(pages["connecticut/index.html"]))
+        # the one-page preview has none of this
+        preview = Site([texas.build(year_rows())], date(2026, 11, 22), preview=True).build()
+        self.assertNotIn("The year in numbers", preview["index.html"])
+
+    def test_the_wait_is_given_for_the_newest_year_as_well_as_the_whole_window(self):
+        _, pages = self.site(scale=3)                                      # 150 dated complaints in 2026: enough to say
+        waits = text(pages["texas/how-long-does-a-complaint-take/index.html"])
+        self.assertIn("For complaints closed in 2026 so far it was 20 days.", waits)
+        self.assertIn("By the year the complaint was closed", waits)
+        self.assertRegex(waits, r"2024 30 days 2025 70 days 2026 so far 20 days")
+        self.assertIn("For complaints closed in 2026 so far it was 20 days.", text(pages["texas/index.html"]))
+        # with too few dated complaints in the newest year, nothing is said about it
+        _, few = self.site()
+        self.assertNotIn("For complaints closed in", text(few["texas/how-long-does-a-complaint-take/index.html"]))
 
 
 if __name__ == "__main__":

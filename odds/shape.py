@@ -1,8 +1,13 @@
 """Turns raw per-line tallies into the structure the pages are rendered from."""
 from collections import Counter, OrderedDict, defaultdict
+from datetime import date
 
 from .config import FAMILIES, LINES, TOPICS, TOPIC_LABEL_BY_LINE
 from .model import Tally, clean_name, merged, name_key, unique_slugs
+
+# The two ways a year is counted for the year pages: the whole calendar year, and only its days up to the month and
+# day of the newest record. The second lets a year that is still running be set against the same days of earlier years.
+PARTS = ("whole", "early")
 
 
 class RawLine:
@@ -15,18 +20,24 @@ class RawLine:
         self.years = defaultdict(Tally)
         self.seg_topics = defaultdict(lambda: defaultdict(Tally))     # segment -> problem -> tally
         self.seg_years = defaultdict(lambda: defaultdict(Tally))      # segment -> year closed -> tally
+        self.review = {p: defaultdict(Tally) for p in PARTS}          # part of the year -> year closed -> tally, with days
+        self.review_topics = {p: defaultdict(lambda: defaultdict(Tally)) for p in PARTS}      # part -> year -> problem -> tally
         self.companies = {}
 
     def company(self, key):
         c = self.companies.get(key)
         if c is None:
             c = self.companies[key] = {"names": Counter(), "all": Tally(), "topics": defaultdict(Tally),
-                                       "segments": defaultdict(Tally), "years": defaultdict(Tally)}
+                                       "segments": defaultdict(Tally), "years": defaultdict(Tally),
+                                       "review": {p: defaultdict(Tally) for p in PARTS}}
         return c
 
 
-def add(target, flags, topics, segments, year, days, amount):
-    """Record one complaint in a RawLine or in one company's dict of tallies."""
+def add(target, flags, topics, segments, year, days, amount, early=False):
+    """Record one complaint in a RawLine or in one company's dict of tallies.
+
+    `early` says the complaint was closed on or before the month and day of the newest record, whatever its year.
+    """
     get = (lambda k: getattr(target, k)) if isinstance(target, RawLine) else target.__getitem__
     get("all").add(flags, days, amount)
     for t in topics:
@@ -38,6 +49,31 @@ def add(target, flags, topics, segments, year, days, amount):
                 target.seg_topics[s][t].add(flags, None, amount)
             target.seg_years[s][year].add(flags, None, amount)
     get("years")[year].add(flags, None, amount)
+    for part in (PARTS if early else PARTS[:1]):
+        get("review")[part][year].add(flags, days, amount)
+        if isinstance(target, RawLine):
+            for t in topics:
+                target.review_topics[part][year][t].add(flags, None, amount)
+
+
+def reviews(start, latest):
+    """The years that get a page of their own, newest first, each with the way it is counted.
+
+    The newest is the year of the newest record once that year has reached October. Before that it is the year
+    before, so a page never rests on a few weeks of a new year. A year that is still running is counted through the
+    month and day of the newest record, and so is every year it is set against. A finished year is counted whole.
+    A year is kept only when the year before it lies wholly inside the window, so there is always a year to set it
+    against. `years` lists every year the page can show, oldest first.
+    """
+    newest = latest.year if latest.month >= 10 else latest.year - 1
+    out = []
+    for y in (newest, newest - 1):
+        if date(y - 1, 1, 1) < start:
+            continue
+        running = y == latest.year and (latest.month, latest.day) != (12, 31)
+        out.append({"year": y, "part": "early" if running else "whole",
+                    "years": [x for x in range(start.year, y + 1) if date(x, 1, 1) >= start]})
+    return out
 
 
 def topic_label(line_key, topic):
@@ -74,6 +110,7 @@ def assemble(cfg, start, latest, raw_lines, segment_order):
                 "topics": OrderedDict((t, c["topics"][t]) for t in topics if c["topics"][t].n > 0),
                 "segments": OrderedDict((s, c["segments"][s]) for s in segments if c["segments"][s].n > 0),
                 "years": OrderedDict(sorted(c["years"].items())),
+                "review": c["review"],
             })
         state["lines"][key] = {
             "key": key, "name": meta["name"], "slug": meta["slug"], "adj": meta["adj"], "find": meta.get("find", ""),
@@ -83,12 +120,14 @@ def assemble(cfg, start, latest, raw_lines, segment_order):
                                for s in segments},
             "segment_years": {s: OrderedDict(sorted(raw.seg_years[s].items())) for s in segments},
             "years": OrderedDict(sorted(raw.years.items())),
+            "review": raw.review, "review_topics": raw.review_topics,
             "companies": companies, "companies_total": len(raw.companies),
             "topic_pages": [t for t, tally in topics.items() if tally.n >= cfg["min_topic_page"]
                             and sum(1 for c in companies if c["topics"].get(t) and c["topics"][t].n >= cfg["min_topic_company"]) >= 5],
         }
     state["brands_unused"] = [legal for legal in cfg.get("brands", {}) if legal not in used]
     state["families"] = families(state, raw_lines)
+    state["reviews"] = reviews(start, latest)
     return state
 
 

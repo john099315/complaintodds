@@ -52,6 +52,24 @@ policy file lists.
 - Each member's own page carries one sentence that leads to the insurer's page, and the state page, the home page,
   the method page and `/llms.txt` list them.
 
+## A year against the year before
+
+Each state has a page for its newest year and one for the year before it, for example `/texas/2026/` and
+`/texas/2025/`. A page sets the year against the one before: how many complaints the state closed, how they
+ended, how long they took, what they were about and which insurers' counts moved most.
+
+- A complaint belongs to the year the state closed it.
+- A year that is still running is counted through the month and day of the newest record, and every earlier
+  year over the same days, so a part of a year is never set against a whole one. Once the records reach
+  December 31, or the next year has begun, the year is counted whole.
+- A year gets a page once it reaches October. Before that the newest page is the year before.
+- A year is shown only when the year before it lies wholly inside the four-year window.
+- The same counts feed the table of waiting times by year on each state's "how long does a complaint take"
+  page, and the sentence there about the newest year.
+
+The rules are in `reviews()` in `odds/shape.py`, and the page is `review_page()` in `odds/render.py`.
+The pages state what the records show and say plainly that the records do not give reasons.
+
 ## Page titles and what search engines read
 
 - A company page's title says "complaints" straight after the name, then the key figure, the state and the line:
