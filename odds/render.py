@@ -323,7 +323,8 @@ class Site:
                 head.append('<script type="application/ld+json">' + json.dumps(ld) + "</script>")
         brand = self.a(path, "", "Complaint<b>Odds</b>", "brand")
         tag = '<span class="tag">Preview</span>' if self.preview else ""
-        foot_nav = self.a(path, "method/", "How to read this") + self.a(path, "about/", "About") + self.a(path, "privacy/", "Privacy")
+        foot_nav = (self.a(path, "method/", "How to read this") + self.a(path, "findings/", "Findings") + self.a(path, "about/", "About")
+                    + self.a(path, "privacy/", "Privacy"))
         if self.preview:
             foot_nav = ""
         doc = (
@@ -730,6 +731,48 @@ class Site:
         self.emit(cur, "How to read these numbers", "Definitions, sources, time window and limits for every figure on ComplaintOdds.",
                   "\n".join(parts), [("How to read this", cur)])
 
+    def findings_page(self):
+        """The strongest plain facts in the records, written so a reporter can lift and check them."""
+        cur = "findings/"
+        parts = ['<section class="head"><p class="kicker">For reporters and researchers</p><h1>What the records show</h1>'
+                 '<p class="lead">Every figure below is counted from a state insurance department\'s own complaint file and is recounted '
+                 "every week. Use any of them, with a link to the page it comes from.</p></section>"]
+        for st in self.states:
+            prim = st["primary"]
+            for ln in st["lines"].values():
+                A, adj = ln["all"], ln["adj"]
+                items = [f"{num(A.n)} {adj} insurance complaints were closed between {month_year(st['from'])} and {long_date(st['to'])}. "
+                         f"<b>{pc(A.rate(prim))}</b> {st['primary_phrase']}."]
+                group = self.rank_group(st, ln)
+                if group:
+                    hi, lo = group[1][0], group[1][-1]
+                    items.append(f"Among the {len(group[1])} insurers with at least {group[0]} complaints, the share ran from "
+                                 f"{pc(lo['all'].rate(prim))} at {esc(lo['name'])} to {pc(hi['all'].rate(prim))} at {esc(hi['name'].rstrip('.'))}. "
+                                 + self.a(cur, self.p_rank(st, ln), "See the ranking") + ".")
+                tops = sorted(ln["topic_pages"], key=lambda t: ln["topics"][t].rate(prim))
+                if len(tops) >= 2:
+                    lo_t, hi_t = tops[0], tops[-1]
+                    items.append("What the complaint was about mattered: "
+                                 + self.a(cur, self.p_topic(st, ln, hi_t), esc(topic_label(ln["key"], hi_t).lower()))
+                                 + f" {pc(ln['topics'][hi_t].rate(prim))} of {num(ln['topics'][hi_t].n)}, "
+                                 + self.a(cur, self.p_topic(st, ln, lo_t), esc(topic_label(ln["key"], lo_t).lower()))
+                                 + f" {pc(ln['topics'][lo_t].rate(prim))} of {num(ln['topics'][lo_t].n)}.")
+                segs = sorted(ln["segments"].items(), key=lambda kv: -kv[1].n)[:2]
+                if len(segs) == 2:
+                    items.append("; ".join(f"{esc(name)}: {pc(t.rate(prim))} of {num(t.n)}" for name, t in segs) + ".")
+                m = A.money() if prim == "money" else None
+                if m:
+                    items.append(f"The {num(m['count'])} recoveries added up to {usd(m['total'])}. Half were at least {usd(m['median'])}, "
+                                 f"and the largest was {usd(m['max'])}.")
+                parts.append(f'<section class="sec"><h2>{esc(st["name"])} · {esc(ln["name"])}</h2><div class="prose"><ul>'
+                             + "".join(f"<li>{i}</li>" for i in items) + "</ul><p>"
+                             + self.a(cur, self.p_line(st, ln), "The full ledger") + "</p></div></section>")
+        parts.append('<section class="sec"><h2>How to read and cite these</h2><div class="prose">'
+                     "<p>The outcomes are each state's own labels. A complaint that ended with payment does not prove the complaint caused "
+                     f'the payment. {self.a(cur, "method/", "Definitions, sources and limits")}.</p></div></section>')
+        self.emit(cur, "What the records show", "The strongest plain facts in state insurance complaint records: how complaints ended, "
+                  "by state, type of insurance, insurer and problem.", "\n".join(parts), [("Findings", cur)])
+
     def about_page(self):
         cur = "about/"
         body = ('<section class="head"><p class="kicker">About</p><h1>Why this exists</h1>'
@@ -774,6 +817,7 @@ class Site:
                     self.topic_page(st, ln, t)
         self.file_page()
         self.method_page()
+        self.findings_page()
         self.about_page()
         self.privacy_page()
         self.not_found()
