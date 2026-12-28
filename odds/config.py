@@ -7,6 +7,7 @@ SITE_URL = os.environ.get("SITE_URL", "https://complaintodds.com").rstrip("/")
 CONTACT_EMAIL = "complaintodds@proton.me"     # printed for corrections and press
 WINDOW_MONTHS = 48          # rolling window of closed complaints
 CELL_MIN = 20               # smallest group we print a percentage for
+TITLE_MAX = 70              # longest page title we aim for; a very long company name can still push past it
 
 LINES = OrderedDict([
     ("auto", {"name": "Auto insurance", "slug": "auto-insurance", "adj": "auto"}),
@@ -189,12 +190,13 @@ STATES = OrderedDict([
         "file_extra": "",
         "primary": "either",
         "metrics": OrderedDict([
-            ("either", "Settled or more money"), ("settled", "Claim settled"),
-            ("more", "More money"), ("fixed", "Refund or policy restored"), ("confirmed", "Confirmed by the state"),
+            ("either", "Settled or more money paid or due"), ("settled", "Claim settled"),
+            ("more", "More money paid or due"), ("fixed", "Refund or policy restored"), ("confirmed", "Confirmed by the state"),
         ]),
-        "short": {"either": "Settled or more money", "settled": "Settled", "more": "More money",
+        "short": {"either": "Settled or more money paid or due", "settled": "Settled", "more": "More money paid or due",
                   "fixed": "Refund or restored", "confirmed": "Confirmed"},
-        "primary_phrase": "ended with the claim settled, more money, or both",
+        "primary_phrase": "ended with the claim settled, more money paid or due, or both",
+        "title_phrase": "settled or more money",        # the same outcome in the fewest accurate words, for page titles
         # Complaints that are not about a claim are led by the outcome that fits them.
         "topic_lead": dict.fromkeys(["premium-refund", "premium-rating", "cancellation", "non-renewal", "cash-value",
                                      "policy-service", "misrepresentation"], "fixed"),
@@ -218,8 +220,9 @@ STATES = OrderedDict([
         },
         "definitions": [
             ("Claim settled", "Texas closed the complaint with the label Claim Settled."),
-            ("More money", "Texas closed the complaint with the label Additional Monies Received or Additional Payment Expected."),
-            ("Settled or more money", "Either of the two labels above. A complaint with both is counted once."),
+            ("More money paid or due", "Texas closed the complaint with the label Additional Monies Received or Additional Payment "
+             "Expected. Other sites may count only money already received, so their figure can be lower."),
+            ("Settled or more money paid or due", "Either of the two measures above. A complaint with both is counted once."),
             ("Refund or policy restored", "Texas closed the complaint with one of these labels: Premium Refunded, Cash Surrender Paid, "
              "Policy Issued/Restored, Cancellation Withdrawn, Non-Renewal Rescinded or Rate Problem Resolved."),
             ("Confirmed by the state", "Texas marked the complaint confirmed, meaning the regulator found that the company broke a law, a rule or a policy term, or was otherwise in error."),
@@ -232,6 +235,70 @@ STATES = OrderedDict([
                       "are not counted, because the state does not regulate those plans.",
             "life": "This ledger covers life insurance and annuities together.",
         },
+        # What the department's own pages say happens to a complaint, in our words. Every page listed was read for
+        # this site in December 2026. Each step names the page it comes from. Nothing here is quoted at length.
+        "process": {
+            "read": "December 2026",
+            "pages": OrderedDict([
+                ("help", ("Five ways the department can help", "https://www.tdi.texas.gov/tips/ways-we-can-help.html")),
+                ("auto", ("Auto insurance complaints", "https://www.tdi.texas.gov/consumer/auto-insurance-complaint.html")),
+                ("home", ("Homeowners and renters insurance complaints",
+                          "https://www.tdi.texas.gov/consumer/homeowners-renters-insurance-complaint.html")),
+                ("health", ("Filing a health insurance complaint", "https://www.tdi.texas.gov/consumer/file-health-cmplnt.html")),
+                ("life", ("Life insurance and annuity complaints",
+                          "https://www.tdi.texas.gov/consumer/annuity-life-insurance-complaint.html")),
+            ]),
+            "summary": "The department sends your complaint to the company, reviews the company's response and tells you "
+                       "what it means for your complaint.",
+            "steps": [
+                ("Take the problem to the company or your agent first. The department says many problems are fixed that way.", "auto"),
+                ("File through the department's online complaint system. You can add papers such as letters and photos.", "auto"),
+                ("For a health plan, check first that Texas regulates it. The department says to look for TDI or DOI on "
+                 "your insurance card. It also asks you to sign a form that lets it share your details with the company.", "health"),
+                ("The department contacts the company and asks it to respond to your complaint.", "help"),
+                ("For auto and home complaints, the company has 15 days to respond and can ask for 10 more.", "auto"),
+                ("The department reviews the response and tells you what it means for your complaint. If it needs more "
+                 "from you, it asks.", "auto"),
+                ("If you are still not satisfied, the department's page links to information on finding legal help.", "home"),
+            ],
+            "limits": [
+                ("It cannot make a company pay a claim unless not paying breaks a law or the policy.", "auto"),
+                ("It does not decide who was at fault in a crash. It says it probably cannot help when another driver's "
+                 "insurer will not accept fault.", "auto"),
+                ("It does not settle disagreements about the facts, such as whether a storm or normal wear caused damage.", "home"),
+                ("For health plans, it does not decide whether care was medically necessary. It does not regulate most "
+                 "health plans or Medicare.", "health"),
+                ("For life insurance and annuities, it cannot make a company give back charges that the policy sets out.", "life"),
+            ],
+            # The pages read give no expected time for a whole complaint. This is the time limit they do state.
+            "time": ("One part of the wait has a stated limit: the department says auto and home insurers have 15 days "
+                     "to respond to it and can ask for 10 more.", "auto"),
+        },
+        # Names people know. Legal name as the state lists it -> (the name its policies are sold under, the page that says so).
+        # Each page is on the website of the insurer or of its group, and was read in December 2026. Only companies whose
+        # policies are sold under one such name. County mutuals and other carriers that write policies for several
+        # unrelated programs are left out on purpose.
+        "brands": OrderedDict([
+            ("Health Care Service Corporation, a Mutual Legal Reserve Company",
+             ("Blue Cross and Blue Shield of Texas", "https://www.bcbstx.com/")),
+            ("Celtic Insurance Company", ("Ambetter from Superior HealthPlan", "https://www.ambetterhealth.com/en/tx/")),
+            ("Garrison Property and Casualty Insurance Company", ("USAA", "https://www.usaa.com/")),
+            ("Scott and White Health Plan", ("Baylor Scott & White Health Plan", "https://www.bswhealthplan.com/legal/terms")),
+            ("Metropolitan Life Insurance Company", ("MetLife", "https://www.metlife.com/")),
+            ("American General Life Insurance Company",
+             ("Corebridge Financial", "https://investors.corebridgefinancial.com/news/news-details/2025/Corebridge-Financial-"
+                                      "Announces-Availability-of-Life-Insurance-Products-Through-Allstate-Financial-Services/default.aspx")),
+            ("Auto Club Indemnity Company", ("AAA Texas", "https://ace.aaa.com/insurance/auto-insurance/cmp/sem/tx.html")),
+            ("Mid-Century Insurance Company of Texas", ("Farmers Insurance", "https://www.farmers.com/companies/state/")),
+            ("MGA Insurance Company, Inc.", ("GAINSCO", "https://www.gainsco.com/")),
+            ("Freedom Life Insurance Company of America", ("USHEALTH Group", "https://www.ushealthgroup.com/")),
+            ("Government Employees Insurance Company", ("GEICO", "https://www.geico.com/about/corporate/")),
+            ("Golden Rule Insurance Company", ("UnitedHealthcare", "https://www.uhone.com/")),
+            ("Life Insurance Company of North America",
+             ("New York Life Group Benefit Solutions", "https://www.newyorklife.com/group-benefit-solutions")),
+            ("CMFG Life Insurance Company", ("TruStage", "https://www.trustage.com/")),
+            ("American Family Life Assurance Company of Columbus", ("Aflac", "https://www.aflac.com/")),
+        ]),
     }),
     ("ct", {
         "code": "ct", "name": "Connecticut", "slug": "connecticut",
@@ -243,23 +310,76 @@ STATES = OrderedDict([
         "file_label": "the Connecticut Insurance Department",
         "file_extra": " You can also email its Consumer Affairs Division at insurance@ct.gov or call 800-203-3447.",
         "primary": "money",
-        "metrics": OrderedDict([("money", "Money recovered"), ("justified", "Found justified"), ("overturned", "Company overturned")]),
-        "short": {"money": "Money recovered", "justified": "Justified", "overturned": "Overturned"},
+        "metrics": OrderedDict([("money", "Money recovered"), ("justified", "Found justified"),
+                                ("overturned", "Company overturned, share of all complaints")]),
+        "short": {"money": "Money recovered", "justified": "Justified", "overturned": "Overturned, of all complaints"},
         "primary_phrase": "ended with money recovered for the person who complained",
+        "title_phrase": "recovered money",
         "segment_title": "Type of coverage",
         "min_company": 30, "min_topic": 60, "min_topic_page": 100, "min_topic_company": 10,
         "definitions": [
             ("Money recovered", "Connecticut recorded a dollar amount recovered for the person who complained."),
             ("Found justified", "Connecticut closed the complaint with the conclusion Justified."),
-            ("Company overturned", "Connecticut closed the complaint with the disposition Company Position Overturned."),
-            ("Upheld or overturned", "Some pages also give the share overturned among only the complaints Connecticut closed with the "
-                                     "disposition Company Position Substantiated (upheld) or Company Position Overturned. "
-                                     "Complaints closed with neither label are left out of that share."),
+            ("Company overturned, share of all complaints", "Connecticut closed the complaint with the disposition Company Position "
+             "Overturned. This share is out of every complaint in the group, whatever its disposition. It is the figure in the "
+             "bars, the tables and the files to download."),
+            ("Company overturned, share of complaints upheld or overturned", "The same complaints, as a share of only those "
+             "Connecticut closed with the disposition Company Position Substantiated (upheld) or Company Position Overturned. "
+             "Complaints closed with neither label are left out, so this share is never the lower of the two. Sentences that "
+             "give it always give the other share beside it."),
         ],
         "line_notes": {
             "health": "Some of these files are requests for an outside review of a denial, which Connecticut records with its complaints. "
                       "Files about self-funded employer plans are shown as their own group. Connecticut's file also holds a few thousand "
                       "closed records with no type of insurance and no outcome filled in, most of them naming health insurers. Those are left out.",
         },
+        # What the department's own page says happens to a complaint, in our words. Read for this site in December 2026.
+        # Its "File a complaint" page was read too and gives no steps after filing, so nothing here comes from it.
+        "process": {
+            "read": "December 2026",
+            "pages": OrderedDict([
+                ("process", ("The complaint process", "https://portal.ct.gov/cid/consumer-resource-library/the-complaint-process")),
+            ]),
+            "summary": "The department checks that the policy comes under Connecticut's authority, sends your complaint to "
+                       "the company, reviews the response and sends you a written report.",
+            "steps": [
+                ("Send the complaint in writing: on the online form, by email, or on a paper form by mail or fax.", "process"),
+                ("If you do not use the form, give your name and contact details, the company's name, the type of insurance, "
+                 "your policy or ID number and a short account of the problem.", "process"),
+                ("The complaint goes to an examiner. On the next business day the department sends a letter saying it has "
+                 "the complaint.", "process"),
+                ("The department checks whether the policy or plan comes under Connecticut's authority. If it does not, "
+                 "the department points you to the agency that handles it.", "process"),
+                ("If it does, the department sends the complaint to the insurance company. The company has two weeks to "
+                 "respond and can ask for more time.", "process"),
+                ("The department reviews the response. Where needed, it tells the company whether it broke the terms of "
+                 "the policy or the law.", "process"),
+                ("You get a written report of what the department found.", "process"),
+            ],
+            "limits": [
+                ("It cannot make a company approve or pay for something the policy does not cover, or act where no rule "
+                 "was broken.", "process"),
+            ],
+            "time": ("The department says the time a complaint takes depends on how complex it is, and that the company "
+                     "has two weeks to respond and can ask for more.", "process"),
+        },
+        # Names people know. Legal name as the state lists it -> (the name its policies are sold under, the page that says so).
+        # Each page is on the website of the insurer or of its group, and was read in December 2026. Only companies whose
+        # policies are sold under one such name.
+        "brands": OrderedDict([
+            ("Anthem Health Plans, Inc", ("Anthem Blue Cross and Blue Shield", "https://www.anthem.com/")),
+            ("The Standard Fire Insurance Company", ("Travelers", "https://www.travelers.com/about-travelers/subsidiaries")),
+            ("American Strategic Insurance Corp.", ("Progressive Home", "https://www.progressive.com/locations/st-petersburg-fl/")),
+            ("Trumbull Insurance Company", ("The Hartford", "https://www.thehartford.com/legal-notice")),
+            ("Nutmeg Insurance Company", ("The Hartford", "https://www.thehartford.com/legal-notice")),
+            ("CSAA General Insurance Company", ("AAA", "https://csaa-insurance.aaa.com/")),
+            ("CSAA Affinity Insurance Company", ("AAA", "https://csaa-insurance.aaa.com/")),
+            ("LM General Insurance Company", ("Liberty Mutual", "https://www.libertymutual.com/underwriting-companies")),
+            ("Garrison Property and Casualty Insurance Company", ("USAA", "https://www.usaa.com/")),
+            ("Metropolitan Life Insurance Company", ("MetLife", "https://www.metlife.com/")),
+            ("Government Employees Insurance Company", ("GEICO", "https://www.geico.com/about/corporate/")),
+            ("Economy Preferred Insurance Company", ("Farmers Insurance", "https://www.farmers.com/companies/state/")),
+            ("Truck Insurance Exchange", ("Farmers Insurance", "https://www.farmers.com/companies/state/")),
+        ]),
     }),
 ])

@@ -12,6 +12,7 @@ import build                                          # noqa: E402
 from odds import config, connecticut, texas, texas_policies          # noqa: E402
 from odds.model import Tally, clean_name, name_forms, name_key, per_100k, slugify, unique_slugs, window_start   # noqa: E402
 from odds.render import ABOUT, Site, rate_text        # noqa: E402
+from odds.tips import TIPS, TIPS_BY_LINE, tips        # noqa: E402
 
 TX_FIELDS = ["complaint_number", "respondent_name", "complainant_role", "reason", "complaint_confirmed_code", "disposition",
              "received_date", "closed_date", "complaint_type", "coverage_type", "coverage_level", "involved_party_type",
@@ -456,6 +457,112 @@ class SiteTests(Small):
         self.assertEqual(list(pages), ["index.html"])
         self.assertNotIn('href="texas/', pages["index.html"])
         self.assertIn('id="lb-out"', pages["index.html"])
+
+
+ACME = "ACME COUNTY MUTUAL INSURANCE COMPANY"
+HCSC = "HEALTH CARE SERVICE CORPORATION, A MUTUAL LEGAL RESERVE COMPANY"
+
+
+def bigger_texas():
+    """Enough Texas rows for percentages, a ranking, two full years and a company the config knows by another name.
+
+    Auto: 100 complaints, 62 of them settled or with more money. Acme has 60 (30 a year, 12 then 18 ending that way),
+    Beta Lloyds 20 and ten small insurers 2 each. Health: 30 complaints, all naming the Blue Cross company.
+    """
+    rows, number = [], iter(range(1000, 9999))
+
+    def add(count, rid, name, disp, **kw):
+        rows.extend(tx_row(next(number), rid, name, disp, **kw) for _ in range(count))
+
+    add(12, 10, ACME, "Claim Settled", closed="2025-06-15", received="2025-06-05")                             # 10 days
+    add(18, 10, ACME, "Company Position Upheld", closed="2025-06-15", received="2025-05-01", reason="Denial Of Claim")  # 45 days
+    add(18, 10, ACME, "Additional Payment Expected", closed="2026-06-15", received="2026-06-05")               # 10 days
+    add(12, 10, ACME, "Company Position Upheld", closed="2026-06-15", received="2026-03-07", reason="Denial Of Claim")  # 100 days
+    add(20, 11, "Beta Lloyds", "Claim Settled")                                                                # 45 days
+    for i in range(10):
+        add(2, 100 + i, f"Insurer Number {i} Company", "Claim Settled" if i < 6 else "Company Position Upheld")
+    add(25, 20, HCSC, "Claim Settled", cov="Accident and Health", reason="Denial Of Claim")
+    add(5, 20, "Blue Cross and Blue Shield of Texas, A Division of Health Care Service Corporation", "Information Furnished",
+        cov="Accident and Health")
+    add(3, 12, "Gamma Lloyds", "Claim Settled", cov="Homeowners", kw="ROOF")
+    return rows
+
+
+def bigger_connecticut():
+    """Connecticut health: 40 files against Anthem. 10 overturned with money back, 15 upheld, 15 with neither label."""
+    rows = [ct_row(i, "Anthem Health Plans, Inc", 500, "Claim Denial", cov="A & H", subcov="A & H", disp="Company Position Overturned")
+            for i in range(10)]
+    rows += [ct_row(10 + i, "Anthem Health Plans, Inc", 0, "Claim Denial", cov="A & H", subcov="A & H", disp="Company Position Substantiated")
+             for i in range(15)]
+    rows += [ct_row(25 + i, "Anthem Health Plans, Inc", 0, "Claim Delay", cov="A & H", subcov="A & H") for i in range(15)]
+    rows += [ct_row(50 + i, "Standard Fire Insurance Company (The)", 900 if i < 2 else 0, closed="2026-06-20") for i in range(4)]
+    return rows
+
+
+class ConfigTests(Small):
+    """What the config and the tips promise, checked without building a page."""
+
+    def test_every_brand_in_config_has_its_source(self):
+        for st in config.STATES.values():
+            keys = [name_key(legal) for legal in st["brands"]]
+            self.assertEqual(len(keys), len(set(keys)))
+            for legal, (brand, url) in st["brands"].items():
+                self.assertTrue(brand and brand != legal)
+                self.assertTrue(url.startswith("https://"), url)
+                self.assertNotIn("county mutual", legal.lower())        # they write for several unrelated programs
+                close, loose = name_forms(legal)                        # a short form is the name with whole words off the end
+                for form in close + loose:
+                    self.assertTrue(legal.startswith(form) and (form == legal or legal[len(form)] in " ,"), (legal, form))
+                    self.assertGreaterEqual(len(form.split()), 2)
+
+    def test_brand_is_read_from_config(self):
+        tx, ct = texas.build(bigger_texas()), connecticut.build(bigger_connecticut())
+        health = tx["lines"]["health"]["companies"][0]
+        self.assertEqual(health["name"], "Health Care Service Corporation, a Mutual Legal Reserve Company")
+        self.assertEqual((health["brand"], health["brand_source"]), ("Blue Cross and Blue Shield of Texas", "https://www.bcbstx.com/"))
+        acme = tx["lines"]["auto"]["companies"][0]
+        self.assertEqual((acme["name"], acme["brand"], acme["brand_source"]), ("Acme County Mutual Insurance Company", "", ""))
+        # matched on any spelling the state uses, and a name in the config that matches no company is reported
+        fire = ct["lines"]["auto"]["companies"][0]
+        self.assertEqual((fire["name"], fire["brand"]), ("The Standard Fire Insurance Company", "Travelers"))
+        self.assertIn("Celtic Insurance Company", tx["brands_unused"])
+        self.assertNotIn("Health Care Service Corporation, a Mutual Legal Reserve Company", tx["brands_unused"])
+        auto = tx["lines"]["auto"]["all"]
+        self.assertEqual((auto.timed(), auto.closed_within(30), auto.closed_within(60), auto.median_days()), (100, 30, 88, 45))
+
+    def test_the_regulators_steps_name_the_pages_they_come_from(self):
+        for code, host in (("tx", "https://www.tdi.texas.gov/"), ("ct", "https://portal.ct.gov/cid/")):
+            proc = config.STATES[code]["process"]
+            self.assertTrue(proc["summary"].endswith(".") and proc["read"])
+            for label, url in proc["pages"].values():
+                self.assertTrue(label and url.startswith(host), url)
+            used = set()
+            for said, key in proc["steps"] + proc["limits"] + [proc["time"]]:
+                self.assertIn(key, proc["pages"])
+                self.assertTrue(said.endswith("."), said)
+                used.add(key)
+            self.assertEqual(used, set(proc["pages"]))          # no page is listed that nothing was read from
+
+    def test_measure_names_say_what_is_counted(self):
+        tx, ct = config.STATES["tx"], config.STATES["ct"]
+        self.assertEqual((tx["metrics"]["more"], tx["short"]["more"]), ("More money paid or due", "More money paid or due"))
+        self.assertEqual(tx["metrics"]["either"], "Settled or more money paid or due")
+        self.assertIn("Other sites may count only money already received", dict(tx["definitions"])["More money paid or due"])
+        self.assertEqual((ct["metrics"]["overturned"], ct["short"]["overturned"]),
+                         ("Company overturned, share of all complaints", "Overturned, of all complaints"))
+        self.assertEqual([k for k, _ in ct["definitions"]][2:], ["Company overturned, share of all complaints",
+                                                                 "Company overturned, share of complaints upheld or overturned"])
+
+    def test_every_problem_has_its_points(self):
+        self.assertEqual(set(TIPS), set(config.TOPICS))
+        for key, points in list(TIPS.items()) + list(TIPS_BY_LINE.items()):
+            self.assertTrue(2 <= len(points) <= 4, key)
+            for point in points:
+                self.assertTrue(point.endswith(".") and len(point) <= 130, point)
+        for line_key, topic in TIPS_BY_LINE:
+            self.assertIn(line_key, config.LINES)
+            self.assertNotEqual(tips(line_key, topic), TIPS[topic])
+        self.assertEqual(tips("auto", "loss-of-use"), TIPS["loss-of-use"])
 
 
 if __name__ == "__main__":

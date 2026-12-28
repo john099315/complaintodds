@@ -154,6 +154,9 @@ def main():
                 r = ln["rates"]
                 print(f"{'':12} {'':15} policy counts for {r['year']}: {r['matched']} of {len(ln['companies'])} companies matched, "
                       f"{len(r['rows'])} insurers with at least {r['floor']:,} policies")
+    for st in states:       # a name in the brand list that no longer matches a company page: worth a look, not an error
+        if st.get("brands_unused"):
+            print(f"{st['name']}: the brand list names companies that have no page: {'; '.join(st['brands_unused'])}")
     print(f"wrote {len(pages)} files to {out.name}/")
 
 
