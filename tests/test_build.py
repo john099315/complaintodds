@@ -63,8 +63,8 @@ def check_links(case, pages):
             continue
         base = path[: -len("index.html")]
         for href in re.findall(r'href="([^"#?]+)', html):
-            if re.match(r"^(https?:|mailto:)", href) or href.endswith(".css"):
-                continue
+            if re.match(r"^(https?:|mailto:)", href) or href.endswith((".css", ".ico", ".svg", ".png")):
+                continue                # the stylesheet and the site's icons are files in assets/, copied by build.py
             parts = [p for p in (base + href).split("/") if p not in ("", ".")]
             out = []
             for p in parts:
@@ -1361,6 +1361,46 @@ class ThirdPartyTests(Small):
         self.assertNotIn(self.PATH + "index.html", pages)
         for path, page in pages.items():
             self.assertNotIn(self.SLUG, page, path)
+
+
+class FinishingTests(Small):
+    """The site icon, the plain-text map of the site, and the home page's lead to the claim deadline check."""
+
+    def setUp(self):
+        super().setUp()
+        self.pages = built()
+
+    def test_the_home_page_names_the_site_icon_and_the_files_are_in_assets(self):
+        home = self.pages["index.html"]
+        for tag in ('<link rel="icon" href="favicon.ico" sizes="48x48">', '<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">',
+                    '<link rel="apple-touch-icon" href="apple-touch-icon.png">'):
+            self.assertIn(tag, home)
+        assets = Path(build.__file__).resolve().parent / "assets"
+        for name in ("favicon.ico", "favicon.svg", "apple-touch-icon.png"):
+            self.assertTrue((assets / name).exists(), name)
+        self.assertNotIn('rel="icon"', self.pages[ACME_PAGE])              # browsers ask for /favicon.ico on their own
+
+    def test_the_plain_text_map_lists_the_main_pages_and_how_to_read_a_figure(self):
+        said = self.pages["llms.txt"]
+        self.assertTrue(said.startswith("# ComplaintOdds\n"))
+        self.assertIn("It is not a law firm, an insurer or a government agency, and nothing on it is legal advice.", said)
+        self.assertIn("A complaint that ended with payment does not prove the complaint caused the payment", said)
+        self.assertIn("Creative Commons Attribution 4.0 licence: https://creativecommons.org/licenses/by/4.0/", said)
+        for path in re.findall(r"\]\(https://complaintodds\.com/([^)]*)\)", said):
+            target = path if path.endswith(".csv") else path + "index.html"
+            self.assertIn(target, self.pages, path)                       # every page the map names was built
+        for path in ("texas/", "connecticut/", "texas/auto-insurance/", "texas/claim-deadline-check/", "method/", "findings/"):
+            self.assertIn(f"(https://complaintodds.com/{path})", said)
+        self.assertIn("- [Texas auto insurance complaints](https://complaintodds.com/texas/auto-insurance/): 100 complaints, 62% "
+                      "ended with the claim settled, more money paid or due, or both;", said)
+
+    def test_the_home_page_leads_to_the_deadline_check_before_the_filing_steps(self):
+        home = main_of(self.pages["index.html"])
+        self.assertIn("<h2>Has your Texas insurer taken too long?</h2>", home)
+        self.assertIn('href="texas/claim-deadline-check/">Check a Texas claim deadline</a>', home)
+        self.assertLess(home.index("Has your Texas insurer taken too long?"), home.index("<h2>File yours</h2>"))
+        self.assertNotIn("Connecticut insurer taken too long", home)
+        self.assertNotIn("taken too long", built(preview=True)["index.html"])
 
 
 if __name__ == "__main__":

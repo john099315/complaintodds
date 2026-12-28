@@ -128,6 +128,8 @@ def main():
         target.write_text(html, encoding="utf-8")
     shutil.copytree(ROOT / "assets", out / "assets")
     if not args.preview:
+        for name in ("favicon.ico", "apple-touch-icon.png"):      # browsers look for these two at the top of the site
+            shutil.copy(ROOT / "assets" / name, out / name)
         (out / ".nojekyll").write_text("", encoding="utf-8")      # the host serves the files as they are
         if (ROOT / "CNAME").exists():                             # the site's own domain, when it has one
             shutil.copy(ROOT / "CNAME", out / "CNAME")

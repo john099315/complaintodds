@@ -563,6 +563,10 @@ class Site:
             head += ['<script type="application/ld+json">' + json.dumps(d).replace("</", "<\\/") + "</script>" for d in ld]
             if not listed:
                 head.append('<meta name="robots" content="noindex">')
+            if path == "":      # search engines read the site's icon from the home page; browsers ask for /favicon.ico themselves
+                head += ['<link rel="icon" href="favicon.ico" sizes="48x48">',
+                         '<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">',
+                         '<link rel="apple-touch-icon" href="apple-touch-icon.png">']
         head += [
             '<link rel="preconnect" href="https://fonts.googleapis.com">',
             '<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">',
@@ -1857,6 +1861,12 @@ class Site:
             body.append(f'<section class="sec"><h2>{esc(st["name"])} records the dollars</h2>'
                         f'<p class="sub">Of {num(first["all"].n)} {first["adj"]} complaints closed since {month_year(st["from"])}, {num(fm["count"])} ended with '
                         f'money recovered for the person who complained. That is {pc(first["all"].rate("money"))}.</p><div class="tiles">' + "".join(tl) + "</div></section>")
+        for st in self.states:
+            lead_to = self.deadline_cta(cur, st, f"Has your {st['name']} insurer taken too long?",
+                                        f"{self.deadline_short(st)} Enter your dates and the claim deadline check works out each one.",
+                                        f"Check a {st['name']} claim deadline")
+            if lead_to:
+                body.append(lead_to)
         if self.preview:
             body.append('<section class="sec" id="file"><h2>File yours</h2>' + STEPS + BUILDER + "</section>")
         else:
@@ -2087,6 +2097,47 @@ class Site:
         self.emit("", "Page not found", "Page not found.", body, listed=False, file_name="404.html", base=BASE_PATH)
 
     # ---------- everything ----------
+    def llms_txt(self):
+        """A plain-text map of the site for programs that read it: what it is, how to read a figure, and the main pages."""
+        def link(words, path, note=""):
+            return f"- [{words}]({SITE_URL}/{path})" + (f": {note}" if note else "")
+
+        regulators = " and ".join(f"the {st['regulator']}" for st in self.states)
+        out = [f"# {SITE_NAME}", "",
+               f"> How insurance complaints filed with state insurance departments ended, insurer by insurer and problem by "
+               f"problem. Counted from the public records of {regulators}, and rebuilt every week.", "",
+               f"{SITE_NAME} is an independent project. It is not a law firm, an insurer or a government agency, and nothing on it "
+               "is legal advice. A complaint that ended with payment does not prove the complaint caused the payment, and past "
+               "outcomes do not predict the outcome of any one complaint. The outcomes are each state's own labels on its own records.",
+               "", f"The tables and counts are free to reuse with credit to {SITE_NAME} under the {LICENSE_NAME}: {LICENSE_URL}", ""]
+        for st in self.states:
+            state, prim = st["name"], st["primary"]
+            total = sum(ln["all"].n for ln in st["lines"].values())
+            out += [f"## {state}", "",
+                    f"Complaints closed {month_year(st['from'])} to {long_date(st['to'])}. The share these pages lead with is the "
+                    f"share of complaints that {st['primary_phrase']}.", "",
+                    link(f"{state} insurance complaints", self.p_state(st), f"{num(total)} complaints, by company and type of claim")]
+            for ln in st["lines"].values():
+                out.append(link(f"{state} {ln['adj']} insurance complaints", self.p_line(st, ln),
+                                f"{num(ln['all'].n)} complaints, {pc(ln['all'].rate(prim))} {st['primary_phrase']}; "
+                                f"{len(ln['companies'])} insurers and every problem"))
+                out.append(link(f"{state} {ln['adj']} insurers, the table as CSV", self.p_line(st, ln) + "insurers.csv"))
+                if self.rank_group(st, ln):
+                    out.append(link(f"{state} {ln['adj']} insurers ranked by that share", self.p_rank(st, ln)))
+                if ln.get("rates"):
+                    out.append(link(f"{state} {ln['adj']} insurers by confirmed complaints per 100,000 policies", self.p_rates(st, ln)))
+            out += [link(q, to) for q, to in self.asked(st)]
+            if self.p_deadline(st):
+                out.append(link(f"{state} claim deadline check", self.p_deadline(st),
+                                "the time limits state law sets on a claim on your own policy, and a form that counts the days"))
+            out.append("")
+        out += ["## Reading the numbers", "",
+                link("How to read these numbers", "method/", "definitions, sources and limits"),
+                link("Findings", "findings/", "the main figures for each state on one page"),
+                link("File a complaint", "file-a-complaint/", "where to file in each state, and a builder that drafts the summary"),
+                link("About", "about/", "who runs the site and how it is paid"), ""]
+        return "\n".join(out)
+
     def build(self):
         self.home_page()
         if self.preview:
@@ -2118,6 +2169,7 @@ class Site:
         self.pages["sitemap.xml"] = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                                      + urls + "</urlset>\n")
         self.pages["robots.txt"] = f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}/sitemap.xml\n"
+        self.pages["llms.txt"] = self.llms_txt()
         if self.adsense:        # the line Google asks a publisher to serve at /ads.txt: its id without the leading "ca-"
             self.pages["ads.txt"] = f"google.com, {self.adsense[3:]}, DIRECT, f08c47fec0942fa0\n"
         return self.pages
