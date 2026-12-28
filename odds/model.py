@@ -10,6 +10,10 @@ def pct(a, b):
     return a / b * 100 if b else 0.0
 
 
+def per_100k(a, b):
+    return a / b * 100000 if b else 0.0
+
+
 def parse_date(s):
     """'2023-01-02T00:00:00.000' -> date. Returns None for blanks."""
     s = (s or "").strip()

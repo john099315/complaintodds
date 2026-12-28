@@ -201,6 +201,21 @@ STATES = OrderedDict([
         "phrases": {"fixed": "ended with a refund, the cash value paid, or the policy put back in force"},
         "segment_title": "Who filed",
         "min_company": 75, "min_topic": 150, "min_topic_page": 300, "min_topic_company": 25,
+        # A second Texas file: the complaints the state confirmed against each company in a year, and the company's
+        # policies in force at the end of that year. Only auto and home are used. For health and for life and
+        # annuities the state's "policies" mix kinds of coverage, one group policy can cover thousands of people,
+        # and in the 2025 file a single company holds most of the policies listed, so a rate per policy would mislead.
+        "policies": {
+            "title": "Texas Department of Insurance: Complaint indexes and policy counts for insurance companies",
+            "url": "https://data.texas.gov/dataset/Complaint-indexes-and-policy-counts-for-insurance-/pa9u-9s9w",
+            "csv_url": "https://data.texas.gov/resource/pa9u-9s9w.csv?$limit=5000000",
+            "lines": OrderedDict([("auto", "Automobile"), ("home", "Homeowners")]),     # our line -> the file's label
+            "min_policies": 25000,      # smallest book of policies we print a rate for
+            "left_out": "Texas publishes the same counts for health insurance and for life insurance and annuities. This site "
+                        "does not use them. In those lines one group policy can cover thousands of people, and the count "
+                        "mixes very different kinds of coverage, so policies do not measure a company's size the way they "
+                        "do for auto and home insurance.",
+        },
         "definitions": [
             ("Claim settled", "Texas closed the complaint with the label Claim Settled."),
             ("More money", "Texas closed the complaint with the label Additional Monies Received or Additional Payment Expected."),

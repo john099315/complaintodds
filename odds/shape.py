@@ -51,12 +51,13 @@ def assemble(cfg, start, latest, raw_lines, segment_order):
         segments = OrderedDict((s, raw.segments[s]) for s in segment_order if raw.segments[s].n >= cfg["min_topic"])
         kept = [(cid, c) for cid, c in raw.companies.items() if c["all"].n >= cfg["min_company"]]
         kept.sort(key=lambda kv: (-kv[1]["all"].n, kv[0]))
-        named = [(clean_name(c["names"].most_common(1)[0][0]), c) for _, c in kept]
-        slugs = unique_slugs([n for n, _ in named])
+        named = [(clean_name(c["names"].most_common(1)[0][0]), cid, c) for cid, c in kept]
+        slugs = unique_slugs([n for n, _, _ in named])
         companies = []
-        for name, c in named:
+        for name, cid, c in named:
             companies.append({
                 "name": name, "slug": slugs[name], "all": c["all"],
+                "id": cid, "aka": sorted(c["names"]),      # the state's key for the company, and every spelling of its name
                 "topics": OrderedDict((t, c["topics"][t]) for t in topics if c["topics"][t].n > 0),
                 "segments": OrderedDict((s, c["segments"][s]) for s in segments if c["segments"][s].n > 0),
                 "years": OrderedDict(sorted(c["years"].items())),

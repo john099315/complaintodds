@@ -8,9 +8,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from odds import config, connecticut, texas          # noqa: E402
-from odds.model import Tally, clean_name, slugify, unique_slugs, window_start   # noqa: E402
-from odds.render import ABOUT, Site                   # noqa: E402
+import build                                          # noqa: E402
+from odds import config, connecticut, texas, texas_policies          # noqa: E402
+from odds.model import Tally, clean_name, per_100k, slugify, unique_slugs, window_start   # noqa: E402
+from odds.render import ABOUT, Site, rate_text        # noqa: E402
 
 TX_FIELDS = ["complaint_number", "respondent_name", "complainant_role", "reason", "complaint_confirmed_code", "disposition",
              "received_date", "closed_date", "complaint_type", "coverage_type", "coverage_level", "involved_party_type",
@@ -32,6 +33,32 @@ def ct_row(file_no, company, rec=0, sub="Claim Delay", concl="", cov="Individual
             "closed": (closed + "T00:00:00.000") if closed else "", "coverage": cov, "subcoverage": subcov,
             "reason": "Claim Handling", "subreason": sub, "disposition": disp, "conclusion": concl, "recovery": str(rec),
             "status": status}
+
+
+def pol_row(org, name, complaints, policies, index="", year=2025, line="Automobile"):
+    """One row of the Texas policy file: a company's confirmed complaints, policies and index for a line and year."""
+    return {"org_id": str(org), "company_name": name, "naic_id": "", "col1": str(complaints), "col2": str(policies),
+            "col3": str(index), "year": str(year), "type_cd": line}
+
+
+def check_links(case, pages):
+    """Every internal link in every page must point at a page or file that was built."""
+    for path, html in pages.items():
+        if not path.endswith(".html") or path == "404.html":
+            continue
+        base = path[: -len("index.html")]
+        for href in re.findall(r'href="([^"#?]+)', html):
+            if re.match(r"^(https?:|mailto:)", href) or href.endswith(".css"):
+                continue
+            parts = [p for p in (base + href).split("/") if p not in ("", ".")]
+            out = []
+            for p in parts:
+                out.pop() if p == ".." else out.append(p)
+            target = "/".join(out)
+            if not href.endswith(".csv"):
+                target += ("/" if out else "") + "index.html"
+            case.assertIn(target, pages, f"{path} links to missing {href}")
+        case.assertNotIn("None", re.sub(r"<script.*?</script>", "", html, flags=re.S))
 
 
 class Small(unittest.TestCase):
@@ -176,6 +203,211 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(t.money()["median"], 400)
 
 
+class PolicyTests(Small):
+    """The Texas policy file: its parser, the match to the complaint records, and the pages built from it."""
+
+    def setUp(self):
+        super().setUp()
+        config.STATES["tx"]["policies"]["min_policies"] = 1000
+
+    def rows(self):
+        return [
+            pol_row(10, "ACME COUNTY MUTUAL INSURANCE COMPANY", 3, 60000, 0.61),
+            pol_row(11, "A DIFFERENT COMPANY", 1, 5000, 2.44),              # Beta's number under another name: no match
+            pol_row(30, "BIG QUIET INSURANCE COMPANY, THE", 0, 40000, 0),   # no page on the site, still compared
+            pol_row(31, "TINY INSURANCE COMPANY", 2, 500, 48.89),           # too few policies to compare
+            pol_row(32, "NO COUNT INSURANCE COMPANY", "", 2000),            # the state gives no complaint count
+            pol_row(33, "LISTED TWICE INSURANCE COMPANY", 1, 1000, 12.22),
+            pol_row(33, "LISTED TWICE INSURANCE COMPANY", 2, 1500, 16.3),
+            pol_row(34, "NO POLICIES INSURANCE COMPANY", 4, 0),
+            pol_row(10, "ACME COUNTY MUTUAL INSURANCE COMPANY", 9, 50000, 1.5, year=2024),      # an older year
+            pol_row(12, "GAMMA LLOYDS", 1, 20000, 0.83, line="Homeowners"),
+            pol_row(35, "OTHER HOME INSURANCE COMPANY", 2, 30000, 1.11, line="Homeowners"),
+            pol_row(20, "ALPHA HEALTH PLAN OF TEXAS", 5, 1000, 1, line="Accident and Health"),  # a line that is not used
+        ]
+
+    def state(self, complaints=(), policies=()):
+        st = texas.build(TexasTests.rows(None) + list(complaints))
+        texas_policies.attach(st, self.rows() + list(policies))
+        return st
+
+    def test_parser(self):
+        out = texas_policies.build(self.rows())
+        self.assertEqual(set(out), {"auto", "home"})
+        auto = out["auto"]
+        # the newest year, and totals over every row of it that has a policy count
+        self.assertEqual((auto["year"], auto["complaints"], auto["policies"]), (2025, 9, 110000))
+        self.assertEqual(set(auto["companies"]), {"10", "11", "30", "31", "32"})     # not the one listed twice
+        acme = auto["companies"]["10"]
+        self.assertEqual((acme["complaints"], acme["policies"], acme["rate"], acme["index"]), (3, 60000, 5.0, 0.61))
+        self.assertEqual(auto["companies"]["30"]["rate"], 0.0)
+        self.assertIsNone(auto["companies"]["32"]["rate"])
+        self.assertIsNone(auto["companies"]["32"]["index"])
+        self.assertEqual(out["home"]["companies"]["12"]["policies"], 20000)
+        # numbers written with a decimal point are read; anything else is treated as missing
+        odd = texas_policies.build([pol_row(1, "A", "2.0", "1000.0", "1.50"), pol_row(2, "B", "n/a", "3000", "x"),
+                                    pol_row(3, "C", 1, "many")])["auto"]
+        self.assertEqual((odd["complaints"], odd["policies"], set(odd["companies"])), (2, 4000, {"1", "2"}))
+        self.assertEqual((odd["companies"]["1"]["index"], odd["companies"]["2"]["rate"]), (1.5, None))
+
+    def test_a_year_still_being_loaded_is_not_used(self):
+        early = [pol_row(10, "ACME COUNTY MUTUAL INSURANCE COMPANY", 1, 30000, 1, year=2026)]
+        self.assertEqual(texas_policies.build(self.rows() + early)["auto"]["year"], 2025)
+        full = early + [pol_row(30, "BIG QUIET INSURANCE COMPANY, THE", 2, 75000, 1, year=2026)]
+        self.assertEqual(texas_policies.build(self.rows() + full)["auto"]["year"], 2026)
+        # policy counts are in, but the state has not filled in the complaint counts yet
+        blank = [pol_row(10 + i, f"COMPANY {i}", "", 40000, year=2026) for i in range(3)]
+        self.assertEqual(texas_policies.build(self.rows() + blank)["auto"]["year"], 2025)
+
+    def test_names_must_agree(self):
+        same = texas_policies.name_key
+        self.assertEqual(same("TRAVELERS HOME AND MARINE INSURANCE COMPANY, THE"), same("The Travelers Home & Marine Insurance Company"))
+        self.assertEqual(same("ALLSTATE TEXAS LLOYD'S"), same("Allstate Texas Lloyds"))
+        self.assertNotEqual(same("GEICO COUNTY MUTUAL INSURANCE COMPANY"), same("GEICO TEXAS COUNTY MUTUAL INSURANCE COMPANY"))
+
+    def test_match(self):
+        st = self.state()
+        auto = st["lines"]["auto"]
+        acme = next(c for c in auto["companies"] if c["slug"].startswith("acme"))
+        beta = next(c for c in auto["companies"] if c["slug"].startswith("beta"))
+        self.assertEqual((acme["id"], acme["policy"]["policies"], acme["policy"]["complaints"]), ("10", 60000, 3))
+        self.assertNotIn("policy", beta)                      # same number, different name: never guessed
+        rates = auto["rates"]
+        self.assertEqual((rates["year"], rates["matched"], rates["floor"]), (2025, 1, 1000))
+        self.assertAlmostEqual(rates["rate"], per_100k(9, 110000))
+        # lowest rate first; the insurer under the floor and the one with no count are left out
+        self.assertEqual([r["name"] for r in rates["rows"]],
+                         ["The Big Quiet Insurance Company", "Acme County Mutual Insurance Company", "A Different Company"])
+        self.assertIs(rates["rows"][1]["co"], acme)
+        self.assertIsNone(rates["rows"][0]["co"])
+        self.assertEqual(st["lines"]["home"]["companies"][0]["policy"]["policies"], 20000)
+        self.assertNotIn("rates", st["lines"]["health"])
+        self.assertNotIn("rates", st["lines"]["life"])
+
+    def test_pages(self):
+        # ten more insurers with two complaints each, so that the ranking page exists too
+        more = [tx_row(100 + i, 100 + i // 2, f"Insurer Number {i // 2} Company", "Claim Settled") for i in range(20)]
+        states = [self.state(more), connecticut.build(ConnecticutTests.rows(None))]
+        pages = Site(states, date(2026, 12, 27)).build()
+        check_links(self, pages)
+        page = pages["texas/auto-insurance/complaint-rates/index.html"]
+        self.assertIn("<h1>Texas auto insurers by complaints per policy</h1>", page)
+        self.assertIn("counts 9 confirmed complaints against auto insurers and 110,000 auto insurance policies", page)
+        self.assertIn("<b>8.2</b> confirmed complaints for every 100,000 policies", page)
+        self.assertIn("3 insurers had at least 1,000 policies. One of them, The Big Quiet Insurance Company, had no confirmed complaints.", page)
+        self.assertIn("The highest rate was <b>20.0</b>, at A Different Company: 1 confirmed complaint and 5,000 policies.", page)
+        self.assertIn("A low rate is not a guarantee.", page)
+        self.assertIn('<a href="../../../texas/auto-insurance/acme-county-mutual-insurance-company/">Acme County Mutual Insurance Company</a>', page)
+        self.assertNotIn("Tiny Insurance Company", page)
+        self.assertNotIn("No Count Insurance Company", page)
+        self.assertIn("pa9u-9s9w", page)                      # the source note names the policy file
+        self.assertIn('aria-label="Breadcrumb"', page)
+        self.assertTrue("texas/home-insurance/complaint-rates/index.html" in pages)
+        self.assertFalse([p for p in pages if "complaint-rates" in p and not p.startswith(("texas/auto-", "texas/home-"))])
+        self.assertIn("/texas/auto-insurance/complaint-rates/</loc>", pages["sitemap.xml"])
+        # linked from the line page, the ranking page, the state page, the findings and the method page
+        there = 'texas/auto-insurance/complaint-rates/"'
+        self.assertIn('href="../../' + there, pages["texas/auto-insurance/index.html"])
+        self.assertIn('href="../../../' + there, pages["texas/auto-insurance/rankings/index.html"])
+        self.assertIn('href="../../../' + there, pages["texas/auto-insurance/beta-insurance-company/index.html"])
+        self.assertIn('href="../' + there, pages["texas/index.html"])
+        self.assertIn('href="../' + there, pages["findings/index.html"])
+        self.assertIn('href="../' + there, pages["method/index.html"])
+        self.assertIn("Confirmed complaints for every 100,000 policies.", pages["method/index.html"])
+        self.assertNotIn("complaint-rates", pages["texas/health-insurance/index.html"])
+        # the line page's new column, and each kind of company page
+        line = pages["texas/auto-insurance/index.html"]
+        self.assertIn("Confirmed per 100,000 policies, 2025</button></th>", line)
+        self.assertIn('data-v="5.000"', line)
+        acme = pages["texas/auto-insurance/acme-county-mutual-insurance-company/index.html"]
+        self.assertIn("In 2025 Texas confirmed 3 auto insurance complaints against this company. It had 60,000 auto insurance policies", acme)
+        self.assertIn("<b>5.0</b> confirmed complaints for every 100,000 policies, against 8.2 for all auto insurers", acme)
+        self.assertIn("complaint index for the company was 0.61", acme)
+        self.assertIn("The count is small", acme)
+        beta = pages["texas/auto-insurance/beta-insurance-company/index.html"]
+        self.assertIn("do not list this company for auto insurance", beta)
+        self.assertNotIn("for every 100,000 policies", beta)
+        # the table to download carries the same figures at the end of each row
+        sheet = pages["texas/auto-insurance/insurers.csv"].splitlines()
+        self.assertTrue(sheet[0].endswith(",Source,Policy year,Confirmed complaints in policy year,Policies in force at year end,"
+                                          "Confirmed complaints per 100000 policies,State complaint index,Policy count source"))
+        self.assertIn(",2025,9,110000,8.18,,https://data.texas.gov/", sheet[1])
+        acme_row = next(r for r in sheet if r.startswith("Texas,Auto insurance,Acme County Mutual"))
+        self.assertIn(",2025,3,60000,5.00,0.61,https://data.texas.gov/", acme_row)
+        beta_row = next(r for r in sheet if r.startswith("Texas,Auto insurance,Beta Insurance Company"))
+        self.assertTrue(beta_row.endswith(",,,,,,"))
+        self.assertNotIn("Policy year", pages["connecticut/auto-insurance/insurers.csv"])
+        self.assertNotIn("Policy year", pages["texas/health-insurance/insurers.csv"])
+
+    def test_small_books_get_counts_but_no_rate(self):
+        config.STATES["tx"]["policies"]["min_policies"] = 100000
+        big = [pol_row(40, "LARGE INSURANCE COMPANY", 30, 500000, 1), pol_row(41, "LARGER INSURANCE COMPANY", 80, 900000, 1.5)]
+        st = self.state(policies=big)
+        self.assertEqual([r["name"] for r in st["lines"]["auto"]["rates"]["rows"]], ["Large Insurance Company", "Larger Insurance Company"])
+        self.assertNotIn("rates", st["lines"]["home"])        # fewer than two insurers to compare: no measure at all
+        pages = Site([st], date(2026, 12, 27)).build()
+        check_links(self, pages)
+        self.assertFalse("texas/home-insurance/complaint-rates/index.html" in pages)
+        acme = pages["texas/auto-insurance/acme-county-mutual-insurance-company/index.html"]
+        self.assertIn("Texas lists 60,000 auto insurance policies in force for this company at the end of 2025, and confirmed 3 complaints", acme)
+        self.assertIn("only for insurers with at least 100,000 policies", acme)
+        self.assertNotIn("for every 100,000 policies", acme)
+        self.assertIn('data-v="">', pages["texas/auto-insurance/index.html"])      # a dash that sorts last
+
+    def test_rate_text(self):
+        self.assertEqual([rate_text(x) for x in (0, 16.477, 597.07, 1054.87, 0.0248)], ["0", "16.5", "597.1", "1,054.9", "0.02"])
+
+    def test_a_bad_policy_file_stops_the_build(self):
+        import csv
+        import tempfile
+        saved = build.DATA, dict(build.MIN_POLICY_ROWS)
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                build.DATA = Path(tmp)
+                build.MIN_POLICY_ROWS["tx"] = 5
+                st = texas.build(TexasTests.rows(None))
+                with self.assertRaises(SystemExit):                # no file yet
+                    build.load_policies("tx", st)
+
+                def write(rows, fields):
+                    with open(Path(tmp) / "tx_policies.csv", "w", encoding="utf-8", newline="") as f:
+                        w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+                        w.writeheader()
+                        w.writerows(rows)
+
+                fields = list(pol_row(1, "x", 1, 1))
+                write(self.rows()[:3], fields)
+                with self.assertRaises(SystemExit):                # too few rows
+                    build.load_policies("tx", st)
+                write(self.rows(), [f for f in fields if f != "col2"])
+                with self.assertRaises(SystemExit):                # a column was renamed or dropped
+                    build.load_policies("tx", st)
+                write(self.rows(), fields)
+                with self.assertRaises(SystemExit):                # too few insurers to compare
+                    build.load_policies("tx", texas.build(TexasTests.rows(None)))
+                # a file that passes: both lines have ten insurers, and its counts for 2026 are the ones we count
+                good = [pol_row(10, "ACME COUNTY MUTUAL INSURANCE COMPANY", 1, 60000, 1, year=2026),
+                        pol_row(11, "BETA INSURANCE COMPANY", 0, 5000, 0, year=2026),
+                        pol_row(12, "GAMMA LLOYDS", 0, 20000, 0, year=2026, line="Homeowners")]
+                for i in range(10):
+                    good += [pol_row(200 + i, f"FILLER {i} INSURANCE COMPANY", i, 9000, 1, year=2026, line=line)
+                             for line in ("Automobile", "Homeowners")]
+                write(good, fields)
+                st = texas.build(TexasTests.rows(None))
+                build.load_policies("tx", st)
+                self.assertEqual((st["lines"]["auto"]["rates"]["year"], st["lines"]["auto"]["rates"]["matched"]), (2026, 2))
+                self.assertEqual(texas_policies.recount(st["lines"]["auto"]), 2)
+                # the same file with counts that are not the ones in the complaint records
+                good[0], good[1] = dict(good[0], col1="7"), dict(good[1], col1="3")
+                write(good, fields)
+                with self.assertRaises(SystemExit):
+                    build.load_policies("tx", texas.build(TexasTests.rows(None)))
+        finally:
+            build.DATA = saved[0]
+            build.MIN_POLICY_ROWS.clear()
+            build.MIN_POLICY_ROWS.update(saved[1])
+
+
 class SiteTests(Small):
     def test_every_internal_link_points_at_a_page(self):
         states = [texas.build(TexasTests.rows(None)), connecticut.build(ConnecticutTests.rows(None))]
@@ -190,22 +422,12 @@ class SiteTests(Small):
         self.assertTrue(sheet[1].startswith("Connecticut,Auto insurance,All auto insurers,3,2,66.7,"))
         self.assertIn('"@type": "FAQPage"', pages["texas/index.html"])
         self.assertIn('"@type": "Dataset"', pages["texas/auto-insurance/index.html"])
-        for path, html in pages.items():
-            if not path.endswith(".html") or path == "404.html":
-                continue
-            base = path[: -len("index.html")]
-            for href in re.findall(r'href="([^"#?]+)', html):
-                if re.match(r"^(https?:|mailto:)", href) or href.endswith(".css"):
-                    continue
-                parts = [p for p in (base + href).split("/") if p not in ("", ".")]
-                out = []
-                for p in parts:
-                    out.pop() if p == ".." else out.append(p)
-                target = "/".join(out)
-                if not href.endswith(".csv"):
-                    target += ("/" if out else "") + "index.html"
-                self.assertIn(target, pages, f"{path} links to missing {href}")
-            self.assertNotIn("None", re.sub(r"<script.*?</script>", "", html, flags=re.S))
+        check_links(self, pages)
+        # without the policy file, nothing mentions complaints per policy
+        self.assertFalse([p for p in pages if "complaint-rates" in p])
+        self.assertNotIn("per policy", pages["texas/auto-insurance/index.html"] + pages["method/index.html"]
+                         + pages["texas/auto-insurance/acme-county-mutual-insurance-company/index.html"])
+        self.assertTrue(pages["texas/auto-insurance/insurers.csv"].splitlines()[0].endswith(",Closed through,Source"))
 
     def test_preview_is_one_page_without_links(self):
         states = [texas.build(TexasTests.rows(None)), connecticut.build(ConnecticutTests.rows(None))]

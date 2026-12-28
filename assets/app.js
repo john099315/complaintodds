@@ -45,6 +45,7 @@
       var rows = [].slice.call(body.rows);
       rows.sort(function (a, b) {
         var x = a.cells[col].dataset.v || "", y = b.cells[col].dataset.v || "";
+        if (!isText(col) && (x === "" || y === "")) return (x === "") - (y === "");      /* a cell with no figure goes last */
         return (isText(col) ? x.localeCompare(y) : parseFloat(x) - parseFloat(y)) * dir;
       });
       rows.forEach(function (r) { body.appendChild(r); });

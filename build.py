@@ -19,33 +19,41 @@ import urllib.request
 from datetime import date, timedelta
 from pathlib import Path
 
-from odds import connecticut, texas
+from odds import connecticut, texas, texas_policies
 from odds.config import STATES, WINDOW_MONTHS
 from odds.render import Site
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 BUILDERS = {"tx": texas.build, "ct": connecticut.build}
+POLICIES = {"tx": texas_policies}            # states that also publish policy counts by company
 MIN_ROWS = {"tx": 40000, "ct": 20000}        # a download smaller than this is treated as broken
 MIN_COMPLAINTS = {"tx": 20000, "ct": 3000}   # same, after parsing
+MIN_POLICY_ROWS = {"tx": 1500}               # same, for the policy file
 
 
-def download(code):
-    """Fetch one state's records from a little before the window opens. Retries, then gives up loudly."""
-    since = date.today() - timedelta(days=31 * (WINDOW_MONTHS + 3))
-    url = STATES[code]["csv_url"].format(since=since.isoformat())
+def fetch(url, name, label):
+    """Save one file to data/. Retries, then gives up loudly."""
     last = None
     for attempt in range(4):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "ComplaintOdds site builder"})
             with urllib.request.urlopen(req, timeout=300) as resp:
                 body = resp.read()
-            (DATA / f"{code}.csv").write_bytes(body)
+            (DATA / name).write_bytes(body)
             return
         except Exception as exc:        # network errors are retried, anything else surfaces on the last try
             last = exc
             time.sleep(5 * (attempt + 1))
-    raise SystemExit(f"{code}: download failed: {last}")
+    raise SystemExit(f"{label}: download failed: {last}")
+
+
+def download(code):
+    """Fetch one state's records from a little before the window opens, and its policy counts if it has them."""
+    since = date.today() - timedelta(days=31 * (WINDOW_MONTHS + 3))
+    fetch(STATES[code]["csv_url"].format(since=since.isoformat()), f"{code}.csv", code)
+    if code in POLICIES:
+        fetch(STATES[code]["policies"]["csv_url"], f"{code}_policies.csv", f"{code} policies")
 
 
 def load(code):
@@ -65,7 +73,37 @@ def load(code):
                 raise SystemExit(f"{code}/{ln['key']}: impossible count for {key}")
         if len(ln["companies"]) < 5:
             raise SystemExit(f"{code}/{ln['key']}: only {len(ln['companies'])} companies")
+    if code in POLICIES:
+        load_policies(code, state)
     return state
+
+
+def load_policies(code, state):
+    """Add the state's policy counts to its lines. The same rule holds: a file that looks wrong stops the build."""
+    path = DATA / f"{code}_policies.csv"
+    if not path.exists():
+        raise SystemExit(f"{code} policies: {path.name} is not in data/. Run once without --offline.")
+    rows = list(csv.DictReader(io.StringIO(path.read_text(encoding="utf-8"))))
+    if len(rows) < MIN_POLICY_ROWS[code]:
+        raise SystemExit(f"{code} policies: only {len(rows)} rows, expected at least {MIN_POLICY_ROWS[code]}")
+    missing = [f for f in POLICIES[code].FIELDS if f not in rows[0]]
+    if missing:
+        raise SystemExit(f"{code} policies: the file has no column named {', '.join(missing)}")
+    POLICIES[code].attach(state, rows)
+    for key in state["policies"]["lines"]:
+        ln, where = state["lines"].get(key, {}), f"{code} policies/{key}"
+        rates = ln.get("rates")
+        if rates is None:
+            raise SystemExit(f"{where}: no policy counts to compare")
+        if state["to"].year - rates["year"] > 2:
+            raise SystemExit(f"{where}: newest policy count is for {rates['year']}, too old")
+        if not 0 < rates["complaints"] < rates["policies"] or len(rates["rows"]) < 10:
+            raise SystemExit(f"{where}: impossible totals, or too few insurers to compare")
+        if rates["matched"] * 2 < len(ln["companies"]):
+            raise SystemExit(f"{where}: only {rates['matched']} of {len(ln['companies'])} companies found in the policy file")
+        if rates["agree"] * 2 < rates["matched"]:       # the state's yearly count against our own from the complaint records
+            raise SystemExit(f"{where}: the state's complaint counts agree with the complaint records for only "
+                             f"{rates['agree']} of {rates['matched']} companies")
 
 
 def main():
@@ -102,11 +140,20 @@ def main():
                 k: {"complaints": ln["all"].n, "companies": len(ln["companies"]),
                     st["primary"]: round(ln["all"].rate(st["primary"]), 2)} for k, ln in st["lines"].items()}}
             for st in states}}
+        for st in states:
+            for k, ln in st["lines"].items():
+                if "rates" in ln:
+                    status["states"][st["code"]]["lines"][k]["policy_year"] = ln["rates"]["year"]
+                    status["states"][st["code"]]["lines"][k]["per_100k_policies"] = round(ln["rates"]["rate"], 2)
         (ROOT / "status.json").write_text(json.dumps(status, indent=2) + "\n", encoding="utf-8")
     for st in states:
         for ln in st["lines"].values():
             print(f"{st['name']:12} {ln['name']:15} {ln['all'].n:6,} complaints  {len(ln['companies']):3} companies  "
                   f"{len(ln['topic_pages']):2} topic pages  through {st['to']}")
+            if "rates" in ln:
+                r = ln["rates"]
+                print(f"{'':12} {'':15} policy counts for {r['year']}: {r['matched']} of {len(ln['companies'])} companies matched, "
+                      f"{len(r['rows'])} insurers with at least {r['floor']:,} policies")
     print(f"wrote {len(pages)} files to {out.name}/")
 
 

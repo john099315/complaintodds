@@ -7,12 +7,16 @@
         "auto": {
           "complaints": 38870,
           "companies": 51,
-          "either": 49.66
+          "either": 49.66,
+          "policy_year": 2025,
+          "per_100k_policies": 16.48
         },
         "home": {
           "complaints": 18209,
           "companies": 46,
-          "either": 39.15
+          "either": 39.15,
+          "policy_year": 2025,
+          "per_100k_policies": 12.71
         },
         "health": {
           "complaints": 15371,
