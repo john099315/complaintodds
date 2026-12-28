@@ -603,8 +603,168 @@ class Site:
         return self.third_question(st), said, "See them by problem and by insurer", self.p_third(st)
 
     def asked(self, st):
-        """Every question page of a state: the three each state has, then the ones only some states have."""
-        return self.questions(st) + ([(self.third_question(st), self.p_third(st))] if self.p_third(st) else [])
+        """Every question page of a state: the three each state has, the ones only some states have, then who and what."""
+        return (self.questions(st) + ([(self.third_question(st), self.p_third(st))] if self.p_third(st) else [])
+                + ([(self.most_question(st), self.p_most(st))] if self.has_most(st) else [])
+                + ([(self.common_question(st), self.p_common(st))] if self.has_common(st) else []))
+
+    def has_most(self, st):
+        """A list of who draws the most complaints needs at least three insurers to be a list."""
+        return not self.preview and len(self.insurers_by_count(st)) >= 3
+
+    def has_common(self, st):
+        """The same for the most common problems: at least one line with three problems to set side by side."""
+        return not self.preview and any(len(ln["topics"]) >= 3 for ln in st["lines"].values())
+
+    @staticmethod
+    def p_most(st):
+        return f"{st['slug']}/most-complaints/"
+
+    @staticmethod
+    def p_common(st):
+        return f"{st['slug']}/most-common-complaints/"
+
+    @staticmethod
+    def most_question(st):
+        return f"Which insurance companies get the most complaints in {st['name']}?"
+
+    @staticmethod
+    def common_question(st):
+        return f"What are the most common insurance complaints in {st['name']}?"
+
+    def short_co(self, st, co):
+        """A company in the fewest words that still point at it: the name its policies are sold under, or its shortest clear name."""
+        close, loose = self.title_names(st)[co["name"]]
+        return co.get("brand") or min(close + loose, key=len)
+
+    def most_named(self, cur, st, ln):
+        """One sentence naming the three companies of a line with the most complaints, and why a count is not a grade."""
+        top = ln["companies"][:3]
+        names = [f"{self.a(cur, self.p_company(st, ln, co), esc(known(co)))} ({num(co['all'].n)})" for co in top]
+        more = (" " + self.rates_link(cur, st, ln, "See complaints per policy") + "." if ln.get("rates") else "")
+        return (f"The most complaints named {names[0]}, {names[1]} and {names[2]}. A company that insures more people "
+                f"draws more complaints, so a count is not a grade.{more}")
+
+    def insurers_by_count(self, st):
+        """A state's insurers with their complaints added up over every type of insurance, largest first.
+
+        An insurer that sells through several companies counts once, as those companies together. Any other company
+        counts by itself. Each is (name, a note on how it was counted, complaints, the page to open).
+        """
+        out = [(fam["name"], f"{fam['count']} companies, added up", fam["all"].n, self.p_family(st, fam)) for fam in st.get("families", ())]
+        alone = {}
+        for ln in st["lines"].values():
+            for co in ln["companies"]:
+                if co.get("family"):
+                    continue
+                label = f"{co['brand']} ({co['name']})" if co.get("brand") else co["name"]      # the name people know comes first
+                e = alone.setdefault(co["name"], {"n": 0, "best": 0, "to": "", "label": label})
+                e["n"] += co["all"].n
+                if co["all"].n > e["best"]:
+                    e["best"], e["to"] = co["all"].n, self.p_company(st, ln, co)
+        out += [(e["label"], "one company", e["n"], e["to"]) for e in alone.values()]
+        return sorted(out, key=lambda x: (-x[2], x[0]))
+
+    def most_answer(self, st):
+        """The question of who draws the most complaints, answered in a sentence: (question, answer, words for the link, the page)."""
+        top = self.insurers_by_count(st)[:3]
+        said = (f"Added up over every type of insurance, {top[0][0]} drew the most, {num(top[0][2])} complaints closed since "
+                f"{month_year(st['from'])}, ahead of {top[1][0]} ({num(top[1][2])}) and {top[2][0]} ({num(top[2][2])}), though a "
+                "bigger insurer draws more complaints.")
+        return self.most_question(st), said, "See the lists by type of insurance", self.p_most(st)
+
+    def common_answer(self, st):
+        """The most common complaint of each line, in a sentence: (question, answer, words for the link, the page)."""
+        parts = []
+        for ln in st["lines"].values():
+            if ln["topics"]:
+                t, tally = max(ln["topics"].items(), key=lambda kv: kv[1].n)
+                parts.append(f"{ln['adj']} insurance, {topic_label(ln['key'], t).lower()} ({pc(pct(tally.n, ln['all'].n))} of complaints)")
+        said = "The problem named most often, by type of insurance: " + "; ".join(parts) + "."
+        return self.common_question(st), said, "See the most common problems and how they ended", self.p_common(st)
+
+    def most_page(self, st):
+        """Which insurers draw the most complaints: added up by insurer, then company by company for each line."""
+        cur = self.p_most(st)
+        state, prim, reg = st["name"], st["primary"], st["regulator"]
+        question, answer = self.most_answer(st)[:2]
+        ranked = self.insurers_by_count(st)[:15]
+        rated = [ln for ln in st["lines"].values() if ln.get("rates")]
+        fair = ("An insurer with more customers draws more complaints, so these lists show size as much as service. "
+                + (f"For {' and '.join(ln['adj'] for ln in rated)} insurance the state also publishes how many policies each "
+                   "company has, which lets a small insurer be set beside a large one: "
+                   + " · ".join(self.rates_link(cur, st, ln, f"{state} {ln['adj']} insurers by complaints per policy") for ln in rated) + "."
+                   if rated else "The state does not publish how many policies each company has, so these counts cannot be set against size."))
+        rows = [[td(f"{i}", "num", i, "Place"), td(self.a(cur, to, esc(name)), "name", name), td(num(n), "num", n, "Complaints"),
+                 td(esc(how), "", how, "How it is counted")] for i, (name, how, n, to) in enumerate(ranked, 1)]
+        body = [
+            f'<section class="head"><p class="kicker">{esc(state)} · {window(st)}</p><h1>{esc(question)}</h1>'
+            f'<p class="lead">{esc(answer)}</p><p class="lead">{fair}</p></section>',
+            '<section class="sec"><h2>By insurer, every type of insurance together</h2>'
+            '<p class="sub">A well-known insurer often sells through several companies. Here each insurer is counted once, with '
+            f"its companies added up. The {len(ranked)} with the most complaints.</p>"
+            + table(f"{state} · insurers by complaints · {window(st)}",
+                    [("Place", "num", "num"), ("Insurer", "", "text"), ("Complaints", "num", "num"), ("How it is counted", "", "text")], rows)
+            + "</section>"]
+        for ln in st["lines"].values():
+            A = ln["all"]
+            rows = [[self.co_td(cur, st, ln, co)] + tally_cells(st, co["all"], A.rate(prim), f"{state} average") for co in ln["companies"][:10]]
+            if len(rows) < 3:
+                continue
+            body.append(f'<section class="sec"><h2>{esc(ln["name"])}: the companies with the most complaints</h2>'
+                        f'<p class="sub">Company by company, as the state lists them. {num(A.n)} {ln["adj"]} insurance complaints in all.</p>'
+                        + table(f"{state} · {ln['name']} · the {len(rows)} companies with the most complaints", tally_heads(st, "Company"), rows)
+                        + tick_note(f"Dashed line: all {ln['adj']} insurers in {state}.")
+                        + '<p class="more">' + self.a(cur, self.p_line(st, ln), f"All {len(ln['companies'])} {ln['adj']} insurers")
+                        + (" · " + self.a(cur, self.p_rank(st, ln), "Ranked by how complaints ended") if self.rank_group(st, ln) else "")
+                        + "</p></section>")
+        body.append('<section class="sec"><h2>How to read these lists</h2><div class="prose"><ul>'
+                    "<li>A count is not a grade. It rises with the number of people a company insures.</li>"
+                    "<li>The share beside each count says how the complaints ended, which does not depend on size.</li>"
+                    "<li>A complaint that names two companies is counted for each of them.</li>"
+                    f"<li>In the list by insurer, a company that stands alone is counted over each type of insurance where it has at "
+                    f"least {st['min_company']} complaints. An insurer with several companies is counted over all of them.</li>"
+                    f"<li>These are complaints the {esc(reg)} closed. Complaints made only to the company are not in the records.</li>"
+                    f'<li>{self.a(cur, "method/", "Definitions, sources and limits")}.</li></ul></div></section>')
+        body.append(self.more_questions(cur, st))
+        body.append(self.source_note(cur, st))
+        top = ", ".join(f"{name} {num(n)}" for name, _, n, _ in ranked[:3])
+        desc = f"Counted from the {reg}'s records since {month_year(st['from'])}: {top}. By insurer and by type of insurance."
+        self.emit(cur, fit(question, f"Insurance companies with the most complaints in {state}"), desc, "\n".join(body),
+                  [(state, self.p_state(st)), ("Most complaints", cur)], st=st)
+
+    def common_page(self, st):
+        """What people complain about most: the problems named most often in each line, and how those complaints ended."""
+        cur = self.p_common(st)
+        state = st["name"]
+        question, answer = self.common_answer(st)[:2]
+        body = [f'<section class="head"><p class="kicker">{esc(state)} · {window(st)}</p><h1>{esc(question)}</h1>'
+                f'<p class="lead">{esc(answer)}</p>'
+                '<p class="lead">One complaint can be about more than one problem, so the shares add up to more than 100%.</p></section>']
+        for ln in st["lines"].values():
+            order = sorted(ln["topics"], key=lambda t: -ln["topics"][t].n)[:8]
+            by_topic = {topic_label(ln["key"], t): i for i, t in enumerate(order)}
+            rows = self.topic_rows(cur, st, ln, {t: ln["topics"][t] for t in order}, ln["topics"], f"all {ln['adj']} complaints")
+            rows.sort(key=lambda r: by_topic[html.unescape(re.search(r'data-v="([^"]*)"', r[0]).group(1))])
+            if len(rows) < 3:
+                continue
+            body.append(f'<section class="sec"><h2>{esc(ln["name"])}</h2>'
+                        f'<p class="sub">The {spelled(len(rows)).lower()} problems named most often in {num(ln["all"].n)} {ln["adj"]} '
+                        "insurance complaints, and how those complaints ended.</p>"
+                        + table(f"{state} · {ln['name']} · the problems named most often", tally_heads(st, "Problem or claim type"), rows)
+                        + '<p class="more">' + self.a(cur, self.p_line(st, ln), f"Every {ln['adj']} problem, and every insurer") + "</p></section>")
+        body.append('<section class="sec"><h2>How to read these lists</h2><div class="prose"><ul>'
+                    "<li>The problems are the state's own labels for what a complaint was about, grouped under plain names.</li>"
+                    f"<li>The share beside each count is the share of those complaints that {st['primary_phrase']}.</li>"
+                    "<li>The records show how a complaint ended, not why.</li>"
+                    f'<li>{self.a(cur, "words/", "What the words mean")} · {self.a(cur, "method/", "Definitions, sources and limits")}.</li>'
+                    "</ul></div></section>")
+        body.append(self.more_questions(cur, st))
+        body.append(self.source_note(cur, st))
+        desc = (f"The problems people named most often in complaints to the {st['regulator']} since {month_year(st['from'])}, "
+                "for each type of insurance, and how those complaints ended.")
+        self.emit(cur, fit(question, f"The most common insurance complaints in {state}"), desc, "\n".join(body),
+                  [(state, self.p_state(st)), ("Most common complaints", cur)], st=st)
 
     def questions(self, st):
         """A state's three question pages: (the question, its path)."""
@@ -676,6 +836,8 @@ class Site:
             return fit(*[n + aka + t for t in (f": {state} {adj} insurance complaints", f": {state} {adj} complaints") for n in close + loose])
         tail = f": {pc(co['all'].rate(prim))} {st['title_phrase']}, {state} {adj}"
         heads = [f"{brand} complaints ({n})" if brand else f"{n} complaints" for n in close + loose]
+        if brand:       # both names together can run far too long: then the title keeps the one people search for
+            heads.append(f"{brand} complaints")
         return fit(*[h + tail for h in heads], limit=COMPANY_TITLE_MAX)
 
     def co_td(self, cur, st, ln, co):
@@ -1194,6 +1356,7 @@ class Site:
             f'<p class="lead">The {esc(st["regulator"])} closed {num(A.n)} {adj} insurance complaints against insurers between '
             f'{month_year(st["from"])} and {long_date(st["to"])}. <b>{pc(P)}</b> {st["primary_phrase"]}.</p>'
             f'<p class="lead">{esc(extra_facts(st, A))}</p>'
+            + (f'<p class="lead">{self.most_named(cur, st, ln)}</p>' if len(ln["companies"]) >= 3 else "")
             + (f'<p class="sub">{esc(ln["note"])}</p>' if ln["note"] else "") + "</section>",
             f'<section class="sec"><h2>How the complaints ended</h2><div class="card">{metric_list(st, A)}{self.words_key(cur, st)}</div></section>',
         ]
@@ -1239,9 +1402,12 @@ class Site:
             + self.download(cur, st, ln) + "</section>")
         body.append(f'<section class="sec"><h2>File yours</h2>{self.file_block(cur, st, None, ln)}</section>')
         body.append(self.source_note(cur, st, ln))
-        title = f"{state} {adj} insurance complaints: how they ended"
-        desc = (f"{num(A.n)} {state} {adj} insurance complaints, {month_year(st['from'])} to {month_year(st['to'])}. {pc(P)} "
-                f"{st['primary_phrase']}. Every insurer and claim type.")
+        title = fit(f"{state} {adj} insurance complaints by company: who gets the most",
+                    f"{state} {adj} insurance complaints by company")
+        top = ln["companies"][:3]
+        desc = ((f"Most complaints since {month_year(st['from'])}: "
+                 + ", ".join(f"{self.short_co(st, co)} ({num(co['all'].n)})" for co in top) + ". " if len(top) == 3 else "")
+                + f"All {len(ln['companies'])} {state} {adj} insurers and how each one's complaints ended, from the state's own records.")
         if not self.preview:
             self.pages[cur + "insurers.csv"] = self.companies_csv(st, ln)
         self.emit(cur, title, desc, "\n".join(body), [(state, self.p_state(st)), (ln["name"], cur)],
@@ -2004,6 +2170,7 @@ class Site:
         qa = self.short_answers(st)
         if self.p_third(st):
             qa.append(self.third_answer(st))
+        qa += ([self.most_answer(st)] if self.has_most(st) else []) + ([self.common_answer(st)] if self.has_common(st) else [])
         body.append('<section class="sec"><h2>Common questions</h2><div class="prose">'
                     + "".join(f'<h3 class="q">{esc(q)}</h3><p>{esc(a)} {self.a(cur, to, esc(more))}.</p>' for q, a, more, to in qa)
                     + "</div></section>")
@@ -2119,6 +2286,10 @@ class Site:
         items = "".join(f"<li>{self.a(cur, to, esc(q))}</li>" for q, to in self.asked(st) if to != cur)
         items += "".join("<li>" + self.a(cur, self.p_line(st, ln), esc(f"{st['name']} {ln['adj']} insurance complaints, insurer by insurer"))
                          + "</li>" for ln in st["lines"].values())
+        items += "".join(f'<li>{self.a(cur, self.p_review(st, rv["year"]), f"{st["name"]} insurance complaints in {rv["year"]}")}</li>'
+                         for rv in st.get("reviews", ()) if self.review_lines(st, rv) and self.p_review(st, rv["year"]) != cur)
+        if st.get("process") and cur != self.p_handout(st):
+            items += "<li>" + self.a(cur, self.p_handout(st), f"How to file in {st['name']}: a short guide to print") + "</li>"
         return f'<section class="sec"><h2>More on {esc(st["name"])} complaints</h2><ul class="links">{items}</ul></section>'
 
     def outcome_table(self, cur, st, caption):
@@ -3094,6 +3265,10 @@ class Site:
             for rv in st.get("reviews", ()):
                 self.review_page(st, rv)
             self.handout_page(st)
+            if self.has_most(st):
+                self.most_page(st)
+            if self.has_common(st):
+                self.common_page(st)
             for ln in st["lines"].values():
                 self.line_page(st, ln)
                 self.rank_page(st, ln)

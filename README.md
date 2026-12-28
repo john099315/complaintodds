@@ -85,6 +85,19 @@ The pages state what the records show and say plainly that the records do not gi
   wrong" for a confirmed complaint, "active policies" for policies in force, "the first page of your policy" for
   the declarations page.
 
+## Questions people type
+
+Each state has pages that answer one question from its records. Besides the three every state has (does a complaint
+work, how long it takes, what happens after you file) and the one about another driver's insurer:
+
+- `/texas/most-complaints/`: which insurers draw the most complaints. An insurer that sells through several companies
+  is counted once, as those companies together (`insurers_by_count()`), then each type of insurance is listed company
+  by company. The page says in its opening that a count shows size as much as service.
+- `/texas/most-common-complaints/`: the problems named most often in each type of insurance, and how they ended.
+
+A state gets these two only when it has at least three insurers and three problems to list. The type-of-insurance
+pages carry "by company: who gets the most" in their titles and name the three companies with the most complaints.
+
 ## Page titles and what search engines read
 
 - A company page's title says "complaints" straight after the name, then the key figure, the state and the line:

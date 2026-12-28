@@ -629,7 +629,7 @@ class SearchFixTests(Small):
         page = self.pages["texas/index.html"]
         block = page.split("<h2>Common questions</h2>")[1].split("</section>")[0]
         answers = re.findall(r"<p>(.*?)</p>", block)
-        self.assertEqual(len(answers), 3)
+        self.assertEqual(len(answers), 4)                                  # the three every state has, and who draws the most
         for a in answers:
             said, link = a.split(" <a ", 1)
             self.assertEqual(said.count(". ") + said.count("? "), 0, said)       # one sentence, then the link
@@ -721,7 +721,7 @@ class SearchFixTests(Small):
     def test_brand_is_shown(self):
         raw = self.pages[self.blue]
         page = text(raw)
-        self.assertEqual(title(raw), "Blue Cross and Blue Shield of Texas complaints (Health Care Service Corporation): 83% settled or more money, Texas health")
+        self.assertEqual(title(raw), "Blue Cross and Blue Shield of Texas complaints: 83% settled or more money, Texas health")
         self.assertIn("<h1>Health Care Service Corporation, a Mutual Legal Reserve Company</h1>"
                       '<p class="aka">Sold as <b>Blue Cross and Blue Shield of Texas</b></p>', raw)
         self.assertIn("30 Texas health insurance complaints named this company, whose policies are sold as Blue Cross and Blue Shield of Texas.", page)
@@ -747,7 +747,7 @@ class SearchFixTests(Small):
                          "Beta Lloyds complaints: 100% settled or more money, Texas auto")
         self.assertEqual(title(self.pages[self.acme]), "Acme County Mutual Insurance complaints: 50% settled or more money, Texas auto")
         self.assertEqual(title(self.pages[self.anthem]),
-                         "Anthem Blue Cross and Blue Shield complaints (Anthem Health Plans): 25% recovered money, Connecticut health")
+                         "Anthem Blue Cross and Blue Shield complaints: 25% recovered money, Connecticut health")
         for path, page in self.pages.items():
             if re.fullmatch(r"(texas|connecticut)/[a-z-]+-insurance/[a-z0-9-]+/index\.html", path) and "/rankings/" not in path \
                     and "/complaint-rates/" not in path:
@@ -761,7 +761,7 @@ class SearchFixTests(Small):
         long = [title(html_) for path, html_ in self.pages.items() if path.endswith(".html") and len(title(html_)) > config.COMPANY_TITLE_MAX]
         self.assertEqual(len(long), 2, long)
         for t in long:
-            self.assertTrue(t.startswith(("Blue Cross and Blue Shield of Texas complaints (", "Anthem Blue Cross and Blue Shield complaints (")))
+            self.assertTrue(t.startswith(("Blue Cross and Blue Shield of Texas complaints", "Anthem Blue Cross and Blue Shield complaints")))
         # and no other kind of page runs past the shorter limit
         for path, html_ in self.pages.items():
             if path.endswith(".html") and config.TITLE_MAX < len(title(html_)):
@@ -1379,7 +1379,7 @@ class ThirdPartyTests(Small):
         state = self.pages["texas/index.html"]
         self.assertIn(f'href="../{self.PATH}"', state)
         answers = re.findall(r"<p>(.*?)</p>", state.split("<h2>Common questions</h2>")[1].split("</section>")[0])
-        self.assertEqual(len(answers), 4)
+        self.assertEqual(len(answers), 6)                                  # with who draws the most and what about
         self.assertEqual(answers[3].split(" <a ", 1)[0].count(". "), 0)          # one sentence, then the link
         for path in ("texas/auto-insurance/index.html", "texas/what-happens-after-you-file/index.html",
                      "texas/claim-deadline-check/index.html"):
@@ -1824,6 +1824,45 @@ class PlainWordsTests(Small):
         css = (Path(__file__).resolve().parent.parent / "assets" / "site.css").read_text()
         self.assertIn("@media print{", css)
         self.assertIn("main:has(.guide)~.foot{display:none}", css)
+
+
+class WhoAndWhatTests(Small):
+    """Two questions people type: who draws the most complaints, and what the complaints are about."""
+
+    def setUp(self):
+        super().setUp()
+        state = texas.build(bigger_texas() + state_farm_rows())
+        self.state = state
+        self.pages = Site([state, connecticut.build(bigger_connecticut())], date(2026, 12, 27)).build()
+
+    def test_an_insurer_with_several_companies_is_counted_once(self):
+        raw = self.pages["texas/most-complaints/index.html"]
+        said = text(raw)
+        self.assertEqual(title(raw), "Which insurance companies get the most complaints in Texas?")
+        # State Farm's three companies have 60 complaints between them, as many as Acme alone; the name settles the order
+        self.assertIn("1 Acme County Mutual Insurance Company 60 one company 2 State Farm 60 3 companies, added up", said)
+        self.assertNotIn("State Farm Lloyds 20 one company", said)                    # a member is not listed again by itself
+        self.assertIn("Blue Cross and Blue Shield of Texas (Health Care Service Corporation, a Mutual Legal Reserve Company) 30 one company", said)
+        self.assertIn("a bigger insurer draws more complaints", said)
+        self.assertIn("so these lists show size as much as service", said)
+        self.assertRegex(raw, r'href="[./]*texas/state-farm/">State Farm</a>')
+
+    def test_the_line_page_names_who_drew_the_most_in_its_title_and_opening(self):
+        raw = self.pages["texas/auto-insurance/index.html"]
+        self.assertEqual(title(raw), "Texas auto insurance complaints by company: who gets the most")
+        self.assertIn("The most complaints named Acme County Mutual Insurance Company (60), State Farm Mutual Automobile Insurance "
+                      "Company (30) and ", text(raw))
+        self.assertIn("A company that insures more people draws more complaints, so a count is not a grade.", text(raw))
+        self.assertIn('content="Most complaints since July 2022: Acme County Mutual (60), State Farm Mutual Automobile (30), ', raw)
+
+    def test_the_two_pages_are_built_only_where_there_is_a_list_to_show(self):
+        check_links(self, self.pages)
+        self.assertIn("<loc>https://complaintodds.com/texas/most-complaints/</loc>", self.pages["sitemap.xml"])
+        self.assertIn("Which insurance companies get the most complaints in Texas?", text(self.pages["index.html"]))
+        # the Connecticut test file names two insurers only, and each line has under three problems
+        self.assertNotIn("connecticut/most-complaints/index.html", self.pages)
+        self.assertNotIn("connecticut/most-common-complaints/index.html", self.pages)
+        self.assertNotIn("most-complaints", self.pages["connecticut/index.html"])
 
 
 class AssetMarkTests(Small):
