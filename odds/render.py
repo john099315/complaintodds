@@ -711,7 +711,7 @@ class Site:
                 rows.append([td(esc(label), "name", label)] + [td(pc(t.rate(k)), "num", f"{t.rate(k):.3f}", name) for name, t, _ in cols])
             rows.append([td("Half closed within", "name", "days")] + [days_cell(t, name) for name, t, _ in cols])
             rows.append([td("Problem named most often", "name", "problem")]
-                        + [td(problem(topics, t.n)[0], "num", "", name) for name, t, topics in cols])
+                        + [td(problem(topics, t.n)[0], "num words-ok", "", name) for name, t, topics in cols])
             d = int(pa["all"].rate(prim) + 0.5) - int(pb["all"].rate(prim) + 0.5)
             said = (f"{pc(pa['all'].rate(prim))} of the {esc(a['name'])} complaints {st['primary_phrase']}, and "
                     f"{pc(pb['all'].rate(prim))} of the {esc(b['name'])} complaints. "
@@ -937,7 +937,9 @@ class Site:
             return fit(*[n + aka + t for t in (f": {state} {adj} insurance complaints", f": {state} {adj} complaints") for n in close + loose])
         tail = f": {pc(co['all'].rate(prim))} {st['title_phrase']}, {state} {adj}"
         heads = [f"{brand} complaints ({n})" if brand else f"{n} complaints" for n in close + loose]
-        if brand:       # both names together can run far too long: then the title keeps the one people search for
+        # Both names together can run far too long. Then the title keeps the one people search for, but only when no
+        # other company of the line is sold under the same name, so that two pages never share a title.
+        if brand and sum(1 for c in ln["companies"] if c.get("brand") == brand) == 1:
             heads.append(f"{brand} complaints")
         return fit(*[h + tail for h in heads], limit=COMPANY_TITLE_MAX)
 

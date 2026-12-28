@@ -61,7 +61,7 @@ p{margin:0}a{color:var(--blue)}
 .sec h3{font-size:22px;font-weight:700;margin:22px 0 8px}
 .sub{color:var(--ink-2);max-width:64ch;margin-bottom:18px}.head .lead+.sub{margin-top:14px;margin-bottom:0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px}
-.note{font-size:13.5px;line-height:1.5;color:var(--ink-2);max-width:66ch;margin-top:12px}
+.note{font-size:13.5px;line-height:1.5;color:var(--ink-2);max-width:66ch;margin-top:12px;overflow-wrap:anywhere}
 .note .key{display:inline-block;height:13px;border-left:1.5px dashed var(--ink-2);margin:0 7px -2px 2px}
 .more{margin-top:14px;font-weight:600}
 .src{font-size:13.5px;color:var(--ink-2)}
@@ -97,7 +97,7 @@ caption{caption-side:top;text-align:left;font:500 11px/1.4 var(--mono);text-tran
 th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
 tbody tr:last-child td{border-bottom:0}
 thead th{font:500 11px/1.35 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2)}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}td.num{white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}td.num{white-space:nowrap}td.words-ok{white-space:normal}
 td.name{font-weight:600;min-width:170px}
 td.name a{color:var(--ink);text-decoration-color:var(--ink-2);text-underline-offset:3px}
 .aka-s{display:block;font-weight:400;font-size:13.5px;line-height:1.35;color:var(--ink-2)}
@@ -145,7 +145,7 @@ a.tile:hover{border-color:var(--ink-2)}
 .sortsel{display:block}
 table,tbody{display:block}
 caption{display:block;padding-bottom:10px;border-bottom:1px solid var(--line)}
-thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+thead{display:none}
 tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px 14px;padding:13px 14px;border-bottom:1px solid var(--line)}
 tbody tr:last-child{border-bottom:0}
 td{display:block;padding:0;border:0}
