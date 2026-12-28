@@ -6,7 +6,7 @@ import json
 from collections import Counter
 from urllib.parse import urlencode, urlparse
 
-from .config import CELL_MIN, CONTACT_EMAIL, FIND_DEFAULT, SITE_NAME, SITE_URL, TITLE_MAX, TOPICS
+from .config import ADSENSE_CLIENT, CELL_MIN, CONTACT_EMAIL, FIND_DEFAULT, SITE_NAME, SITE_URL, TITLE_MAX, TOPICS
 from .model import name_forms, pct, per_100k
 from .shape import topic_label
 from .tips import tips
@@ -487,6 +487,9 @@ class Site:
                      f'<meta property="og:image" content="{SITE_URL}/assets/og.png">',
                      '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
                      '<meta name="twitter:card" content="summary_large_image">']
+            if ADSENSE_CLIENT:
+                head.append('<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='
+                            f'{ADSENSE_CLIENT}" crossorigin="anonymous"></script>')
             head += ['<script type="application/ld+json">' + json.dumps(d).replace("</", "<\\/") + "</script>" for d in ld]
             if not listed:
                 head.append('<meta name="robots" content="noindex">')
@@ -1565,14 +1568,27 @@ class Site:
 
     def privacy_page(self):
         cur = "privacy/"
+        if ADSENSE_CLIENT:
+            lead = ("ComplaintOdds does not ask for, collect or store anything about you. The pages carry Google's advertising code, "
+                    "and Google may use cookies.")
+            ads = ('<section class="sec"><h2>Advertising</h2><div class="prose">'
+                   "<p>This site uses Google AdSense to show advertising. Google and its partners may use cookies and similar "
+                   "technology to show and measure ads, including ads based on your earlier visits to this and other sites.</p>"
+                   '<p>You can turn off personalised ads in <a href="https://adssettings.google.com/">Google\'s Ads Settings</a>, and read '
+                   '<a href="https://policies.google.com/technologies/partner-sites">how Google uses information from sites that use its '
+                   "services</a>. Advertising does not change any figure on this site.</p></div></section>")
+            desc = "ComplaintOdds collects nothing about you. It shows advertising through Google, which may use cookies. The summary builder runs in your browser."
+        else:
+            lead, ads = "Nothing. The site sets no cookies and runs no tracking scripts.", ""
+            desc = "ComplaintOdds sets no cookies and runs no tracking. The complaint summary builder runs in your browser."
         body = ('<section class="head"><p class="kicker">Privacy</p><h1>What this site does with your information</h1>'
-                '<p class="lead">Nothing. The site sets no cookies and runs no tracking scripts.</p></section>'
+                f'<p class="lead">{lead}</p></section>'
                 '<section class="sec"><h2>The summary builder</h2><div class="prose">'
                 "<p>The complaint summary builder runs entirely in your browser. What you type is not sent to this site or to anyone else. "
                 "It leaves your device only when you copy it and paste it somewhere yourself.</p>"
-                "<p>The pages load their typefaces from Google Fonts, which means your browser requests the font files from Google.</p></div></section>")
-        self.emit(cur, "Privacy", "ComplaintOdds sets no cookies and runs no tracking. The complaint summary builder runs in your browser.",
-                  body, [("Privacy", cur)])
+                "<p>The pages load their typefaces from Google Fonts, which means your browser requests the font files from Google.</p></div></section>"
+                + ads)
+        self.emit(cur, "Privacy", desc, body, [("Privacy", cur)])
 
     def not_found(self):
         body = ('<section class="head"><p class="kicker">404</p><h1>That page is not here</h1>'

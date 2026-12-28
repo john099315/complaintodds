@@ -5,6 +5,7 @@ from collections import OrderedDict
 SITE_NAME = "ComplaintOdds"
 SITE_URL = os.environ.get("SITE_URL", "https://complaintodds.com").rstrip("/")
 CONTACT_EMAIL = "complaintodds@proton.me"     # printed for corrections and press
+ADSENSE_CLIENT = "ca-pub-6021398757825825"    # Google AdSense publisher id; empty means no advertising code anywhere
 WINDOW_MONTHS = 48          # rolling window of closed complaints
 CELL_MIN = 20               # smallest group we print a percentage for
 TITLE_MAX = 70              # longest page title we aim for; a very long company name can still push past it
