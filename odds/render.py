@@ -3,11 +3,13 @@ import csv
 import html
 import io
 import json
+from collections import Counter
 from urllib.parse import urlencode, urlparse
 
-from .config import CELL_MIN, CONTACT_EMAIL, FIND_DEFAULT, SITE_NAME, SITE_URL, TOPICS
-from .model import pct, per_100k
+from .config import CELL_MIN, CONTACT_EMAIL, FIND_DEFAULT, SITE_NAME, SITE_URL, TITLE_MAX, TOPICS
+from .model import name_forms, pct, per_100k
 from .shape import topic_label
+from .tips import tips
 
 esc = html.escape
 
@@ -123,12 +125,58 @@ def about(line_key, topic):
     return ABOUT_BY_LINE.get((line_key, topic), ABOUT[topic])
 
 
-def compare(p, base):
-    if p - base >= 3:
-        return "above"
-    if base - p >= 3:
-        return "below"
-    return "about the same as"
+def points(d):
+    """A gap between two percentages, in whole points: '1 point', '6 points'."""
+    return f"{abs(d)} {'point' if abs(d) == 1 else 'points'}"
+
+
+def gap(p, base):
+    """How one share stands against another, in the whole points the page prints: '6 points below', 'the same as'."""
+    d = int(p + 0.5) - int(base + 0.5)
+    return "the same as" if d == 0 else f"{points(d)} {'above' if d > 0 else 'below'}"
+
+
+def ordinal(n):
+    """1st, 2nd, 3rd, 4th ... 11th, 12th, 13th ... 21st."""
+    if 10 <= n % 100 <= 20:
+        return f"{n}th"
+    return f"{n}{ {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def days_text(d):
+    """A median number of days, as the whole number the pages print."""
+    return counted(int(d + 0.5), "day")
+
+
+def fit(*candidates):
+    """The first candidate short enough for a page title, or the shortest of them when none is."""
+    for c in candidates:
+        if len(c) <= TITLE_MAX:
+            return c
+    return min(candidates, key=len)
+
+
+def known(co):
+    """A company's name with the name people know it by, when the config gives one: 'Legal Name (Brand)'."""
+    return f"{co['name']} ({co['brand']})" if co.get("brand") else co["name"]
+
+
+def year_change(st, years):
+    """One sentence setting the newest year with enough complaints against the year before it, or nothing.
+
+    Both years need at least CELL_MIN complaints. `years` maps the year a complaint was closed to its Tally.
+    """
+    prim = st["primary"]
+    enough = {y for y, t in years.items() if t.n >= CELL_MIN}
+    if not enough or max(enough) - 1 not in enough:
+        return ""
+    y = max(enough)
+    now, before = years[y], years[y - 1]
+    d = int(now.rate(prim) + 0.5) - int(before.rate(prim) + 0.5)
+    move = "the same as the" if d == 0 else f"{'up' if d > 0 else 'down'} {points(d)} from"
+    so_far = " so far" if y == st["to"].year and (st["to"].month, st["to"].day) != (12, 31) else ""
+    return (f"In {y}{so_far} the share was {pc(now.rate(prim))} of {counted(now.n, 'complaint')}, {move} "
+            f"{pc(before.rate(prim))} of {num(before.n)} in {y - 1}.")
 
 
 # ---------- components ----------
@@ -190,12 +238,15 @@ def tally_cells(st, tally, ref=None, ref_label=""):
     return cells
 
 
-def table(caption, heads, rows, sortable=False, tid=""):
+def table(caption, heads, rows, sortable=False, tid="", first=None):
+    """`first` is (column, "asc" or "desc") when the rows do not start out sorted by the second column, largest first."""
     ths = []
     for label, cls, typ in heads:
         inner = f'<button type="button">{esc(label)}</button>' if sortable else esc(label)
         ths.append(f'<th{" class=" + chr(34) + cls + chr(34) if cls else ""} data-type="{typ}">{inner}</th>')
     attrs = (f' id="{tid}"' if tid else "") + (' class="sortable"' if sortable else "")
+    if sortable and first:
+        attrs += f' data-col="{first[0]}" data-dir="{first[1]}"'
     body = "".join("<tr>" + "".join(r) + "</tr>" for r in rows)
     return (f'<div class="scroll"><table{attrs}><caption>{esc(caption)}</caption><thead><tr>{"".join(ths)}</tr></thead>'
             f"<tbody>{body}</tbody></table></div>")
@@ -212,16 +263,29 @@ def extra_facts(st, tally, avg=None):
             out.append(f"Where money came back, the typical recovery was {usd(m['median'])}, and the recoveries added up to {usd(m['total'])}.")
         s = f"{st['name']} found {pc(tally.rate('justified'))} of them justified"
         out.append(s + (f", against {pc(avg.rate('justified'))} for all insurers." if avg else "."))
-        dec = tally.m["decided"]
-        if dec >= CELL_MIN:
-            s = (f"Of the {num(dec)} where the state recorded the company's position as upheld or overturned, "
-                 f"{pc(pct(tally.m['overturned'], dec))} were overturned")
-            out.append(s + (f", against {pc(pct(avg.m['overturned'], avg.m['decided']))} for all insurers."
-                            if avg and avg.m["decided"] >= CELL_MIN else "."))
+        out.append(overturned_text(st, tally, avg))
     d = tally.median_days()
     if d is not None:
-        out.append(f"Half were closed within {int(d + 0.5)} days of being filed.")
-    return " ".join(out)
+        out.append(f"Half were closed within {days_text(d)} of being filed.")
+    return " ".join(x for x in out if x)
+
+
+def overturned_text(st, tally, avg=None):
+    """Connecticut's two "overturned" shares in one sentence, so that neither can be taken for the other.
+
+    The count is the same in both. One share is out of every complaint in the group. The other is out of only the
+    complaints where the state recorded the company's position as upheld or overturned.
+    """
+    over, dec = tally.m["overturned"], tally.m["decided"]
+    if dec < CELL_MIN or tally.n < CELL_MIN:
+        return ""
+    s = (f"{st['name']} recorded the company's position as overturned in {counted(over, 'complaint')}. That is "
+         f"{pc(pct(over, tally.n))} of all {num(tally.n)} complaints, and {pc(pct(over, dec))} of the {num(dec)} where it "
+         "recorded the position as either upheld or overturned.")
+    if avg and avg.m["decided"] >= CELL_MIN:
+        s += (f" For all insurers the two shares are {pc(avg.rate('overturned'))} and "
+              f"{pc(pct(avg.m['overturned'], avg.m['decided']))}.")
+    return s
 
 
 BUILDER = """<div class="card" id="builder">
@@ -265,6 +329,8 @@ class Site:
         self.preview = preview
         self.pages = {}
         self.paths = []
+        self._ranked = {}           # (state, line) -> the insurers big enough to rank
+        self._title_names = {}      # state -> company name -> the forms of it a page title may use
 
     # ---------- paths and links ----------
     @staticmethod
@@ -292,12 +358,92 @@ class Site:
         return f"{st['slug']}/{ln['slug']}/complaint-rates/"
 
     @staticmethod
-    def rank_group(st, ln):
-        """Companies big enough to rank: twice the floor for a company page, and at least ten of them."""
-        floor = st["min_company"] * 2
-        cos = [c for c in ln["companies"] if c["all"].n >= floor]
-        cos.sort(key=lambda c: (-c["all"].rate(st["primary"]), c["name"]))
-        return (floor, cos) if len(cos) >= 10 else None
+    def p_works(st):
+        return f"{st['slug']}/does-a-complaint-work/"
+
+    @staticmethod
+    def p_time(st):
+        return f"{st['slug']}/how-long-does-a-complaint-take/"
+
+    @staticmethod
+    def p_after(st):
+        return f"{st['slug']}/what-happens-after-you-file/"
+
+    def questions(self, st):
+        """A state's three question pages: (the question, its path)."""
+        return [(f"Does filing a complaint with the {st['regulator']} work?", self.p_works(st)),
+                (f"How long does a {st['name']} insurance complaint take?", self.p_time(st)),
+                (f"What happens after you file a {st['name']} insurance complaint?", self.p_after(st))]
+
+    def rank_group(self, st, ln):
+        """Companies big enough to rank: twice the floor for a company page, and at least ten of them.
+
+        Returns (the floor, the companies from the highest share to the lowest), or None when there are too few.
+        """
+        key = (st["code"], ln["key"])
+        if key not in self._ranked:
+            floor = st["min_company"] * 2
+            cos = [c for c in ln["companies"] if c["all"].n >= floor]
+            cos.sort(key=lambda c: (-c["all"].rate(st["primary"]), c["name"]))
+            self._ranked[key] = (floor, cos) if len(cos) >= 10 else None
+        return self._ranked[key]
+
+    def compared(self, st, ln):
+        """The insurers a line's spread is read from: the ranked ones, or failing that every one with a page.
+
+        Returns (the smallest number of complaints among them, the companies from the highest share to the lowest).
+        """
+        group = self.rank_group(st, ln)
+        if group:
+            return group
+        cos = sorted(ln["companies"], key=lambda c: (-c["all"].rate(st["primary"]), c["name"]))
+        return st["min_company"], cos
+
+    def title_names(self, st):
+        """For each company of a state, the forms of its name a page title may use: (close forms, looser forms).
+
+        A short form must still point at one company. It is never used when two companies of the state would share
+        it, or when it is down to two words and another company of the state begins with the same word, as
+        "Allstate Insurance" would be beside the other Allstate companies.
+        """
+        names = self._title_names.get(st["code"])
+        if names is None:
+            forms = {co["name"]: name_forms(co["name"]) for ln in st["lines"].values() for co in ln["companies"]}
+            shared = Counter(f for close, loose in forms.values() for f in close + loose)
+            family = Counter(name.split()[0].lower() for name in forms)
+
+            def clear(form):
+                words = form.split()
+                return shared[form] == 1 and not (len(words) == 2 and family[words[0].lower()] > 1)
+
+            names = self._title_names[st["code"]] = {
+                name: ([f for f in close if f == name or clear(f)], [f for f in loose if clear(f)])
+                for name, (close, loose) in forms.items()}
+        return names
+
+    def company_title(self, st, ln, co):
+        """The company, the name people know it by, the key figure, the state and the line, in about 60 characters.
+
+        The fullest wording that fits is used. The longer wording, which also says "complaints", comes first, with
+        the company's name in full or without its closing Inc. or Company. Then the short wording, and last the short
+        wording with a name that has also lost a closing Insurance. Past that the name alone is too long, and the
+        title runs over.
+        """
+        state, adj, prim = st["name"], ln["adj"], st["primary"]
+        brand = f" ({co['brand']})" if co.get("brand") else ""
+        close, loose = ([n + brand for n in forms] for forms in self.title_names(st)[co["name"]])
+        if co["all"].n < CELL_MIN:          # too few complaints for a percentage
+            return fit(*[n + t for t in (f": {state} {adj} insurance complaints", f": {state} {adj} complaints") for n in close + loose])
+        p, what = pc(co["all"].rate(prim)), st["title_phrase"]
+        whole, short = f": {p} {what} in {state} {adj} complaints", f": {p} {what}, {state} {adj}"
+        return fit(*[n + whole for n in close] + [n + short for n in close + loose])
+
+    def co_td(self, cur, st, ln, co):
+        """A table cell naming a company, linked to its page, with the name people know it by underneath."""
+        name = self.a(cur, self.p_company(st, ln, co), esc(co["name"]))
+        if co.get("brand"):
+            name += f' <span class="aka-s">{esc(co["brand"])}</span>'
+        return td(name, "name", co["name"])
 
     @staticmethod
     def rel(cur, to):
@@ -310,10 +456,11 @@ class Site:
         return f'<a{c} href="{self.rel(cur, to)}">{text}</a>'
 
     # ---------- layout ----------
-    def emit(self, path, title, desc, body, crumbs=(), listed=True, file_name="index.html", base="", ld=()):
+    def emit(self, path, title, desc, body, crumbs=(), listed=True, file_name="index.html", base="", ld=(), st=None):
+        """Write one page. `st` is the state the page is about, for the footer's date and links; None for the rest."""
         pre = "../" * path.count("/")
-        full = title if path == "" else f"{title} | {SITE_NAME}"
-        latest = max(st["to"] for st in self.states)
+        suffix = f" | {SITE_NAME}"         # the site's name goes after the title only when both fit
+        full = title + suffix if path != "" and len(title) + len(suffix) <= TITLE_MAX else title
         nav = "".join(self.a(path, self.p_state(st), esc(st["name"])) for st in self.states)
         nav += self.a(path, "file-a-complaint/", "File a complaint") + self.a(path, "method/", "How to read this")
         if self.preview:
@@ -327,7 +474,7 @@ class Site:
         if self.preview:
             head.append('<meta name="claude:search" content="ComplaintOdds is a lookup tool built on public state insurance '
                         'complaint records from Texas and Connecticut. Pick a state, a type of insurance and a company to see '
-                        'how complaints against it ended: claim settled, more money, or money recovered. It also has tables by '
+                        'how complaints against it ended: claim settled, more money paid or due, or money recovered. It also has tables by '
                         'problem, a complaint summary builder with a copy button, and source notes. It looks like a state '
                         'ledger: pale paper, blue ink, condensed headings and thin meters.">')
         else:
@@ -362,6 +509,12 @@ class Site:
         tag = '<span class="tag">Preview</span>' if self.preview else ""
         foot_nav = (self.a(path, "method/", "How to read this") + self.a(path, "findings/", "Findings") + self.a(path, "about/", "About")
                     + self.a(path, "privacy/", "Privacy"))
+        # Each state's records end on their own day. A page about one state gives that state's day and its question pages.
+        through = " ".join(f"{esc(s['name'])} records through {long_date(s['to'])}." for s in ([st] if st else self.states))
+        state_nav = ""
+        if st and not self.preview:
+            state_nav = (f'<nav aria-label="{esc(st["name"])} questions">'
+                         + "".join(self.a(path, to, esc(q)) for q, to in self.questions(st)) + "</nav>")
         if self.preview:
             foot_nav = ""
         doc = (
@@ -370,8 +523,8 @@ class Site:
             f"<main>\n{body}\n</main>\n"
             f'<footer class="foot"><p>{SITE_NAME} is an independent project. It is not a law firm, an insurer or a government '
             f"agency, and nothing here is legal advice. A complaint that ended with payment does not prove the complaint caused "
-            f"the payment.</p><p>State records through {long_date(latest)}. Pages built {long_date(self.built)}.</p>"
-            f"<nav>{foot_nav}</nav></footer>\n</div>\n"
+            f"the payment.</p><p>{through} Pages built {long_date(self.built)}.</p>"
+            f"{state_nav}<nav>{foot_nav}</nav></footer>\n</div>\n"
             f'<div id="tip" hidden></div>\n<script src="{pre}assets/app.js" defer></script>\n'
             + (HOT + "\n" if self.preview else "") + "</body>\n</html>\n"
         )
@@ -406,18 +559,18 @@ class Site:
         return [[td(str(y), "name", y)] + tally_cells(st, t) for y, t in years.items() if t.n >= CELL_MIN]
 
     def file_block(self, cur, st, company=None, ln=None):
-        who = f" about {esc(company)}" if company else ""
+        """Three short steps. `company` fills in the summary builder's first box."""
         find = (ln or {}).get("find") or FIND_DEFAULT
         query = "" if self.preview or not company else "?" + esc(urlencode({"c": company, "s": st["name"]}))
         builder = (f'<a href="{self.rel(cur, "file-a-complaint/")}{query}">complaint summary builder</a>'
                    if not self.preview else "complaint summary builder")
+        after = "" if cur == self.p_after(st) else " " + self.a(cur, self.p_after(st), "What happens after you file") + "."
         return (
             '<ol class="steps">'
             f"<li><span>{esc(find)}</span></li>"
-            "<li><span>Write down dates: when you reported the claim, when you last asked for an answer, and what you were told.</span></li>"
-            f"<li><span>Put it in a short, factual summary. The {builder} writes one from your answers.</span></li>"
-            f'<li><span>File it{who} with <a href="{st["file_url"]}">{esc(st["file_label"])}</a>.{esc(st["file_extra"])} '
-            "Filing costs nothing. The department forwards your complaint to the company and reviews its response.</span></li>"
+            f"<li><span>Write a short summary with dates. The {builder} drafts one from your answers.</span></li>"
+            f'<li><span>File it with <a href="{st["file_url"]}">{esc(st["file_label"])}</a>.{esc(st["file_extra"])} '
+            f"Filing is free.{after}</span></li>"
             "</ol>"
         )
 
@@ -490,13 +643,15 @@ class Site:
             else:
                 text += (f'For all {adj} insurers in the state, there were {rate_text(rates["rate"])} confirmed complaints for '
                          "every 100,000 policies.</p>")
-            index = ("" if rec["index"] is None or not rec["complaints"] else
-                     f'The state\'s own complaint index for the company was {rec["index"]:.2f}. An index of 1.00 is the average. '
-                     "A lower index means fewer confirmed complaints for the company's share of policies, and a higher one means more. ")
+            index = ""
+            if rec["index"] is not None and rec["complaints"]:
+                shown = round(rec["index"], 2)
+                side = "below" if shown < 1 else "above" if shown > 1 else "equal to"
+                index = f"The state's own complaint index for the company was {shown:.2f}, {side} the average of 1.00. "
             few = ("The count is small, so one or two complaints more or fewer would change the rate noticeably. "
                    if 0 < rec["complaints"] < CELL_MIN else "")
-            text += (f'<p class="note">{index}{few}These figures cover one year and only the complaints the state confirmed. '
-                     "They do not show how any one claim will go.</p></div>")
+            text += (f'<p class="note">{index}{few}These figures cover {year} only, and only the complaints the state '
+                     "confirmed.</p></div>")
         return (f'<section class="sec"><h2>Complaints per policy</h2>{text}'
                 f'<p class="more">{self.rates_link(cur, st, ln)}</p></section>')
 
@@ -542,9 +697,12 @@ class Site:
         buf = io.StringIO()
         w = csv.writer(buf, lineterminator="\n")
         money = st["primary"] == "money"
-        head = ["State", "Insurance", "Company", "Complaints"]
+        decided = "overturned" in st["metrics"]         # the state also records the company's position as upheld
+        head = ["State", "Insurance", "Company", "Known as", "Complaints"]
         for label in st["metrics"].values():
             head += [f"{label}: complaints", f"{label}: percent"]
+        if decided:
+            head += ["Upheld or overturned: complaints", "Company overturned, share of complaints upheld or overturned: percent"]
         if money:
             head += ["Recoveries", "Dollars recovered", "Median recovery"]
         head += ["Median days to close", "Closed from", "Closed through", "Source"]
@@ -554,10 +712,13 @@ class Site:
                      "Confirmed complaints per 100000 policies", "State complaint index", "Policy count source"]
         w.writerow(head)
 
-        def row(name, t, rec=None):
-            out = [st["name"], ln["name"], name, t.n]
+        def row(name, t, rec=None, brand=""):
+            out = [st["name"], ln["name"], name, brand, t.n]
             for key in st["metrics"]:
                 out += [t.m[key], f"{pct(t.m[key], t.n):.1f}"]
+            if decided:         # the second share only where the group is big enough to carry a percentage
+                dec = t.m["decided"]
+                out += [dec, f"{pct(t.m['overturned'], dec):.1f}" if dec >= CELL_MIN else ""]
             if money:
                 m = t.money()
                 out += [m["count"], f"{m['total']:.2f}", f"{m['median']:.2f}"] if m else [0, "0.00", ""]
@@ -573,7 +734,7 @@ class Site:
 
         w.writerow(row(f"All {ln['adj']} insurers", ln["all"], rates))
         for co in ln["companies"]:
-            w.writerow(row(co["name"], co["all"], co.get("policy")))
+            w.writerow(row(co["name"], co["all"], co.get("policy"), co.get("brand", "")))
         return buf.getvalue()
 
     def dataset_ld(self, st, ln, desc):
@@ -592,19 +753,51 @@ class Site:
                                   "contentUrl": f"{SITE_URL}/{cur}insurers.csv"}]}
 
     # ---------- pages ----------
+    def rank_text(self, cur, st, ln, co):
+        """Where the company's share stands among the ranked insurers of its line, in one sentence."""
+        group = self.rank_group(st, ln)
+        if not group or co["all"].n < CELL_MIN:
+            return ""
+        floor, cos = group
+        here = next((i for i, c in enumerate(cos, 1) if c is co), None)
+        if here is None:
+            return (f"With fewer than {floor} complaints, it is not in the "
+                    + self.a(cur, self.p_rank(st, ln), f"ranking of {esc(st['name'])} {ln['adj']} insurers") + ".")
+        place = ("is the highest" if here == 1 else "is the lowest" if here == len(cos)
+                 else f"ranks {ordinal(here)}, counting from the highest")
+        return (f"Among the {len(cos)} {esc(st['name'])} {ln['adj']} insurers with at least {floor} complaints, that share "
+                + self.a(cur, self.p_rank(st, ln), place) + ".")
+
+    def problem_text(self, cur, st, ln, co):
+        """The problem named most often in complaints against the company, in one sentence."""
+        found = [(t, tally) for t, tally in co["topics"].items() if TOPICS[t][1] == "problem"] or list(co["topics"].items())
+        if not found or co["all"].n < CELL_MIN:
+            return ""
+        t, tally = max(found, key=lambda kv: kv[1].n)
+        what = esc(about(ln["key"], t))
+        if t in ln["topic_pages"]:
+            what = self.a(cur, self.p_topic(st, ln, t), what)
+        return f"The problem named most often was {what}, in {counted(tally.n, 'complaint')} ({pc(pct(tally.n, co['all'].n))})."
+
     def company_page(self, st, ln, co, rank):
         cur = self.p_company(st, ln, co)
         a_, A = co["all"], ln["all"]
         prim = st["primary"]
         p, P = a_.rate(prim), A.rate(prim)
-        state, adj = st["name"], ln["adj"]
+        state, adj, brand = st["name"], ln["adj"], co.get("brand", "")
         avg_label = f"{state} average"
+        # What sets this company's page apart from the next one: its rank, its last two years and its commonest problem.
+        own = " ".join(x for x in (self.rank_text(cur, st, ln, co), year_change(st, co["years"]),
+                                   self.problem_text(cur, st, ln, co)) if x)
         body = [
             f'<section class="head"><p class="kicker">{esc(state)} · {esc(ln["name"])} · {window(st)}</p>'
             f'<h1>{esc(co["name"])}</h1>'
-            f'<p class="lead">{num(a_.n)} {esc(state)} {adj} insurance complaints named this company. <b>{pc(p)}</b> '
-            f'{st["primary_phrase"]}. That is {compare(p, P)} the {pc(P)} for all {adj} insurers in the state.</p>'
-            f'<p class="lead">{esc(extra_facts(st, a_, A))}</p></section>',
+            + (f'<p class="aka">Sold as <b>{esc(brand)}</b></p>' if brand else "")
+            + f'<p class="lead">{num(a_.n)} {esc(state)} {adj} insurance complaints named this company'
+            + (f", whose policies are sold as {esc(brand)}" if brand else "")
+            + f'. <b>{pc(p)}</b> {st["primary_phrase"]}. That is {gap(p, P)} the {pc(P)} for all {adj} insurers in the state.</p>'
+            + (f'<p class="lead">{own}</p>' if own else "")
+            + f'<p class="lead">{esc(extra_facts(st, a_, A))}</p></section>',
             f'<section class="sec"><h2>How the complaints ended</h2><div class="card">{metric_list(st, a_, A, avg_label)}'
             f'{tick_note(f"Dashed tick: all {adj} insurers in {state}.")}</div></section>',
         ]
@@ -614,7 +807,8 @@ class Site:
         if rows:
             body.append(
                 '<section class="sec"><h2>By problem and type of claim</h2>'
-                f'<p class="sub">Only groups with at least {CELL_MIN} complaints are shown. A complaint can fall in more than one group.</p>'
+                f'<p class="sub">{counted(len(rows), "group")} had at least {CELL_MIN} complaints against this company. '
+                "One complaint can fall in more than one group.</p>"
                 + table(f"{co['name']} · {state} · {ln['name']}", tally_heads(st, "Problem or claim type"), rows)
                 + tick_note(f"Dashed tick: the same kind of complaint across all {adj} insurers in {state}.") + "</section>")
         rows = self.segment_rows(st, co["segments"], ln["segments"], avg_label)
@@ -629,17 +823,17 @@ class Site:
         near = ln["companies"][max(0, rank - 3):rank] + ln["companies"][rank + 1:rank + 4]
         if near:
             items = "".join(
-                f'<li>{self.a(cur, self.p_company(st, ln, c), esc(c["name"]))} <span class="n">{pc(c["all"].rate(prim))} of {num(c["all"].n)}</span></li>'
+                f'<li>{self.a(cur, self.p_company(st, ln, c), esc(known(c)))} <span class="n">{pc(c["all"].rate(prim))} of {num(c["all"].n)}</span></li>'
                 for c in near)
             all_link = self.a(cur, self.p_line(st, ln), "All %d companies and every claim type" % len(ln["companies"]))
             body.append(f'<section class="sec"><h2>Other {adj} insurers in {esc(state)}</h2><ul class="links">{items}</ul>'
                         f'<p class="more">{all_link}</p></section>')
         body.append(self.source_note(cur, st, ln))
-        title = f"{co['name']}: {state} {adj} insurance complaints"
-        desc = (f"{num(a_.n)} {state} {adj} insurance complaints named {co['name']}. {pc(p)} {st['primary_phrase']}. "
-                "See the record by problem and how to file your own.")
-        self.emit(cur, title, desc, "\n".join(body),
-                  [(state, self.p_state(st)), (ln["name"], self.p_line(st, ln)), (co["name"], cur)])
+        desc = f"{num(a_.n)} {state} {adj} insurance complaints named {known(co)}. {pc(p)} {st['primary_phrase']}."
+        if len(desc) <= 110:
+            desc += " See the record by problem and how to file your own."
+        self.emit(cur, self.company_title(st, ln, co), desc, "\n".join(body),
+                  [(state, self.p_state(st)), (ln["name"], self.p_line(st, ln)), (co["name"], cur)], st=st)
 
     def topic_page(self, st, ln, topic):
         cur = self.p_topic(st, ln, topic)
@@ -658,12 +852,16 @@ class Site:
             f'<section class="sec"><h2>How these complaints ended</h2><div class="card">{metric_list(st, T, A, f"all {adj} complaints")}'
             f'{tick_note(f"Dashed tick: all {adj} insurance complaints in {state}.")}</div></section>',
         ]
+        # Right under the account of the problem: what a complaint about it usually needs to carry.
+        body.insert(1, '<section class="sec"><h2>What to put in a complaint about this</h2><div class="prose"><ul>'
+                    + "".join(f"<li>{esc(t)}</li>" for t in tips(ln["key"], topic)) + "</ul>"
+                    '<p class="note">These are general points, not legal advice. Use the ones that fit your case, and say '
+                    "what you are asking the company to do.</p></div></section>")
         rows = []
         for co in ln["companies"]:
             t = co["topics"].get(topic)
             if t and t.n >= st["min_topic_company"]:
-                name = self.a(cur, self.p_company(st, ln, co), esc(co["name"]))
-                rows.append((t.n, [td(name, "name", co["name"])] + tally_cells(st, t, p, f"{state} average")))
+                rows.append((t.n, [self.co_td(cur, st, ln, co)] + tally_cells(st, t, p, f"{state} average")))
         rows.sort(key=lambda r: -r[0])
         body.append(
             f'<section class="sec"><h2>By company</h2><p class="sub">Companies with at least {st["min_topic_company"]} complaints of this kind. '
@@ -677,11 +875,11 @@ class Site:
             body.append(f'<section class="sec"><h2>Other {adj} insurance problems in {esc(state)}</h2><ul class="links">{items}</ul></section>')
         body.append(f'<section class="sec"><h2>File yours</h2>{self.file_block(cur, st, None, ln)}</section>')
         body.append(self.source_note(cur, st))
-        title = f"{label}: {state} {adj} insurance complaints"
+        title = fit(f"{label}: {state} {adj} insurance complaints", f"{label}: {state} {adj} complaints")
         desc = (f"{num(T.n)} {state} {adj} insurance complaints were about {about(ln['key'], topic)}. {pc(lp)} "
-                f"{phrase}. See the record by company.")
+                f"{phrase}. See the record by company and what to put in a complaint.")
         self.emit(cur, title, desc, "\n".join(body),
-                  [(state, self.p_state(st)), (ln["name"], self.p_line(st, ln)), (label, cur)])
+                  [(state, self.p_state(st)), (ln["name"], self.p_line(st, ln)), (label, cur)], st=st)
 
     def line_page(self, st, ln):
         cur = self.p_line(st, ln)
@@ -710,8 +908,7 @@ class Site:
         if len(rows) > 1:
             body.append('<section class="sec"><h2>Year by year</h2>'
                         + table(f"{state} · {ln['name']} · by the year the complaint was closed", tally_heads(st, "Year closed"), rows) + "</section>")
-        rows = [[td(self.a(cur, self.p_company(st, ln, co), esc(co["name"])), "name", co["name"])]
-                + tally_cells(st, co["all"], P, f"{state} average") for co in ln["companies"]]
+        rows = [[self.co_td(cur, st, ln, co)] + tally_cells(st, co["all"], P, f"{state} average") for co in ln["companies"]]
         heads, rates = tally_heads(st, "Company"), ln.get("rates")
         per_policy = ""
         if rates:       # the state also publishes policy counts for this line
@@ -727,7 +924,7 @@ class Site:
             f"so compare the percentages, not the counts. Sort by any column.{per_policy}</p>"
             + table(f"{state} · {ln['name']} · {window(st)}", heads, rows, sortable=True, tid="companies")
             + tick_note(f"Dashed tick: all {adj} insurers in {state}.")
-            + ('<p class="more">' + self.a(cur, self.p_rank(st, ln), "See the highest and lowest shares side by side") + "</p>"
+            + ('<p class="more">' + self.a(cur, self.p_rank(st, ln), "See the ranked insurers in one table") + "</p>"
                if self.rank_group(st, ln) else "")
             + ('<p class="more">' + self.rates_link(cur, st, ln, "Compare insurers by complaints per policy") + "</p>" if rates else "")
             + self.download(cur, st, ln) + "</section>")
@@ -738,7 +935,8 @@ class Site:
                 f"{st['primary_phrase']}. Every insurer and claim type.")
         if not self.preview:
             self.pages[cur + "insurers.csv"] = self.companies_csv(st, ln)
-        self.emit(cur, title, desc, "\n".join(body), [(state, self.p_state(st)), (ln["name"], cur)], ld=[self.dataset_ld(st, ln, desc)])
+        self.emit(cur, title, desc, "\n".join(body), [(state, self.p_state(st)), (ln["name"], cur)],
+                  ld=[self.dataset_ld(st, ln, desc)], st=st)
 
     def rank_page(self, st, ln):
         group = self.rank_group(st, ln)
@@ -749,27 +947,27 @@ class Site:
         prim, A = st["primary"], ln["all"]
         state, adj = st["name"], ln["adj"]
         P = A.rate(prim)
-        k = min(10, len(cos) // 2)
-        heads = [("Rank", "num", "num")] + tally_heads(st, "Company")
-
-        def rows(pairs):
-            return [[td(str(i), "num", i, "Rank"), td(self.a(cur, self.p_company(st, ln, c), esc(c["name"])), "name", c["name"])]
-                    + tally_cells(st, c["all"], P, f"{state} average") for i, c in pairs]
-
+        heads = [("Rank", "num", "rank")] + tally_heads(st, "Company")
+        rows = [[td(str(i), "num", i, "Rank"), self.co_td(cur, st, ln, c)] + tally_cells(st, c["all"], P, f"{state} average")
+                for i, c in enumerate(cos, 1)]
         first, last = cos[0], cos[-1]
+        over = sum(1 for c in cos if int(c["all"].rate(prim) + 0.5) > int(P + 0.5))
+        under = sum(1 for c in cos if int(c["all"].rate(prim) + 0.5) < int(P + 0.5))
         body = [
             f'<section class="head"><p class="kicker">{esc(state)} · {esc(ln["name"])} · {window(st)}</p>'
             f'<h1>{esc(state)} {adj} insurers, ranked by how complaints ended</h1>'
-            f'<p class="lead">{len(cos)} {adj} insurers drew at least {floor} complaints. At {esc(first["name"])}, '
-            f'<b>{pc(first["all"].rate(prim))}</b> {st["primary_phrase"]}, the highest share. At {esc(last["name"])} it was '
+            f'<p class="lead">{len(cos)} {adj} insurers drew at least {floor} complaints. At {esc(known(first))}, '
+            f'<b>{pc(first["all"].rate(prim))}</b> {st["primary_phrase"]}, the highest share. At {esc(known(last))} it was '
             f'<b>{pc(last["all"].rate(prim))}</b>, the lowest. Across all {adj} insurers in the state it was {pc(P)}.</p>'
             '<p class="sub">A high share is not a grade. It can mean a company fixes claims once the state asks, or that more of the '
             "complaints against it had merit.</p></section>",
-            '<section class="sec"><h2>Highest share</h2>'
-            + table(f"{state} · {ln['name']} · {st['short'][prim]} · highest", heads, rows(enumerate(cos[:k], 1)))
-            + tick_note(f"Dashed tick: all {adj} insurers in {state}.") + "</section>",
-            '<section class="sec"><h2>Lowest share</h2>'
-            + table(f"{state} · {ln['name']} · {st['short'][prim]} · lowest", heads, rows(enumerate(cos[-k:], len(cos) - k + 1)))
+            '<section class="sec"><h2>Every ranked insurer</h2>'
+            f'<p class="sub">All {len(cos)} insurers, from the highest share to the lowest: {over} above the {pc(P)} for all {adj} '
+            f"insurers, {under} below it. Sort by any column. Bigger companies draw more complaints, so compare the "
+            "percentages, not the counts.</p>"
+            + table(f"{state} · {ln['name']} · {st['short'][prim]} · {len(cos)} insurers with at least {floor} complaints",
+                    heads, rows, sortable=True, tid="ranking", first=(0, "asc"))
+            + tick_note(f"Dashed tick: all {adj} insurers in {state}.")
             + '<p class="more">' + self.a(cur, self.p_line(st, ln), "All %d companies and every claim type" % len(ln["companies"]))
             + "</p>"
             + ('<p class="more">' + self.rates_link(cur, st, ln, f"See {adj} insurers by complaints per policy") + "</p>"
@@ -779,10 +977,10 @@ class Site:
             self.source_note(cur, st),
         ]
         title = f"{state} {adj} insurers ranked by how complaints ended"
-        desc = (f"{len(cos)} {state} {adj} insurers ranked by how complaints against them ended. Highest: {first['name']}, "
-                f"{pc(first['all'].rate(prim))}. Lowest: {last['name']}, {pc(last['all'].rate(prim))}.")
+        desc = (f"All {len(cos)} {state} {adj} insurers with at least {floor} complaints, ranked by how complaints against them "
+                f"ended. Highest: {first['name']}, {pc(first['all'].rate(prim))}. Lowest: {last['name']}, {pc(last['all'].rate(prim))}.")
         self.emit(cur, title, desc, "\n".join(body),
-                  [(state, self.p_state(st)), (ln["name"], self.p_line(st, ln)), ("Rankings", cur)])
+                  [(state, self.p_state(st)), (ln["name"], self.p_line(st, ln)), ("Rankings", cur)], st=st)
 
     def rates_page(self, st, ln):
         """Insurers by confirmed complaints for every 100,000 policies, for a line where the state publishes both counts."""
@@ -799,9 +997,9 @@ class Site:
 
         def cells(r):
             co = r["co"]
-            name = self.a(cur, self.p_company(st, ln, co), esc(r["name"])) if co else esc(r["name"])
             index = td("&ndash;", "num", "", "State index") if r["index"] is None else td(f"{r['index']:.2f}", "num", r["index"], "State index")
-            return [td(name, "name", r["name"]), td(num(r["policies"]), "num", r["policies"], "Policies"),
+            return [self.co_td(cur, st, ln, co) if co else td(esc(r["name"]), "name", r["name"]),
+                    td(num(r["policies"]), "num", r["policies"], "Policies"),
                     td(num(r["complaints"]), "num", r["complaints"], f"Confirmed complaints, {year}"),
                     td(f"<b>{rate_text(r['rate'])}</b>", "num", f"{r['rate']:.3f}", "Per 100,000 policies"), index,
                     bar_td(co["all"].m[prim], co["all"].n, share, P, f"{state} average") if co else td("&ndash;", "num", "", share)]
@@ -861,7 +1059,7 @@ class Site:
         desc = (f"Confirmed complaints for every 100,000 policies at {len(listed)} {state} {adj} insurers in {year}, from the state's "
                 f"own counts. All insurers: {rate_text(rates['rate'])}. Highest: {hi['name']}, {rate_text(hi['rate'])}.")
         self.emit(cur, title, desc, "\n".join(body),
-                  [(state, self.p_state(st)), (ln["name"], self.p_line(st, ln)), ("Complaints per policy", cur)])
+                  [(state, self.p_state(st)), (ln["name"], self.p_line(st, ln)), ("Complaints per policy", cur)], st=st)
 
     def state_page(self, st):
         cur = self.p_state(st)
@@ -873,8 +1071,8 @@ class Site:
             f'{month_year(st["from"])} and {long_date(st["to"])}, and what happened to each one. The numbers come from the department\'s own records.</p></section>']
         for ln in st["lines"].values():
             A = ln["all"]
-            rows = [[td(self.a(cur, self.p_company(st, ln, co), esc(co["name"])), "name", co["name"])]
-                    + tally_cells(st, co["all"], A.rate(prim), f"{state} average") for co in ln["companies"][:8]]
+            rows = [[self.co_td(cur, st, ln, co)] + tally_cells(st, co["all"], A.rate(prim), f"{state} average")
+                    for co in ln["companies"][:8]]
             body.append(
                 f'<section class="sec"><h2>{esc(ln["name"])}</h2>'
                 f'<p class="lead">{num(A.n)} complaints. <b>{pc(A.rate(prim))}</b> {st["primary_phrase"]}. {esc(extra_facts(st, A))}</p>'
@@ -882,27 +1080,252 @@ class Site:
                 + table(f"{state} · {ln['name']} · the eight companies with the most complaints", tally_heads(st, "Company"), rows)
                 + '<p class="more">' + self.a(cur, self.p_line(st, ln), "All %d companies and every claim type" % len(ln["companies"]))
                 + (" · " + self.rates_link(cur, st, ln, "Insurers by complaints per policy") if ln.get("rates") else "") + "</p></section>")
-        lines = list(st["lines"].values())
-        qa = [(f"Does filing a complaint with the {st['regulator']} work?",
-               f"It depends on the type of insurance and on the problem. Share of complaints that {st['primary_phrase']}, among "
-               f"complaints closed {month_year(st['from'])} to {month_year(st['to'])}: "
-               + "; ".join(f"{ln['adj']} {pc(ln['all'].rate(prim))} of {num(ln['all'].n)}" for ln in lines)
-               + ". A complaint that ended with payment does not prove the complaint caused the payment.")]
-        waits = [(ln["adj"], ln["all"].median_days()) for ln in lines]
-        waits = [(adj, d) for adj, d in waits if d is not None]
-        if waits:
-            qa.append((f"How long does a {state} insurance complaint take?",
-                       "Half of the complaints were closed within this many days of being filed: "
-                       + "; ".join(f"{adj} {int(d + 0.5)} days" for adj, d in waits) + ". The other half took longer."))
+        qa = self.short_answers(st)
         body.append('<section class="sec"><h2>Common questions</h2><div class="prose">'
-                    + "".join(f'<h3 class="q">{esc(q)}</h3><p>{esc(a)}</p>' for q, a in qa) + "</div></section>")
+                    + "".join(f'<h3 class="q">{esc(q)}</h3><p>{esc(a)} {self.a(cur, to, esc(more))}.</p>' for q, a, more, to in qa)
+                    + "</div></section>")
         faq = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
-            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in qa]}
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": f"{a} {more}: {SITE_URL}/{to}"}}
+            for q, a, more, to in qa]}
         body.append(f'<section class="sec"><h2>File a complaint in {esc(state)}</h2>{self.file_block(cur, st)}</section>')
         body.append(self.source_note(cur, st))
         title = f"{state} insurance complaints: how they ended"
         desc = f"What happened to {num(total)} insurance complaints closed by the {st['regulator']}, by company and type of claim."
-        self.emit(cur, title, desc, "\n".join(body), [(state, cur)], ld=[faq])
+        self.emit(cur, title, desc, "\n".join(body), [(state, cur)], ld=[faq], st=st)
+
+    # ---------- the three question pages of a state ----------
+    def short_answers(self, st):
+        """One sentence for each of a state's three questions: (question, answer, words for the link, the page)."""
+        prim = st["primary"]
+        by_share = sorted(st["lines"].values(), key=lambda ln: ln["all"].rate(prim))
+        lo, hi = by_share[0], by_share[-1]
+        if lo is hi:
+            works = f"{pc(lo['all'].rate(prim))} of {lo['name'].lower()} complaints {st['primary_phrase']}, and the share changes with the problem."
+        else:
+            works = (f"It depends on the type of insurance and on the problem: the share of complaints that {st['primary_phrase']} "
+                     f"ran from {pc(lo['all'].rate(prim))} for {lo['name'].lower()} to {pc(hi['all'].rate(prim))} for {hi['name'].lower()}.")
+        waits = sorted(int(d + 0.5) for d in (ln["all"].median_days() for ln in st["lines"].values()) if d is not None)
+        if not waits:
+            took = "The records used here do not carry the dates needed to say."
+        elif waits[0] == waits[-1]:
+            took = f"Half of the complaints were closed within {counted(waits[0], 'day')} of being filed."
+        else:
+            span = "or" if waits[-1] - waits[0] == 1 else "to"
+            took = (f"Half of the complaints were closed within {waits[0]} {span} {waits[-1]} days of being filed, depending on "
+                    "the type of insurance.")
+        after = (st.get("process") or {}).get("summary") or "The department sends your complaint to the company and reviews its response."
+        (q1, to1), (q2, to2), (q3, to3) = self.questions(st)
+        return [(q1, works, "See the figures by problem and by insurer", to1),
+                (q2, took, "See the share closed within 30, 60 and 90 days", to2),
+                (q3, after, "See each step, and what the records show", to3)]
+
+    @staticmethod
+    def src(st, key, full=False):
+        """A link to the regulator page that a step or a limit was read from. `full` names the regulator too."""
+        label, url = st["process"]["pages"][key]
+        name = f"{st['regulator']}, {label}" if full else label
+        return f'<span class="src">Source: <a href="{url}">{esc(name)}</a>.</span>'
+
+    def sourced(self, st, items, tag="li", wrap=False):
+        """A list of statements read from the regulator's pages: (the items as HTML, a note naming the source).
+
+        When every statement comes from the same page, the page is named once under the list and not after each item.
+        """
+        one = len({key for _, key in items}) == 1
+        inner = ("<span>{}</span>" if wrap else "{}")
+        out = "".join(f"<{tag}>" + inner.format(esc(text) + ("" if one else " " + self.src(st, key))) + f"</{tag}>"
+                      for text, key in items)
+        return out, (" " + self.src(st, items[0][1], full=True) if one else "")
+
+    def more_questions(self, cur, st):
+        """Links from a question page to the state's other question pages and to its ledgers."""
+        items = "".join(f"<li>{self.a(cur, to, esc(q))}</li>" for q, to in self.questions(st) if to != cur)
+        items += "".join("<li>" + self.a(cur, self.p_line(st, ln), esc(f"{st['name']} {ln['adj']} insurance complaints, insurer by insurer"))
+                         + "</li>" for ln in st["lines"].values())
+        return f'<section class="sec"><h2>More on {esc(st["name"])} complaints</h2><ul class="links">{items}</ul></section>'
+
+    def outcome_table(self, cur, st, caption):
+        """How complaints ended for each line of insurance in a state: one row a line, every outcome the state records."""
+        rows = [[td(self.a(cur, self.p_line(st, ln), esc(ln["name"])), "name", ln["name"])] + tally_cells(st, ln["all"])
+                for ln in st["lines"].values()]
+        return table(caption, tally_heads(st, "Type of insurance"), rows)
+
+    def claim_problems(self, st, ln):
+        """The problems of a line that can be compared on the state's main outcome, from the highest share to the lowest.
+
+        Problems that are not about a claim (a refund, a cancelled policy) are led by another outcome and are left out.
+        """
+        prim, other = st["primary"], st.get("topic_lead", {})
+        pool = ln["topic_pages"] if len(ln["topic_pages"]) >= 2 else list(ln["topics"])
+        found = [t for t in pool if other.get(t, prim) == prim and ln["topics"][t].n >= CELL_MIN]
+        return sorted(found, key=lambda t: -ln["topics"][t].rate(prim))
+
+    def works_page(self, st):
+        """Does filing a complaint work? The main outcome by line, by problem and from insurer to insurer."""
+        cur = self.p_works(st)
+        state, prim, reg = st["name"], st["primary"], st["regulator"]
+        lines = list(st["lines"].values())
+        total = sum(ln["all"].n for ln in lines)
+        question = self.questions(st)[0][0]
+        by_share = sorted(lines, key=lambda ln: ln["all"].rate(prim))
+        lo, hi = by_share[0], by_share[-1]
+        spread = (f"For {esc(lo['name'].lower())} the share was <b>{pc(lo['all'].rate(prim))}</b>." if lo is hi else
+                  f"The share ran from <b>{pc(lo['all'].rate(prim))}</b> for {esc(lo['name'].lower())} to "
+                  f"<b>{pc(hi['all'].rate(prim))}</b> for {esc(hi['name'].lower())}.")
+        body = [
+            f'<section class="head"><p class="kicker">{esc(state)} · {window(st)}</p><h1>{esc(question)}</h1>'
+            '<p class="lead">It depends on the type of insurance and on the problem.</p>'
+            f'<p class="lead">The {esc(reg)} closed {num(total)} complaints against insurers between {month_year(st["from"])} and '
+            f'{long_date(st["to"])}. This page counts how many {st["primary_phrase"]}. {spread}</p>'
+            '<p class="lead">A complaint that ended with payment does not prove the complaint caused the payment. Some of those '
+            "claims would have been paid anyway.</p></section>",
+            '<section class="sec"><h2>By type of insurance</h2>'
+            f'<p class="sub">The first share is the one this site leads with: complaints that {st["primary_phrase"]}. '
+            "The other columns are the other outcomes the state records.</p>"
+            + self.outcome_table(cur, st, f"{state} · every type of insurance · {window(st)}") + "</section>",
+        ]
+        items = []
+        for ln in lines:
+            found = self.claim_problems(st, ln)
+            if len(found) < 2:
+                continue
+
+            def one(t, ln=ln):
+                label = esc(topic_label(ln["key"], t).lower())
+                name = self.a(cur, self.p_topic(st, ln, t), label) if t in ln["topic_pages"] else label
+                return f"{name}, {pc(ln['topics'][t].rate(prim))} of {counted(ln['topics'][t].n, 'complaint')}"
+
+            items.append(f"<li><b>{esc(ln['name'])}.</b> Highest share: {one(found[0])}. Lowest share: {one(found[-1])}.</li>")
+        if items:
+            left_out = (" Problems that are not about a claim, such as refunds and cancelled policies, are left out of this comparison."
+                        if st.get("topic_lead") else "")
+            body.append('<section class="sec"><h2>By problem</h2>'
+                        f'<p class="sub">The share that {st["primary_phrase"]} was not the same for every problem. A complaint can '
+                        f"fall in more than one group.{left_out}</p>"
+                        f'<div class="prose"><ul>{"".join(items)}</ul></div></section>')
+        items = []
+        for ln in lines:
+            floor, cos = self.compared(st, ln)
+            if len(cos) < 2 or cos[0]["all"].n < CELL_MIN or cos[-1]["all"].n < CELL_MIN:
+                continue
+            hi, lo = cos[0], cos[-1]
+            more = (self.a(cur, self.p_rank(st, ln), f"See all {len(cos)}, ranked") if self.rank_group(st, ln)
+                    else self.a(cur, self.p_line(st, ln), f"See all {len(ln['companies'])} insurers"))
+            items.append(f"<li><b>{esc(ln['name'])}.</b> Among the {len(cos)} insurers with at least {floor} complaints, the share ran "
+                         f"from {pc(lo['all'].rate(prim))} at {esc(known(lo).rstrip('.'))} to {pc(hi['all'].rate(prim))} at "
+                         f"{esc(known(hi).rstrip('.'))}. {more}.</li>")
+        if items:
+            body.append('<section class="sec"><h2>From insurer to insurer</h2>'
+                        '<p class="sub">A high share is not a grade. It can mean a company fixes claims once the state asks, or that '
+                        "more of the complaints against it had merit.</p>"
+                        f'<div class="prose"><ul>{"".join(items)}</ul></div></section>')
+        body.append('<section class="sec"><h2>What these figures cannot tell you</h2><div class="prose"><ul>'
+                    "<li>Past outcomes do not predict the outcome of your complaint.</li>"
+                    "<li>The records show how a complaint ended, not why it ended that way.</li>"
+                    "<li>The outcomes are the state's own labels on its own records. "
+                    + self.a(cur, "method/", "How each one is defined") + ".</li></ul></div></section>")
+        body.append(self.more_questions(cur, st))
+        body.append(f'<section class="sec"><h2>File a complaint in {esc(state)}</h2>{self.file_block(cur, st)}</section>')
+        body.append(self.source_note(cur, st))
+        desc = (f"What the {reg}'s own records show about how complaints ended, by type of insurance, by problem and "
+                "from insurer to insurer.")
+        title = fit(question, f"Does a complaint to the {reg} work?")
+        self.emit(cur, title, desc, "\n".join(body), [(state, self.p_state(st)), ("Does a complaint work?", cur)], st=st)
+
+    def time_page(self, st):
+        """How long does a complaint take? Median days from filing to closing, and the share closed within 30, 60 and 90."""
+        cur = self.p_time(st)
+        state, reg = st["name"], st["regulator"]
+        question, answer = self.short_answers(st)[1][:2]
+        limits = (30, 60, 90)
+        heads = ([("Type of insurance", "", "text"), ("Complaints with both dates", "num", "num"), ("Half closed within", "num", "num")]
+                 + [(f"Closed within {d} days", "num", "num") for d in limits])
+        rows = []
+        for ln in st["lines"].values():
+            t = ln["all"]
+            n, d = t.timed(), t.median_days()
+            row = [td(self.a(cur, self.p_line(st, ln), esc(ln["name"])), "name", ln["name"]),
+                   td(num(n), "num", n, "Complaints with both dates"),
+                   td(days_text(d) if d is not None else "&ndash;", "num", "" if d is None else f"{d:g}", "Half closed within")]
+            for limit in limits:
+                lab = f"Closed within {limit} days"
+                if n >= CELL_MIN:       # a share only for a group big enough to carry one
+                    k = t.closed_within(limit)
+                    row.append(td(f'<span data-tip="{num(k)} of {num(n)} complaints">{pc(pct(k, n))}</span>', "num", f"{pct(k, n):.3f}", lab))
+                else:
+                    row.append(td("&ndash;", "num", "", lab))
+            rows.append(row)
+        said = (st.get("process") or {}).get("time")
+        body = [
+            f'<section class="head"><p class="kicker">{esc(state)} · {window(st)}</p><h1>{esc(question)}</h1>'
+            f'<p class="lead">{esc(answer)} The other half took longer.</p>'
+            + (f'<p class="lead">{esc(said[0])} {self.src(st, said[1], full=True)}</p>' if said else "") + "</section>",
+            '<section class="sec"><h2>By type of insurance</h2>'
+            f'<p class="sub">Days from the date the {esc(reg)} recorded the complaint to the date it closed it, for complaints '
+            f"closed {month_year(st['from'])} to {long_date(st['to'])}.</p>"
+            + table(f"{state} · days from filing to closing · {window(st)}", heads, rows) + "</section>",
+            '<section class="sec"><h2>How to read these figures</h2><div class="prose"><ul>'
+            "<li>The count starts when the department records the complaint. Time spent with the company before that is not in it.</li>"
+            "<li>Only closed complaints are counted. Recent complaints that are still open will add to the longer times once "
+            "they close, so the newest months can look faster than they turn out to be.</li>"
+            "<li>These are past complaints. Yours may take more time or less.</li></ul></div></section>",
+            self.more_questions(cur, st),
+            self.source_note(cur, st),
+        ]
+        desc = (f"Days from filing to closing for {state} insurance complaints, and the share closed within 30, 60 and 90 days, "
+                f"from the {reg}'s records.")
+        self.emit(cur, question, desc, "\n".join(body), [(state, self.p_state(st)), ("How long it takes", cur)], st=st)
+
+    def after_page(self, st):
+        """What happens after you file? The regulator's own steps in plain words, then what its records show."""
+        cur = self.p_after(st)
+        state, reg, prim = st["name"], st["regulator"], st["primary"]
+        proc = st.get("process")
+        lines = list(st["lines"].values())
+        total = sum(ln["all"].n for ln in lines)
+        question = self.questions(st)[2][0]
+        if proc:
+            steps, steps_from = self.sourced(st, proc["steps"], wrap=True)
+            limits, limits_from = self.sourced(st, proc["limits"])
+            body = [
+                f'<section class="head"><p class="kicker">{esc(state)} · {esc(reg)}</p><h1>{esc(question)}</h1>'
+                f'<p class="lead">{esc(proc["summary"])}</p>'
+                f'<p class="lead">The steps below are the department\'s own account, put in plain words. After them comes what '
+                "its records show about how complaints ended.</p></section>",
+                f'<section class="sec"><h2>The steps, as the department describes them</h2><ol class="steps">{steps}</ol>'
+                f'<p class="note">This is a summary of the department\'s pages as they read in {esc(proc["read"])}. They may have '
+                f"changed since, and the department's own words are the ones that count. Nothing here is legal advice.{steps_from}</p></section>",
+                f'<section class="sec"><h2>What the department says it cannot do</h2><div class="prose"><ul>{limits}</ul>'
+                + (f'<p class="note">{limits_from.strip()}</p>' if limits_from else "") + "</div></section>",
+            ]
+        else:       # no regulator page was read for this state: say only what the records show
+            body = [
+                f'<section class="head"><p class="kicker">{esc(state)} · {esc(reg)}</p><h1>{esc(question)}</h1>'
+                f'<p class="lead">For the steps, see <a href="{st["file_url"]}">{esc(st["file_label"])}</a>. This page gives only '
+                "what the department's records show about how complaints ended.</p></section>"]
+        shown = [f'<p class="sub">{num(total)} complaints against insurers, closed {month_year(st["from"])} to {long_date(st["to"])}. '
+                 "The columns are outcomes the state recorded. One complaint can count in more than one column.</p>",
+                 self.outcome_table(cur, st, f"{state} · how complaints ended · {window(st)}")]
+        notes = []
+        for ln in lines:        # where the state records who filed: its own customers against everyone else's
+            own = ln["segments"].get("Policyholders")
+            other = next((t for name, t in ln["segments"].items() if name.startswith("Third parties")), None)
+            if own and other and min(own.n, other.n) >= CELL_MIN:
+                notes.append(f"<li>{counted(other.n, ln['adj'] + ' insurance complaint')} came from people claiming against someone "
+                             f"else's insurer. {pc(other.rate(prim))} of those {st['primary_phrase']}, against {pc(own.rate(prim))} of the "
+                             f"{num(own.n)} from policyholders.</li>")
+        took = self.short_answers(st)[1]
+        notes.append(f"<li>{esc(took[1])} {self.a(cur, took[3], esc(took[2]))}.</li>")
+        notes.append("<li>A complaint that ended with payment does not prove the complaint caused the payment. "
+                     + self.a(cur, self.p_works(st), "See the figures by problem and by insurer") + ".</li>")
+        body.append('<section class="sec"><h2>What the records show about how complaints ended</h2>' + "".join(shown)
+                    + f'<div class="prose" style="margin-top:16px"><ul>{"".join(notes)}</ul></div></section>')
+        body.append(self.more_questions(cur, st))
+        body.append(f'<section class="sec"><h2>File a complaint in {esc(state)}</h2>{self.file_block(cur, st)}</section>')
+        body.append(self.source_note(cur, st))
+        desc = (f"The {reg}'s own steps for an insurance complaint, in plain words, and what its records show about how "
+                f"{num(total)} complaints ended.")
+        self.emit(cur, question, desc, "\n".join(body), [(state, self.p_state(st)), ("After you file", cur)], st=st)
 
     def lookup_data(self):
         out = {"preview": self.preview, "states": []}
@@ -914,7 +1337,7 @@ class Site:
                 for co in ln["companies"]:
                     m = co["all"].money()
                     cos.append([co["name"], co["slug"], co["all"].n, {k: co["all"].m[k] for k in st["metrics"]},
-                                round(m["median"]) if m and m["count"] >= 5 else None])
+                                round(m["median"]) if m and m["count"] >= 5 else None, co.get("brand") or None])
                 s["lines"].append({"name": ln["name"], "slug": ln["slug"], "adj": ln["adj"],
                                    "avg": {k: round(ln["all"].rate(k), 2) for k in st["metrics"]}, "companies": cos})
             out["states"].append(s)
@@ -930,7 +1353,7 @@ class Site:
             + " + ".join(esc(st["name"]) for st in self.states) + "</p>"
             "<h1>Does complaining to the state get your claim paid?</h1>"
             f'<div class="answer"><div class="fig">{int(A.rate(prim) + 0.5)}<small>%</small></div>'
-            f'<div class="stamp">Settled or more money<span>{st0["code"].upper()} · {ln0["adj"]} · {num(A.n)} complaints</span></div></div>'
+            f'<div class="stamp">{esc(st0["short"][prim])}<span>{st0["code"].upper()} · {ln0["adj"]} · {num(A.n)} complaints</span></div></div>'
             f'<p class="lead">The {esc(st0["regulator"])} closed {num(A.n)} {ln0["adj"]} insurance complaints against insurers between '
             f'{month_year(st0["from"])} and {long_date(st0["to"])}. {pc(A.rate(prim))} {st0["primary_phrase"]}. That comes from the state\'s own '
             "records. See how complaints against your insurer ended, then file yours. Filing costs nothing.</p>"
@@ -939,7 +1362,8 @@ class Site:
                else '<a class="btn" href="#file">File a complaint</a>') + "</div></section>",
             '<section class="sec" id="lookup"><h2>Look up your insurer</h2>'
             '<p class="sub">Pick the state that regulates your claim, the type of insurance, then the company named on your policy or on the '
-            "adjuster's letter. In Texas that is often a county mutual company whose name differs from the brand on your card.</p>"
+            "adjuster's letter. In Texas that is often a county mutual company whose name differs from the brand on your card. "
+            "Where a company's policies are sold under a better-known name, the list shows it under that name too.</p>"
             '<div class="controls"><div><label for="f-state">State</label><select id="f-state"></select></div>'
             '<div><label for="f-line">Type of insurance</label><select id="f-line"></select></div>'
             '<div><label for="f-insurer">Insurance company</label><select id="f-insurer"></select></div></div>'
@@ -992,14 +1416,18 @@ class Site:
             body.append('<section class="sec"><h2>File yours</h2><p class="sub">Filing with your state insurance department costs nothing. '
                         "The department forwards your complaint to the company and reviews its response.</p>"
                         f'<div class="cta"><a class="btn solid" href="{self.rel(cur, "file-a-complaint/")}">Write my complaint summary</a></div></section>')
+        if not self.preview:
+            asked = "".join(f"<li>{self.a(cur, to, esc(q))}</li>" for st in self.states for q, to in self.questions(st))
+            body.append('<section class="sec"><h2>Common questions</h2><p class="sub">Answered from each state\'s own records, '
+                        f'and from what its insurance department says about its steps.</p><ul class="links">{asked}</ul></section>')
         body.append('<section class="sec"><h2>How to read these numbers</h2><div class="prose"><ul>'
                     "<li>The outcomes are each state's own labels on its own records.</li>"
                     "<li>A complaint that ended with payment does not prove the complaint caused the payment. Past outcomes do not predict yours.</li>"
                     "<li>Bigger companies draw more complaints. Compare percentages, not counts.</li></ul>"
                     f'<p>{self.a(cur, "method/", "Definitions, sources and limits")}</p></div></section>')
-        title = f"{SITE_NAME}: does complaining to the state get your insurance claim paid?"
-        desc = ("See how insurance complaints filed with state regulators ended, company by company: claim settled, more money, "
-                "or money recovered. Built on public state records.")
+        title = f"{SITE_NAME}: does a state insurance complaint get your claim paid?"
+        desc = ("See how insurance complaints filed with state regulators ended, company by company: claim settled, more money "
+                "paid or due, or money recovered. Built on public state records.")
         self.emit(cur, title, desc, "\n".join(body))
 
     def file_page(self):
@@ -1032,7 +1460,8 @@ class Site:
                  "<li>Bigger companies draw more complaints. Compare percentages, not counts."
                  + "".join(f" For {esc(st['name'])} {' and '.join(ln['adj'] for ln in rated)} insurers, the pages also set confirmed "
                            "complaints against the number of policies." for st, rated in self.rated()) + "</li>"
-                 "<li>A company name here is the legal company the state lists. One brand can sell policies through several companies.</li>"
+                 "<li>A company name here is the legal company the state lists. One brand can sell policies through several companies. "
+                 "Where a company's policies are sold under one better-known name, its page gives that name under the legal one.</li>"
                  f"<li>Percentages are shown only for groups of at least {CELL_MIN} complaints.</li></ul></div></section>"]
         for st in self.states:
             defs = "".join(f"<li><b>{esc(k)}.</b> {esc(v)}</li>" for k, v in st["definitions"])
@@ -1043,13 +1472,31 @@ class Site:
                 f'<p>Covered here: {esc(lines)}. The pages count complaints against insurers that were closed between {long_date(st["from"])} and '
                 f'{long_date(st["to"])}, a rolling four-year window. Companies with fewer than {st["min_company"]} complaints in a line are left out.'
                 + (f' {esc(st["method_note"])}' if st.get("method_note") else "") + "</p>"
-                f"<ul>{defs}</ul>{self.rates_method(cur, st)}</div></section>")
+                f"<ul>{defs}</ul>{self.rates_method(cur, st)}{self.brands_method(st)}</div></section>")
         parts.append('<section class="sec"><h2>Updates and corrections</h2><div class="prose">'
                      "<p>The pages are rebuilt from the state files every week. If a figure here ever differs from a state's own file, the state's file is right. "
                      f"To report an error, write to {MAIL}.</p>"
                      "</div></section>")
         self.emit(cur, "How to read these numbers", "Definitions, sources, time window and limits for every figure on ComplaintOdds.",
                   "\n".join(parts), [("How to read this", cur)])
+
+    @staticmethod
+    def brands_method(st):
+        """The method page's list of the names people know, each with the page it was checked on."""
+        found = {}
+        for ln in st["lines"].values():
+            for co in ln["companies"]:
+                if co.get("brand"):
+                    found.setdefault(co["name"], co)
+        if not found:
+            return ""
+        items = "".join(f'<li>{esc(name)}: {esc(co["brand"])} (<a href="{esc(co["brand_source"])}">where this was checked</a>)</li>'
+                        for name, co in sorted(found.items(), key=lambda kv: kv[0].lower()))
+        return ('<h3 class="q">Names people know</h3>'
+                "<p>The state lists each insurer under its legal name. Where a company's policies are sold under one better-known "
+                "name, the pages give that name too. Each name below was checked on the website of the insurer or of the group it "
+                "belongs to. A company that writes policies for several unrelated brands is shown under its legal name only.</p>"
+                + f"<ul>{items}</ul>")
 
     def findings_page(self):
         """The strongest plain facts in the records, written so a reporter can lift and check them."""
@@ -1068,7 +1515,7 @@ class Site:
                 if group:
                     hi, lo = group[1][0], group[1][-1]
                     items.append(f"Among the {len(group[1])} insurers with at least {group[0]} complaints, the share ran from "
-                                 f"{pc(lo['all'].rate(prim))} at {esc(lo['name'])} to {pc(hi['all'].rate(prim))} at {esc(hi['name'].rstrip('.'))}. "
+                                 f"{pc(lo['all'].rate(prim))} at {esc(known(lo))} to {pc(hi['all'].rate(prim))} at {esc(known(hi).rstrip('.'))}. "
                                  + self.a(cur, self.p_rank(st, ln), "See the ranking") + ".")
                 tops = sorted(ln["topic_pages"], key=lambda t: ln["topics"][t].rate(prim))
                 if len(tops) >= 2:
@@ -1085,10 +1532,8 @@ class Site:
                 if m:
                     items.append(f"The {num(m['count'])} recoveries added up to {usd(m['total'])}. Half were at least {usd(m['median'])}, "
                                  f"and the largest was {usd(m['max'])}.")
-                dec = A.m["decided"]
-                if dec >= CELL_MIN:
-                    items.append("Where the state recorded the company's position as upheld or overturned, it was overturned in "
-                                 f"<b>{pc(pct(A.m['overturned'], dec))}</b> of {num(dec)} complaints.")
+                if overturned_text(st, A):       # one count, and the two shares it can be given as
+                    items.append(esc(overturned_text(st, A)))
                 rates = ln.get("rates")
                 if rates:
                     items.append(f"For {rates['year']}, the state counts {num(rates['complaints'])} confirmed complaints against {adj} insurers, "
@@ -1141,6 +1586,9 @@ class Site:
             return self.pages
         for st in self.states:
             self.state_page(st)
+            self.works_page(st)
+            self.time_page(st)
+            self.after_page(st)
             for ln in st["lines"].values():
                 self.line_page(st, ln)
                 self.rank_page(st, ln)

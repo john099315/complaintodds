@@ -1,5 +1,6 @@
 """Unit tests for the parsers and the page writer. Run: python -m unittest discover -s tests"""
 import copy
+import html
 import re
 import sys
 import unittest
@@ -11,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import build                                          # noqa: E402
 from odds import config, connecticut, texas, texas_policies          # noqa: E402
 from odds.model import Tally, clean_name, name_forms, name_key, per_100k, slugify, unique_slugs, window_start   # noqa: E402
-from odds.render import ABOUT, Site, rate_text        # noqa: E402
+from odds.render import ABOUT, Site, fit, gap, ordinal, rate_text, year_change        # noqa: E402
 from odds.tips import TIPS, TIPS_BY_LINE, tips        # noqa: E402
 
 TX_FIELDS = ["complaint_number", "respondent_name", "complainant_role", "reason", "complaint_confirmed_code", "disposition",
@@ -40,6 +41,17 @@ def pol_row(org, name, complaints, policies, index="", year=2025, line="Automobi
     """One row of the Texas policy file: a company's confirmed complaints, policies and index for a line and year."""
     return {"org_id": str(org), "company_name": name, "naic_id": "", "col1": str(complaints), "col2": str(policies),
             "col3": str(index), "year": str(year), "type_cd": line}
+
+
+def text(page):
+    """A page, or a piece of one, as a reader sees it: no tags, no scripts, one space between words."""
+    body = re.sub(r"<script.*?</script>", "", page.split("<body>", 1)[-1], flags=re.S)
+    body = re.sub(r"</?(?:a|b|span)\b[^>]*>", "", body)           # words inside a sentence stay together
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", body))).strip()
+
+
+def title(page):
+    return html.unescape(re.search(r"<title>(.*?)</title>", page, re.S).group(1))
 
 
 def check_links(case, pages):
@@ -440,8 +452,8 @@ class SiteTests(Small):
         self.assertIn("texas/life-insurance/index.html", pages)
         self.assertIn("sitemap.xml", pages)
         sheet = pages["connecticut/auto-insurance/insurers.csv"].splitlines()
-        self.assertTrue(sheet[0].startswith("State,Insurance,Company,Complaints,Money recovered: complaints"))
-        self.assertTrue(sheet[1].startswith("Connecticut,Auto insurance,All auto insurers,3,2,66.7,"))
+        self.assertTrue(sheet[0].startswith("State,Insurance,Company,Known as,Complaints,Money recovered: complaints"))
+        self.assertTrue(sheet[1].startswith("Connecticut,Auto insurance,All auto insurers,,3,2,66.7,"))
         self.assertIn('"@type": "FAQPage"', pages["texas/index.html"])
         self.assertIn('"@type": "Dataset"', pages["texas/auto-insurance/index.html"])
         check_links(self, pages)
@@ -563,6 +575,305 @@ class ConfigTests(Small):
             self.assertIn(line_key, config.LINES)
             self.assertNotEqual(tips(line_key, topic), TIPS[topic])
         self.assertEqual(tips("auto", "loss-of-use"), TIPS["loss-of-use"])
+
+
+class SearchFixTests(Small):
+    """The question pages, familiar names, titles, company sentences, rankings, footer dates, labels and problem tips."""
+
+    def setUp(self):
+        super().setUp()
+        self.states = [texas.build(bigger_texas()), connecticut.build(bigger_connecticut())]
+        self.site = Site(self.states, date(2026, 12, 27))
+        self.pages = self.site.build()
+        self.acme = "texas/auto-insurance/acme-county-mutual-insurance-company/index.html"
+        self.blue = "texas/health-insurance/health-care-service-corporation-a-mutual-legal-reserve-company/index.html"
+        self.anthem = "connecticut/health-insurance/anthem-health-plans-inc/index.html"
+
+    def test_links(self):
+        check_links(self, self.pages)
+
+    # ---- 1. question pages ----
+    def test_question_pages_exist_and_are_linked(self):
+        for slug, regulator in (("texas", "Texas Department of Insurance"), ("connecticut", "Connecticut Insurance Department")):
+            name = slug.capitalize()
+            asked = {f"{slug}/does-a-complaint-work/": f"Does filing a complaint with the {regulator} work?",
+                     f"{slug}/how-long-does-a-complaint-take/": f"How long does a {name} insurance complaint take?",
+                     f"{slug}/what-happens-after-you-file/": f"What happens after you file a {name} insurance complaint?"}
+            for path, question in asked.items():
+                self.assertIn(f"<h1>{question}</h1>", self.pages[path + "index.html"])
+                self.assertIn(f"/{path}</loc>", self.pages["sitemap.xml"])
+                self.assertIn(f'href="{path}"', self.pages["index.html"])                              # the home page
+                self.assertIn(f'href="../{path}"', self.pages[f"{slug}/index.html"])                    # the state page
+            # the footer of that state's pages, and only that state's
+            foot = self.pages[self.acme if slug == "texas" else self.anthem].split('<footer class="foot">')[1]
+            other = "connecticut" if slug == "texas" else "texas"
+            for path in asked:
+                self.assertIn(f'href="../../../{path}"', foot)
+            self.assertNotIn(f"{other}/does-a-complaint-work/", foot)
+        self.assertNotIn("does-a-complaint-work", self.pages["method/index.html"].split('<footer class="foot">')[1])
+
+    def test_state_page_answers_in_one_sentence_each(self):
+        page = self.pages["texas/index.html"]
+        block = page.split("<h2>Common questions</h2>")[1].split("</section>")[0]
+        answers = re.findall(r"<p>(.*?)</p>", block)
+        self.assertEqual(len(answers), 3)
+        for a in answers:
+            said, link = a.split(" <a ", 1)
+            self.assertEqual(said.count(". ") + said.count("? "), 0, said)       # one sentence, then the link
+            self.assertIn("href=", link)
+        said = text(block)
+        self.assertIn("ran from 62% for auto insurance to 100% for home insurance", said)
+        self.assertIn("Half of the complaints were closed within 45 days of being filed.", said)
+        self.assertIn('"@type": "FAQPage"', page)
+
+    def test_does_a_complaint_work(self):
+        page = text(self.pages["texas/does-a-complaint-work/index.html"])
+        # each line's share of the main outcome, in the table
+        self.assertIn("Auto insurance 100 62%", page)
+        self.assertIn("Health insurance 30 83%", page)
+        # the problems with the highest and the lowest share, with their counts
+        self.assertIn("Auto insurance. Highest share: claim delays, 89% of 70 complaints. Lowest share: denied claims, 0% of 30 complaints.", page)
+        self.assertIn("A complaint that ended with payment does not prove the complaint caused the payment.", page.split("By type of insurance")[0])
+        # no spread is printed from insurers too small for a percentage
+        self.assertNotIn("From insurer to insurer", page)
+        # Connecticut's page is led by its own main outcome
+        self.assertIn("Health insurance 40 25%", text(self.pages["connecticut/does-a-complaint-work/index.html"]))
+
+    def test_the_spread_between_insurers(self):
+        config.STATES["tx"]["min_company"] = 10             # pages only for insurers with enough complaints to compare
+        st = texas.build(bigger_texas())
+        self.assertEqual([c["name"] for c in st["lines"]["auto"]["companies"]], ["Acme County Mutual Insurance Company", "Beta Lloyds"])
+        pages = Site([st], date(2026, 12, 27)).build()
+        check_links(self, pages)
+        page = text(pages["texas/does-a-complaint-work/index.html"])
+        self.assertIn("From insurer to insurer A high share is not a grade.", page)
+        self.assertIn("Auto insurance. Among the 2 insurers with at least 10 complaints, the share ran from 50% at Acme County Mutual "
+                      "Insurance Company to 100% at Beta Lloyds. See all 2 insurers.", page)
+        # with ten or more insurers big enough to rank, the same sentence leads to the ranking
+        config.STATES["tx"]["min_company"] = 1
+        many = bigger_texas() + [tx_row(7000 + i, 200 + i // 20, f"Large Insurer {i // 20} Company",
+                                        "Claim Settled" if i % 20 < i // 20 else "Question of Fact") for i in range(200)]
+        config.STATES["tx"]["min_company"] = 10
+        pages = Site([texas.build(many)], date(2026, 12, 27)).build()
+        page = pages["texas/does-a-complaint-work/index.html"]
+        self.assertIn("Among the 12 insurers with at least 20 complaints, the share ran from 0% at Large Insurer 0 Company to 100% at "
+                      "Beta Lloyds.", text(page))
+        self.assertIn('<a href="../../texas/auto-insurance/rankings/">See all 12, ranked</a>', page)
+
+    def test_how_long_a_complaint_takes(self):
+        raw = self.pages["texas/how-long-does-a-complaint-take/index.html"]
+        page = text(raw)
+        self.assertIn("Auto insurance 100 45 days 30% 88% 88%", page)          # median, then within 30, 60 and 90 days
+        self.assertIn("Health insurance 30 45 days 0% 100% 100%", page)
+        self.assertIn("Home insurance 3 45 days – – –", page)                   # under 20 complaints: no percentage
+        self.assertIn('data-tip="30 of 100 complaints"', raw)
+        # the one time limit the regulator's own page states, with a link to that page
+        self.assertIn("the department says auto and home insurers have 15 days to respond to it and can ask for 10 more.", page)
+        self.assertIn('<a href="https://www.tdi.texas.gov/consumer/auto-insurance-complaint.html">', raw)
+        self.assertIn("Only closed complaints are counted.", page)
+        del self.states[0]["process"]["time"]                                   # nothing read: nothing said
+        again = Site(self.states, date(2026, 12, 27)).build()["texas/how-long-does-a-complaint-take/index.html"]
+        self.assertNotIn("tdi.texas.gov", again.split("<main>")[1].split("</main>")[0])
+
+    def test_what_happens_after_you_file(self):
+        raw = self.pages["texas/what-happens-after-you-file/index.html"]
+        steps = raw.split('<ol class="steps">')[1].split("</ol>")[0]
+        self.assertEqual(steps.count("<li>"), len(config.STATES["tx"]["process"]["steps"]))
+        for _, url in config.STATES["tx"]["process"]["pages"].values():
+            self.assertIn(f'href="{url}"', raw)                                 # every page that was read is linked
+            self.assertTrue(url.startswith("https://www.tdi.texas.gov/"))
+        page = text(raw)
+        self.assertIn("The steps, as the department describes them", page)
+        self.assertIn("What the department says it cannot do", page)
+        self.assertIn("Nothing here is legal advice.", page)
+        self.assertIn("What the records show about how complaints ended", page)
+        self.assertIn("Auto insurance 100 62%", page)
+        ct = self.pages["connecticut/what-happens-after-you-file/index.html"]
+        self.assertIn('href="https://portal.ct.gov/cid/consumer-resource-library/the-complaint-process"', ct)
+        # one page read: named once under the steps and once under the limits, not after every step
+        self.assertEqual(ct.count('Source: <a href="https://portal.ct.gov/cid/consumer-resource-library/the-complaint-process">'), 2)
+        # a page does not link to itself from its own filing steps
+        self.assertNotIn("What happens after you file</a>", raw.split("<main>")[1].split("</main>")[0])
+        # with no regulator page read, the page gives the records and a link to the regulator, and no steps
+        del self.states[0]["process"]
+        again = Site(self.states, date(2026, 12, 27)).build()
+        check_links(self, again)
+        bare = text(again["texas/what-happens-after-you-file/index.html"])
+        self.assertNotIn("as the department describes them", bare)
+        self.assertIn("For the steps, see the Texas Department of Insurance complaint page.", bare)
+        self.assertIn("Auto insurance 100 62%", bare)
+        self.assertIn("The department sends your complaint to the company and reviews its response.", text(again["texas/index.html"]))
+
+    # ---- 2. names people know ----
+    def test_brand_is_shown(self):
+        raw = self.pages[self.blue]
+        page = text(raw)
+        self.assertEqual(title(raw), "Health Care Service Corporation (Blue Cross and Blue Shield of Texas): 83% settled or more money, Texas health")
+        self.assertIn("<h1>Health Care Service Corporation, a Mutual Legal Reserve Company</h1>"
+                      '<p class="aka">Sold as <b>Blue Cross and Blue Shield of Texas</b></p>', raw)
+        self.assertIn("30 Texas health insurance complaints named this company, whose policies are sold as Blue Cross and Blue Shield of Texas.", page)
+        self.assertIn('(Blue Cross and Blue Shield of Texas). 83% ended', raw.split('<meta name="description" content="')[1])
+        # the lookup data and the file to download
+        look = re.search(r'<script id="lookup-data" type="application/json">(.*?)</script>', self.pages["index.html"]).group(1)
+        self.assertIn('"Blue Cross and Blue Shield of Texas"]', look)
+        self.assertIn('{"either":30,"settled":12,"more":18,"fixed":0,"confirmed":0},null,null]', look)      # Acme: no other name
+        sheet = self.pages["texas/health-insurance/insurers.csv"].splitlines()
+        self.assertTrue(sheet[0].startswith("State,Insurance,Company,Known as,Complaints,"))
+        self.assertTrue(sheet[2].startswith('Texas,Health insurance,"Health Care Service Corporation, a Mutual Legal Reserve Company",'
+                                            "Blue Cross and Blue Shield of Texas,30,25,83.3,"))
+        self.assertTrue(self.pages["texas/auto-insurance/insurers.csv"].splitlines()[2].startswith("Texas,Auto insurance,Acme County Mutual Insurance Company,,60,"))
+        # tables name it under the legal name; the method page says where it was checked
+        self.assertIn('<span class="aka-s">Blue Cross and Blue Shield of Texas</span>', self.pages["texas/health-insurance/index.html"])
+        self.assertIn('Blue Cross and Blue Shield of Texas (<a href="https://www.bcbstx.com/">', self.pages["method/index.html"])
+        self.assertNotIn("Sold as", self.pages[self.acme])
+
+    # ---- 3. titles ----
+    def test_company_titles(self):
+        self.assertEqual(title(self.pages["texas/auto-insurance/beta-lloyds/index.html"]),
+                         "Beta Lloyds: 100% settled or more money in Texas auto complaints")
+        self.assertEqual(title(self.pages[self.acme]), "Acme County Mutual Insurance: 50% settled or more money, Texas auto")
+        self.assertEqual(title(self.pages[self.anthem]),
+                         "Anthem Health Plans (Anthem Blue Cross and Blue Shield): 25% recovered money, Connecticut health")
+        # under 20 complaints there is no percentage to lead with
+        self.assertEqual(title(self.pages["texas/auto-insurance/insurer-number-0-company/index.html"]),
+                         "Insurer Number 0 Company: Texas auto insurance complaints")
+        self.assertEqual(title(self.pages["connecticut/auto-insurance/the-standard-fire-insurance-company/index.html"]),
+                         "The Standard Fire (Travelers): Connecticut auto insurance complaints")
+        # only a long company name, with the name people know it by, takes a title past the limit
+        long = [title(html_) for path, html_ in self.pages.items() if path.endswith(".html") and len(title(html_)) > config.TITLE_MAX]
+        self.assertEqual(len(long), 2, long)
+        for t in long:
+            self.assertTrue(t.startswith(("Health Care Service Corporation (", "Anthem Health Plans (")))
+        self.assertEqual(fit("a" * 71, "b" * 70, "c" * 10), "b" * 70)
+        self.assertEqual(fit("a" * 90, "b" * 80), "b" * 80)
+        self.assertEqual(title(self.pages["texas/index.html"]), "Texas insurance complaints: how they ended | ComplaintOdds")
+        self.assertEqual(title(self.pages["connecticut/does-a-complaint-work/index.html"]),
+                         "Does a complaint to the Connecticut Insurance Department work?")
+
+    def test_a_short_name_must_still_point_at_one_company(self):
+        rows = bigger_texas() + [tx_row(9000 + i, 30 + i // 30, name, "Claim Settled") for i, name in enumerate(
+            ["Allstate Insurance Company"] * 30 + ["Allstate Fire and Casualty Insurance Company"] * 30 + ["Loya Insurance Company"] * 30)]
+        pages = Site([texas.build(rows)], date(2026, 12, 27)).build()
+        got = {title(pages[f"texas/auto-insurance/{slug}/index.html"]) for slug in (
+            "allstate-insurance-company", "allstate-fire-and-casualty-insurance-company", "loya-insurance-company")}
+        self.assertEqual(got, {"Allstate Insurance Company: 100% settled or more money, Texas auto",       # not "Allstate Insurance"
+                               "Allstate Fire and Casualty: 100% settled or more money, Texas auto",
+                               "Loya Insurance: 100% settled or more money in Texas auto complaints"})
+
+    # ---- 4. company pages ----
+    def test_company_page_speaks_from_its_own_numbers(self):
+        raw = self.pages[self.acme]
+        page = text(raw)
+        self.assertIn("60 Texas auto insurance complaints named this company. 50% ended with the claim settled, more money paid or due, "
+                      "or both. That is 12 points below the 62% for all auto insurers in the state.", page)
+        self.assertIn("Among the 12 Texas auto insurers with at least 2 complaints, that share ranks 8th, counting from the highest.", page)
+        self.assertIn("In 2026 so far the share was 60% of 30 complaints, up 20 points from 40% of 30 in 2025.", page)
+        self.assertIn("The problem named most often was a delayed claim, in 30 complaints (50%).", page)
+        self.assertIn('<a href="../../../texas/auto-insurance/rankings/">ranks 8th, counting from the highest</a>', raw)
+        self.assertIn('<a href="../../../texas/auto-insurance/problems/claim-delay/">a delayed claim</a>', raw)
+        self.assertIn("2 groups had at least 20 complaints against this company.", page)
+        steps = raw.split("<h2>File a complaint about this company</h2>")[1].split("</ol>")[0]
+        self.assertEqual(steps.count("<li>"), 3)
+        self.assertIn("file-a-complaint/?c=Acme+County+Mutual+Insurance+Company&amp;s=Texas", steps)
+        self.assertIn("what-happens-after-you-file/", steps)
+        # the highest share, and a company too small for a percentage
+        self.assertIn("that share is the highest.", text(self.pages["texas/auto-insurance/beta-lloyds/index.html"]))
+        small = text(self.pages["texas/auto-insurance/insurer-number-0-company/index.html"])
+        for words in ("ranks", "In 2026", "named most often"):
+            self.assertNotIn(words, small.split("How the complaints ended")[0])
+
+    def test_year_change_needs_twenty_complaints_in_both_years(self):
+        st = self.states[0]
+        acme = st["lines"]["auto"]["companies"][0]
+        self.assertTrue(year_change(st, acme["years"]).startswith("In 2026 so far the share was 60%"))
+        beta = st["lines"]["auto"]["companies"][1]
+        self.assertEqual((beta["name"], year_change(st, beta["years"])), ("Beta Lloyds", ""))      # one year only
+        thin = dict(acme["years"])
+        thin[2025] = Tally()
+        self.assertEqual(year_change(st, thin), "")
+        done = dict(st, to=date(2026, 12, 31))
+        self.assertTrue(year_change(done, acme["years"]).startswith("In 2026 the share was 60%"))
+        self.assertEqual((gap(43.6, 49.66), gap(50.4, 49.6), gap(51, 50)), ("6 points below", "the same as", "1 point above"))
+        self.assertEqual([ordinal(n) for n in (1, 2, 3, 4, 11, 12, 13, 21, 22, 23)],
+                         ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd"])
+
+    # ---- 5. rankings ----
+    def test_ranking_lists_every_ranked_insurer_in_one_table(self):
+        raw = self.pages["texas/auto-insurance/rankings/index.html"]
+        self.assertEqual(raw.count("<table"), 1)
+        self.assertIn('<table id="ranking" class="sortable" data-col="0" data-dir="asc">', raw)
+        body = raw.split("<tbody>")[1].split("</tbody>")[0]
+        self.assertEqual(body.count("<tr>"), 12)
+        ranks = [int(v) for v in re.findall(r'<td class="num" data-l="Rank" data-v="(\d+)">', body)]
+        self.assertEqual(ranks, list(range(1, 13)))
+        self.assertIn('<th class="num" data-type="rank"><button type="button">Rank</button></th>', raw)
+        self.assertIn("All 12 insurers, from the highest share to the lowest: 7 above the 62% for all auto insurers, 5 below it.", text(raw))
+        script = (Path(__file__).resolve().parent.parent / "assets" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("t.dataset.col", script)              # the page script starts from the column the table names
+
+    # ---- 6. footer dates ----
+    def test_footer_gives_each_state_its_own_date(self):
+        def foot(path):
+            return text("<body>" + self.pages[path].split('<footer class="foot">')[1])
+        for path in (self.acme, "texas/index.html", "texas/auto-insurance/index.html", "texas/auto-insurance/rankings/index.html",
+                     "texas/auto-insurance/problems/claim-delay/index.html", "texas/how-long-does-a-complaint-take/index.html"):
+            self.assertIn("Texas records through June 15, 2026. Pages built December 27, 2026.", foot(path))
+            self.assertNotIn("Connecticut records", foot(path))
+        self.assertIn("Connecticut records through June 20, 2026. Pages built", foot(self.anthem))
+        self.assertNotIn("Texas records", foot(self.anthem))
+        for path in ("index.html", "method/index.html", "findings/index.html", "file-a-complaint/index.html", "about/index.html", "404.html"):
+            self.assertIn("Texas records through June 15, 2026. Connecticut records through June 20, 2026. Pages built", foot(path))
+
+    # ---- 7. Connecticut: which "overturned" is which ----
+    def test_connecticut_overturned_says_which_share(self):
+        anthem = self.states[1]["lines"]["health"]["companies"][0]["all"]
+        self.assertEqual((anthem.n, anthem.m["overturned"], anthem.m["decided"]), (40, 10, 25))
+        both = ("Connecticut recorded the company's position as overturned in 10 complaints. That is 25% of all 40 complaints, "
+                "and 40% of the 25 where it recorded the position as either upheld or overturned.")
+        for path in (self.anthem, "connecticut/health-insurance/index.html", "connecticut/index.html", "findings/index.html"):
+            self.assertIn(both, text(self.pages[path]), path)
+        raw = self.pages[self.anthem]
+        self.assertIn('<div class="mname">Company overturned, share of all complaints</div>', raw)
+        self.assertIn("Overturned, of all complaints", self.pages["connecticut/health-insurance/index.html"])
+        for page in self.pages.values():                    # no bare label is left anywhere
+            self.assertIsNone(re.search(r">(Company overturned|Overturned)<", page))
+        method = text(self.pages["method/index.html"])
+        self.assertIn("Company overturned, share of all complaints. Connecticut closed", method)
+        self.assertIn("Company overturned, share of complaints upheld or overturned. The same complaints", method)
+        sheet = self.pages["connecticut/health-insurance/insurers.csv"].splitlines()
+        self.assertIn('"Company overturned, share of all complaints: percent",Upheld or overturned: complaints,'
+                      '"Company overturned, share of complaints upheld or overturned: percent"', sheet[0])
+        self.assertIn(",10,25.0,25,40.0,", sheet[2])
+        # under 20 complaints with either label, the second share is left out of the sentence and of the file
+        self.assertNotIn("recorded the company's position", text(self.pages["connecticut/auto-insurance/index.html"]))
+        self.assertIn(",0,0.0,0,,", self.pages["connecticut/auto-insurance/insurers.csv"].splitlines()[1])
+
+    # ---- 8. Texas: more money paid or due ----
+    def test_texas_more_money_is_paid_or_due(self):
+        cfg = config.STATES["tx"]
+        self.assertEqual((cfg["metrics"]["more"], cfg["short"]["more"]), ("More money paid or due", "More money paid or due"))
+        st = self.states[0]
+        acme = st["lines"]["auto"]["companies"][0]["all"]
+        self.assertEqual((acme.m["settled"], acme.m["more"], acme.m["either"]), (12, 18, 30))       # the count itself is unchanged
+        seen = "".join(html_ for path, html_ in self.pages.items() if path.startswith("texas/") or path in ("index.html", "method/index.html"))
+        self.assertIn("More money paid or due", seen)
+        # outside the page titles, which have room only for the short wording, the measure is never called just "more money"
+        self.assertIsNone(re.search(r"[Mm]ore money(?! paid or due)", re.sub(r"<title>.*?</title>|og:title[^>]*>", "", seen)))
+        method = text(self.pages["method/index.html"])
+        self.assertIn("More money paid or due. Texas closed the complaint with the label Additional Monies Received or Additional Payment "
+                      "Expected. Other sites may count only money already received", method)
+        self.assertIn("More money paid or due: complaints,More money paid or due: percent", self.pages["texas/auto-insurance/insurers.csv"])
+
+    # ---- 9. problem pages ----
+    def test_problem_page_says_what_to_put_in_a_complaint(self):
+        raw = self.pages["texas/auto-insurance/problems/claim-delay/index.html"]
+        lead, rest = raw.split("<h2>What to put in a complaint about this</h2>")
+        self.assertIn("auto insurance complaints were about a delayed claim.", text("<body>" + lead))
+        self.assertNotIn("<h2>", lead.split("<main>")[1])       # nothing stands between the account of the problem and the points
+        points = rest.split("</ul>")[0]
+        self.assertEqual(points.count("<li>"), 3)
+        self.assertIn("The claim number and the date the claim was made.", points)
+        self.assertIn("not legal advice", rest.split("</section>")[0])
 
 
 if __name__ == "__main__":

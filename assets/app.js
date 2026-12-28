@@ -31,7 +31,8 @@
 
   /* ---- sortable tables: header buttons on wide screens, a select on phones ---- */
   [].forEach.call(document.querySelectorAll("table.sortable"), function (t, n) {
-    var body = t.tBodies[0], heads = [].slice.call(t.tHead.rows[0].cells), col = 1, dir = -1;
+    var body = t.tBodies[0], heads = [].slice.call(t.tHead.rows[0].cells);
+    var col = +(t.dataset.col || 1), dir = t.dataset.dir === "asc" ? 1 : -1;      /* how the rows arrive from the server */
     var box = el("div", "sortsel"), lab = el("label", null, "Sort by"), sel = el("select");
     sel.id = (t.id || "table" + n) + "-sort"; lab.htmlFor = sel.id;
     heads.forEach(function (th, i) {
@@ -41,6 +42,7 @@
     sel.value = col; box.appendChild(lab); box.appendChild(sel);
     var holder = t.parentNode; holder.parentNode.insertBefore(box, holder);
     function isText(i) { return heads[i].dataset.type === "text"; }
+    function first(i) { return heads[i].dataset.type === "num" ? -1 : 1; }      /* names and ranks start from the top */
     function draw() {
       var rows = [].slice.call(body.rows);
       rows.sort(function (a, b) {
@@ -51,10 +53,10 @@
       rows.forEach(function (r) { body.appendChild(r); });
       heads.forEach(function (th, i) { if (i === col) th.setAttribute("aria-sort", dir < 0 ? "descending" : "ascending"); else th.removeAttribute("aria-sort"); });
     }
-    function pick(i) { if (i === col) dir = -dir; else { col = i; dir = isText(i) ? 1 : -1; } sel.value = col; draw(); }
+    function pick(i) { if (i === col) dir = -dir; else { col = i; dir = first(i); } sel.value = col; draw(); }
     t.tHead.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) pick(heads.indexOf(b.closest("th"))); });
-    sel.addEventListener("change", function () { col = +sel.value; dir = isText(col) ? 1 : -1; draw(); });
-    heads[col].setAttribute("aria-sort", "descending");
+    sel.addEventListener("change", function () { col = +sel.value; dir = first(col); draw(); });
+    heads[col].setAttribute("aria-sort", dir < 0 ? "descending" : "ascending");
   });
 
   /* ---- home lookup ---- */
@@ -76,17 +78,21 @@
     var line = function () { var s = state(); return s.lines.filter(function (l) { return l.slug === fLine.value; })[0] || s.lines[0]; };
     var fillLines = function () { fill(fLine, state().lines.map(function (l) { return [l.slug, l.name]; }), fLine.value); };
     var fillCompanies = function () {
-      var cs = line().companies, top = cs[0][1];
-      fill(fIns, cs.map(function (c) { return [c[1], c[0]]; }).sort(function (a, b) { return a[1].localeCompare(b[1]); }));
+      var cs = line().companies, top = cs[0][1], items = [];
+      cs.forEach(function (c) {
+        items.push([c[1], c[5] ? c[0] + " (" + c[5] + ")" : c[0]]);
+        if (c[5]) items.push([c[1], c[5] + ": " + c[0]]);      /* the name people know, then the legal name */
+      });
+      fill(fIns, items.sort(function (a, b) { return a[1].localeCompare(b[1]); }));
       fIns.value = top;
     };
     var render = function () {
       var s = state(), l = line(), c = l.companies.filter(function (x) { return x[1] === fIns.value; })[0] || l.companies[0];
       var n = c[2], prim = s.metrics[0][0], v = c[3][prim] / n * 100;
       $("r-kicker").textContent = s.name + " · " + l.name + " · complaints closed " + s.from + " to " + s.to;
-      $("r-name").textContent = c[0];
+      $("r-name").textContent = c[5] ? c[0] + " (" + c[5] + ")" : c[0];
       var lead = $("r-lead"); lead.textContent = "";
-      lead.append(fmt(n) + " complaints named this company. ", el("b", null, p0(v)), " " + s.phrase + ". For all " + l.adj + " insurers in " + s.name + " the figure is " + p0(l.avg[prim]) + "."
+      lead.append(fmt(n) + " complaints named this company" + (c[5] ? ", whose policies are sold as " + c[5] : "") + ". ", el("b", null, p0(v)), " " + s.phrase + ". For all " + l.adj + " insurers in " + s.name + " the figure is " + p0(l.avg[prim]) + "."
         + (c[4] ? " Where money came back, the typical recovery was " + usd(c[4]) + "." : ""));
       var box = $("r-meters"); box.textContent = "";
       s.metrics.forEach(function (m) {

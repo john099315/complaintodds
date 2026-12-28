@@ -32,6 +32,8 @@ p{margin:0}a{color:var(--blue)}
 .lead{font-size:18px;line-height:1.5;max-width:62ch}
 .lead b{font-weight:800}
 .lead + .lead{margin-top:12px}
+.aka{font:600 17px/1.4 var(--body);color:var(--ink-2);margin-top:10px}
+.aka b{color:var(--ink);font-weight:700}
 
 /* home hero */
 .hero{padding:30px 0 34px}
@@ -55,6 +57,7 @@ p{margin:0}a{color:var(--blue)}
 .note{font-size:13.5px;line-height:1.5;color:var(--ink-2);max-width:66ch;margin-top:12px}
 .note .key{display:inline-block;height:13px;border-left:1.5px dashed var(--ink-2);margin:0 7px -2px 2px}
 .more{margin-top:14px;font-weight:600}
+.src{font-size:13.5px;color:var(--ink-2)}
 .prose{max-width:66ch;display:grid;gap:12px}
 .prose ul,.prose ol{margin:0;padding-left:1.2em;display:grid;gap:8px}
 .prose li::marker{color:var(--blue)}
@@ -90,6 +93,7 @@ thead th{font:500 11px/1.35 var(--mono);text-transform:uppercase;letter-spacing:
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}td.num{white-space:nowrap}
 td.name{font-weight:600;min-width:170px}
 td.name a{color:var(--ink);text-decoration-color:var(--ink-2);text-underline-offset:3px}
+.aka-s{display:block;font-weight:400;font-size:13.5px;line-height:1.35;color:var(--ink-2)}
 .cellbar{display:grid;grid-template-columns:minmax(64px,1fr) 2.8em;align-items:center;gap:9px;min-width:120px}
 .cellbar .track{height:8px}
 .cellbar .meter{padding:6px 0}
