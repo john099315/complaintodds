@@ -69,6 +69,7 @@ select.go:hover{border-color:var(--ink)}
 .answer .cap{flex-basis:100%;font-size:14px;line-height:1.45;color:var(--ink-2);max-width:44ch}
 @keyframes thump{from{transform:rotate(-10deg) scale(1.5);opacity:.3}to{transform:rotate(-4deg) scale(1);opacity:1}}
 .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.elsewhere{margin-top:16px;font-size:15px;line-height:1.5;color:var(--ink-2);max-width:52ch}
 .btn{display:inline-flex;align-items:center;justify-content:center;font:700 15.5px/1.1 var(--body);padding:14px 20px;border-radius:var(--r);text-decoration:none;border:1.5px solid var(--ink);color:var(--ink);background:transparent;cursor:pointer}
 .btn:hover{background:var(--surface)}
 .btn.solid{background:var(--action);border-color:var(--action);color:#fff}

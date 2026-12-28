@@ -3381,12 +3381,16 @@ class Site:
             f'<p class="lead">The {esc(st0["regulator"])} closed {num(A.n)} {ln0["adj"]} insurance complaints against insurers between '
             f'{month_year(st0["from"])} and {long_date(st0["to"])}. {pc(A.rate(prim))} {st0["primary_phrase"]}. That comes from the state\'s own '
             "records. See how complaints against your insurer ended, then file yours. Filing costs nothing.</p>"
-            '<div class="cta"><a class="btn solid" href="#lookup">Look up your insurer</a>'
+            '<div class="cta"><a class="btn solid" href="#lookup">Find your insurer</a>'
             + (f'<a class="btn" href="{self.rel(cur, "file-a-complaint/")}">File a complaint</a>' if not self.preview
-               else '<a class="btn" href="#file">File a complaint</a>') + "</div></section>",
-            '<section class="sec" id="lookup"><h2>Look up your insurer</h2>'
+               else '<a class="btn" href="#file">File a complaint</a>') + "</div>"
+            + ("" if self.preview else
+               '<p class="elsewhere">' + " and ".join(esc(st["name"]) for st in self.states) + " publish a record of every complaint. "
+               '<a href="#states">Every other state has a page here too</a>.</p>') + "</section>",
+            '<section class="sec" id="lookup"><h2>Find your insurer</h2>'
             '<p class="sub">Pick your state, the type of insurance, then the company named on your policy or on the '
-            "adjuster's letter. In Texas that is often a county mutual company whose name differs from the brand on your card. "
+            "adjuster's letter. The lookup covers the states that publish a record of every complaint. "
+            "In Texas the company is often a county mutual whose name differs from the brand on your card. "
             "Where a company's policies are sold under a better-known name, the list shows it under that name too.</p>"
             '<div class="controls"><div><label for="f-state">State</label><select id="f-state"></select></div>'
             '<div><label for="f-line">Type of insurance</label><select id="f-line"></select></div>'
