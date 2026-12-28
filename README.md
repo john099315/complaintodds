@@ -18,11 +18,22 @@ so a bad download never replaces good pages.
 
 ## Where things are
 
-- `odds/config.py` — labels, thresholds, and the mapping from each state's vocabulary to the site's.
+- `odds/config.py` — labels, thresholds, and the mapping from each state's vocabulary to the site's. Each state also has:
+  - `brands`: the name a company's policies are sold under, where it differs from the legal name the state lists, with
+    the page on the insurer's own website that says so. Add one only after reading that page. Leave out county mutuals
+    and other carriers that write policies for several unrelated programs.
+  - `process`: what the state's insurance department says happens to a complaint, in our own words, with a link to each
+    department page it was read from. Reread those pages before changing it.
 - `odds/texas.py`, `odds/connecticut.py` — one parser per state. A new state is a new parser plus a config entry.
 - `odds/texas_policies.py` — the Texas file of policy counts by company, matched to the complaint records to give
   confirmed complaints per 100,000 policies for auto and home insurers.
-- `odds/render.py` — every page template.
+- `odds/tips.py` — for each problem page, the few general points on what to put in a complaint about it.
+- `odds/render.py` — every page template. Besides the ledgers, each state gets three question pages:
+  `does-a-complaint-work/`, `how-long-does-a-complaint-take/` and `what-happens-after-you-file/`.
 - `assets/` — the stylesheet and the page script.
+
+Page titles aim for 70 characters or fewer (`TITLE_MAX`). A company page's title leads with the company, the name people
+know it by and the key figure. When that does not fit, closing words such as Inc., Company and Insurance are dropped from
+the name, whole words only. A very long name can still run past the limit.
 
 Needs Python 3.10 or newer and nothing else.
