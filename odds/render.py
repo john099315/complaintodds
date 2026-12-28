@@ -506,6 +506,7 @@ class Site:
         self.changed = []           # the paths whose content differs from last time, filled in by build()
         self._ranked = {}           # (state, line) -> the insurers big enough to rank
         self._title_names = {}      # state -> company name -> the forms of it a page title may use
+        self._pairs = {}            # state -> the pairs of insurers set side by side
         # The revenue switches, read from the config when the site is built. Empty means off, and nothing is added.
         self.adsense = (config.ADSENSE_CLIENT or "").strip()
         if self.adsense and not re.fullmatch(r"ca-pub-\d{10,20}", self.adsense):
@@ -645,6 +646,106 @@ class Site:
         return (f"The most complaints named {names[0]}, {names[1]} and {names[2]}. A company that insures more people "
                 f"draws more complaints, so a count is not a grade.{more}")
 
+    # ---------- two insurers side by side ----------
+    def compare_pairs(self, st):
+        """The pairs of insurers set side by side: in each line, every two of the four insurers with the most complaints.
+
+        Only insurers that sell through several companies have a page that adds them up, so only those are paired.
+        The larger of the two comes first. Each pair is listed once, however many lines put it there.
+        """
+        found = self._pairs.get(st["code"])
+        if found is None:
+            found = {}
+            for key in st["lines"]:
+                top = sorted((f for f in st.get("families", ()) if key in f["lines"] and f["lines"][key]["all"].n >= 100),
+                             key=lambda f: (-f["lines"][key]["all"].n, f["name"]))[:4]
+                for i, one in enumerate(top):
+                    for other in top[i + 1:]:
+                        a, b = sorted((one, other), key=lambda f: (-f["all"].n, f["name"]))
+                        found[(a["slug"], b["slug"])] = (a, b)
+            found = self._pairs[st["code"]] = [] if self.preview else list(found.values())
+        return found
+
+    @staticmethod
+    def p_compare(st, a, b):
+        return f"{st['slug']}/compare/{a['slug']}-vs-{b['slug']}/"
+
+    def compare_links(self, cur, st, fam=None):
+        """Links to the side-by-side pages: the ones an insurer is in, or all of a state's. Nothing when there are none."""
+        pairs = [(a, b) for a, b in self.compare_pairs(st) if fam is None or fam in (a, b)]
+        pairs = [(a, b) for a, b in pairs if self.p_compare(st, a, b) != cur]
+        if not pairs:
+            return ""
+        return ('<p class="famrow"><b>Side by side</b> '
+                + " · ".join(self.a(cur, self.p_compare(st, a, b), esc(f"{a['name']} vs {b['name']}")) for a, b in pairs) + "</p>")
+
+    def compare_page(self, st, a, b):
+        """Two insurers' complaints set side by side for each type of insurance both sell, with every insurer beside them."""
+        cur = self.p_compare(st, a, b)
+        state, prim, reg = st["name"], st["primary"], st["regulator"]
+        shared = [ln for key, ln in st["lines"].items()
+                  if key in a["lines"] and key in b["lines"] and min(a["lines"][key]["all"].n, b["lines"][key]["all"].n) >= CELL_MIN]
+        if not shared:
+            return
+        body = [
+            f'<section class="head"><p class="kicker">{esc(state)} · {window(st)}</p><h1>{esc(a["name"])} vs {esc(b["name"])} in {esc(state)}</h1>'
+            f'<p class="lead">The {esc(reg)} closed <b>{num(a["all"].n)}</b> complaints against the {num(a["count"])} {esc(a["name"])} '
+            f'companies and <b>{num(b["all"].n)}</b> against the {num(b["count"])} {esc(b["name"])} companies between '
+            f'{month_year(st["from"])} and {long_date(st["to"])}. This page sets the two side by side.</p>'
+            '<p class="lead">It does not say which is better. An insurer with more customers draws more complaints, and the '
+            "records show how complaints ended, not why.</p></section>"]
+
+        def problem(topics, total):
+            found = [(t, x) for t, x in topics.items() if x.n >= CELL_MIN]
+            if not found:
+                return "&ndash;", ""
+            t, x = max(found, key=lambda kv: kv[1].n)
+            return f"{esc(topic_label(ln['key'], t))}, {pc(pct(x.n, total))}", t
+
+        for ln in shared:
+            pa, pb, A = a["lines"][ln["key"]], b["lines"][ln["key"]], ln["all"]
+            cols = [(a["name"], pa["all"], pa["topics"]), (b["name"], pb["all"], pb["topics"]), (f"All {ln['adj']} insurers", A, ln["topics"])]
+            heads = [("Measure", "", "text")] + [(name, "num", "num") for name, _, _ in cols]
+            rows = [[td("Complaints", "name", "0")] + [td(num(t.n), "num", t.n, name) for name, t, _ in cols]]
+            for k, label in st["metrics"].items():
+                rows.append([td(esc(label), "name", label)] + [td(pc(t.rate(k)), "num", f"{t.rate(k):.3f}", name) for name, t, _ in cols])
+            rows.append([td("Half closed within", "name", "days")] + [days_cell(t, name) for name, t, _ in cols])
+            rows.append([td("Problem named most often", "name", "problem")]
+                        + [td(problem(topics, t.n)[0], "num", "", name) for name, t, topics in cols])
+            d = int(pa["all"].rate(prim) + 0.5) - int(pb["all"].rate(prim) + 0.5)
+            said = (f"{pc(pa['all'].rate(prim))} of the {esc(a['name'])} complaints {st['primary_phrase']}, and "
+                    f"{pc(pb['all'].rate(prim))} of the {esc(b['name'])} complaints. "
+                    + ("The two shares are the same." if d == 0 else f"The gap is {points(d)}.")
+                    + f" For all {ln['adj']} insurers in {esc(state)} the share is {pc(A.rate(prim))}.")
+            body.append(f'<section class="sec"><h2>{esc(ln["name"])}</h2><p class="lead">{said}</p>'
+                        + table(f"{a['name']} and {b['name']} · {state} · {ln['name']}", heads, rows)
+                        + '<p class="more">' + self.a(cur, self.p_family(st, a), f"{a['name']}: company by company") + " · "
+                        + self.a(cur, self.p_family(st, b), f"{b['name']}: company by company")
+                        + (" · " + self.rates_link(cur, st, ln, f"{state} {ln['adj']} insurers by complaints per policy") if ln.get("rates") else "")
+                        + "</p></section>")
+        body.append('<section class="sec"><h2>How to read this page</h2><div class="prose"><ul>'
+                    "<li>A count rises with the number of people a company insures. The shares do not depend on size.</li>"
+                    f"<li>Each insurer is its companies added up: the {num(a['count'])} {esc(a['name'])} companies and the "
+                    f"{num(b['count'])} {esc(b['name'])} companies in the state's records. "
+                    + self.a(cur, self.p_family(st, a), f"The {a['name']} companies") + " · "
+                    + self.a(cur, self.p_family(st, b), f"The {b['name']} companies") + ".</li>"
+                    "<li>A complaint that names two companies is counted for each.</li>"
+                    "<li>A complaint that ended with payment does not prove the complaint caused the payment. Past complaints "
+                    "do not predict how a claim of yours will go.</li>"
+                    f'<li>{self.a(cur, "words/", "What the words mean")} · {self.a(cur, "method/", "Definitions, sources and limits")}.</li>'
+                    "</ul></div></section>")
+        others = self.compare_links(cur, st, a) + self.compare_links(cur, st, b)
+        if others:
+            body.append(f'<section class="sec"><h2>More side by side</h2>{others}</section>')
+        body.append(self.source_note(cur, st))
+        title = fit(f"{a['name']} vs {b['name']}: {state} insurance complaints compared", f"{a['name']} vs {b['name']}: {state} complaints compared",
+                    f"{a['name']} vs {b['name']} complaints, {state}")
+        by_line = "; ".join(f"{ln['adj']} {pc(a['lines'][ln['key']]['all'].rate(prim))} against {pc(b['lines'][ln['key']]['all'].rate(prim))}"
+                            for ln in shared[:3])
+        desc = (f"{a['name']}: {num(a['all'].n)} complaints. {b['name']}: {num(b['all'].n)}. {st['title_phrase'].capitalize()}: {by_line}. "
+                f"From the {reg}'s records.")
+        self.emit(cur, title, desc, "\n".join(body), [(state, self.p_state(st)), (f"{a['name']} vs {b['name']}", cur)], st=st)
+
     def insurers_by_count(self, st):
         """A state's insurers with their complaints added up over every type of insurance, largest first.
 
@@ -705,7 +806,7 @@ class Site:
             f"its companies added up. The {len(ranked)} with the most complaints.</p>"
             + table(f"{state} · insurers by complaints · {window(st)}",
                     [("Place", "num", "num"), ("Insurer", "", "text"), ("Complaints", "num", "num"), ("How it is counted", "", "text")], rows)
-            + "</section>"]
+            + self.compare_links(cur, st) + "</section>"]
         for ln in st["lines"].values():
             A = ln["all"]
             rows = [[self.co_td(cur, st, ln, co)] + tally_cells(st, co["all"], A.rate(prim), f"{state} average") for co in ln["companies"][:10]]
@@ -1641,7 +1742,7 @@ class Site:
                 f'{counted(part["all"].n, "complaint")} about {esc(part["line"]["name"].lower())}' for part in minor)
                 + ", too few to break out.")
         body.append('<section class="sec"><h2>Which companies are counted</h2><div class="prose"><ul>'
-                    + "".join(f"<li>{n}</li>" for n in notes) + "</ul></div></section>")
+                    + "".join(f"<li>{n}</li>" for n in notes) + "</ul></div>" + self.compare_links(cur, st, fam) + "</section>")
         body.append(f'<section class="sec"><h2>File a complaint about a {esc(name)} company</h2>'
                     '<p class="sub">Name the company exactly as your policy does. The state looks the complaint up under that name.</p>'
                     f"{self.file_block(cur, st)}</section>")
@@ -3234,6 +3335,8 @@ class Site:
             out += [link(f"{state} insurance complaints in {rv['year']}, set against the year before", self.p_review(st, rv["year"]),
                          self.review_sentence(st, rv).rstrip(".")) for rv in st.get("reviews", ()) if self.review_lines(st, rv)]
             out += [link(q, to) for q, to in self.asked(st)]
+            out += [link(f"{a['name']} vs {b['name']}: {state} complaints side by side", self.p_compare(st, a, b))
+                    for a, b in self.compare_pairs(st)]
             if self.p_deadline(st):
                 out.append(link(f"{state} claim deadline check", self.p_deadline(st),
                                 "the time limits state law sets on a claim on your own policy, and a form that counts the days"))
@@ -3265,6 +3368,8 @@ class Site:
             for rv in st.get("reviews", ()):
                 self.review_page(st, rv)
             self.handout_page(st)
+            for a, b in self.compare_pairs(st):
+                self.compare_page(st, a, b)
             if self.has_most(st):
                 self.most_page(st)
             if self.has_common(st):

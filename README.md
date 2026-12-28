@@ -98,6 +98,14 @@ work, how long it takes, what happens after you file) and the one about another 
 A state gets these two only when it has at least three insurers and three problems to list. The type-of-insurance
 pages carry "by company: who gets the most" in their titles and name the three companies with the most complaints.
 
+## Two insurers side by side
+
+`/texas/compare/state-farm-vs-allstate/` and its like set two insurers' complaints side by side for each type of
+insurance both sell, with all insurers in a third column. Pairs are made only among insurers that have a page
+adding up their companies, and only from the four with the most complaints in a type of insurance (at least
+100 each), so the pages stay few and every figure on them rests on a real count. The larger insurer comes first,
+and a pair has one page. The pages say that they do not say which insurer is better. See `compare_pairs()`.
+
 ## Page titles and what search engines read
 
 - A company page's title says "complaints" straight after the name, then the key figure, the state and the line:

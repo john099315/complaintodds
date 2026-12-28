@@ -1865,6 +1865,48 @@ class WhoAndWhatTests(Small):
         self.assertNotIn("most-complaints", self.pages["connecticut/index.html"])
 
 
+class SideBySideTests(Small):
+    """Two large insurers of a state, each with its companies added up, set side by side."""
+
+    def rows(self, allstate=50):
+        rows, number = [], iter(range(40000, 49999))
+
+        def add(count, rid, name, disp, **kw):
+            rows.extend(tx_row(next(number), rid, name, disp, **kw) for _ in range(count))
+
+        add(60, 301, SF_AUTO, "Claim Settled")
+        add(60, 302, SF_COUNTY, "Company Position Upheld", reason="Denial Of Claim")
+        add(allstate, 401, "Allstate Fire and Casualty Insurance Company", "Claim Settled")
+        add(allstate, 402, "Allstate County Mutual Insurance Company", "Claim Settled")
+        return rows
+
+    def site(self, allstate=50):
+        state = texas.build(self.rows(allstate))
+        return Site([state, connecticut.build(bigger_connecticut())], date(2026, 12, 27)).build()
+
+    def test_the_larger_insurer_comes_first_and_both_are_set_beside_all_insurers(self):
+        pages = self.site()
+        raw = pages["texas/compare/state-farm-vs-allstate/index.html"]
+        said = text(raw)
+        self.assertEqual(title(raw), "State Farm vs Allstate: Texas insurance complaints compared")
+        self.assertIn("<h1>State Farm vs Allstate in Texas</h1>", raw)
+        self.assertIn("closed 120 complaints against the 2 State Farm companies and 100 against the 2 Allstate companies", said)
+        self.assertIn("It does not say which is better.", said)
+        self.assertIn("50% of the State Farm complaints ended with the claim settled, more money paid or due, or both, and 100% of the "
+                      "Allstate complaints. The gap is 50 points. For all auto insurers in Texas the share is 73%.", said)
+        self.assertIn("Measure State Farm Allstate All auto insurers Complaints 120 100 220", said)
+        check_links(self, pages)
+        self.assertIn(">State Farm vs Allstate</a>", pages["texas/state-farm/index.html"])
+        self.assertIn(">State Farm vs Allstate</a>", pages["texas/allstate/index.html"])
+        self.assertIn("<loc>https://complaintodds.com/texas/compare/state-farm-vs-allstate/</loc>", pages["sitemap.xml"])
+        self.assertNotIn("allstate-vs-state-farm", "".join(pages))                    # one page for a pair, not two
+
+    def test_an_insurer_with_under_100_complaints_in_a_line_is_not_paired(self):
+        pages = self.site(allstate=40)                                                # 80 Allstate complaints in all
+        self.assertFalse([p for p in pages if "/compare/" in p])
+        self.assertNotIn("Side by side", pages["texas/state-farm/index.html"])
+
+
 class AssetMarkTests(Small):
     """A stylesheet or script address carries a mark of the file's content, so a page never runs with a stale copy."""
 
