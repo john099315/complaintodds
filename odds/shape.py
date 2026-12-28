@@ -13,6 +13,8 @@ class RawLine:
         self.topics = defaultdict(Tally)
         self.segments = defaultdict(Tally)
         self.years = defaultdict(Tally)
+        self.seg_topics = defaultdict(lambda: defaultdict(Tally))     # segment -> problem -> tally
+        self.seg_years = defaultdict(lambda: defaultdict(Tally))      # segment -> year closed -> tally
         self.companies = {}
 
     def company(self, key):
@@ -30,7 +32,11 @@ def add(target, flags, topics, segments, year, days, amount):
     for t in topics:
         get("topics")[t].add(flags, None, amount)
     for s in segments:
-        get("segments")[s].add(flags, None, amount)
+        get("segments")[s].add(flags, days, amount)
+        if isinstance(target, RawLine):         # the two-way counts are kept for a whole line, not company by company
+            for t in topics:
+                target.seg_topics[s][t].add(flags, None, amount)
+            target.seg_years[s][year].add(flags, None, amount)
     get("years")[year].add(flags, None, amount)
 
 
@@ -73,6 +79,9 @@ def assemble(cfg, start, latest, raw_lines, segment_order):
             "key": key, "name": meta["name"], "slug": meta["slug"], "adj": meta["adj"], "find": meta.get("find", ""),
             "note": cfg.get("line_notes", {}).get(key, ""),
             "all": raw.all, "topics": topics, "segments": segments,
+            "segment_topics": {s: OrderedDict((t, raw.seg_topics[s][t]) for t in topics if raw.seg_topics[s][t].n > 0)
+                               for s in segments},
+            "segment_years": {s: OrderedDict(sorted(raw.seg_years[s].items())) for s in segments},
             "years": OrderedDict(sorted(raw.years.items())),
             "companies": companies, "companies_total": len(raw.companies),
             "topic_pages": [t for t, tally in topics.items() if tally.n >= cfg["min_topic_page"]

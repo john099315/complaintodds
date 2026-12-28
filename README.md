@@ -35,6 +35,17 @@ so a bad download never replaces good pages.
   under which the site's tables may be reused (`LICENSE_NAME`, `LICENSE_URL`). The records behind the tables belong
   to the states.
 
+## Complaints against another driver's insurer
+
+`/texas/complaint-against-other-drivers-insurance/` counts the Texas auto complaints filed by third parties: how they
+ended, problem by problem beside policyholders' complaints, year by year and insurer by insurer.
+
+- A state gets the page when its entry in `odds/config.py` has a `third_party` block and its records say who filed.
+- The sentences about what the department can do, and about a claimant's other options, are summaries of the
+  department pages named in that block. Reread a page before changing a sentence that cites it.
+- The sentence about the gap between the two groups is printed only when the records support it: the five problems
+  third parties name most often must each show a gap no more than half as wide as the overall one.
+
 ## The Texas claim deadline check
 
 `/texas/claim-deadline-check/` counts the days Texas law gives an insurer on a claim on the reader's own policy.

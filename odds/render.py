@@ -402,6 +402,41 @@ class Site:
         tool = st.get("deadlines")
         return f"{st['slug']}/{tool['slug']}/" if tool else None
 
+    def third(self, st):
+        """What the page on complaints against another driver's insurer is built from, or None for a state without one.
+
+        Returns (the page's settings, the line of insurance, the tally of complaints from third parties, the tally of
+        complaints from policyholders). A state gets the page when its records say who filed and both groups are big enough.
+        """
+        cfg = st.get("third_party")
+        ln = st["lines"].get(cfg["line"]) if cfg else None
+        if not ln:
+            return None
+        other, own = ln["segments"].get(cfg["segment"]), ln["segments"].get(cfg["own"])
+        if not other or not own or min(other.n, own.n) < st["min_topic_page"]:
+            return None
+        return cfg, ln, other, own
+
+    def p_third(self, st):
+        return f"{st['slug']}/{st['third_party']['slug']}/" if self.third(st) else None
+
+    @staticmethod
+    def third_question(st):
+        return f"Can you file a complaint against the other driver's insurance in {st['name']}?"
+
+    def third_answer(self, st):
+        """One sentence on complaints against another driver's insurer: (question, answer, words for the link, the page)."""
+        cfg, ln, T, O = self.third(st)
+        prim = st["primary"]
+        said = (f"Yes: the {st['regulator']} closed {num(T.n)} {ln['adj']} insurance complaints from people claiming against "
+                f"someone else's insurer, and {pc(T.rate(prim))} of them {st['primary_phrase']}, against {pc(O.rate(prim))} of the "
+                f"{num(O.n)} from policyholders.")
+        return self.third_question(st), said, "See them by problem and by insurer", self.p_third(st)
+
+    def asked(self, st):
+        """Every question page of a state: the three each state has, then the ones only some states have."""
+        return self.questions(st) + ([(self.third_question(st), self.p_third(st))] if self.p_third(st) else [])
+
     def questions(self, st):
         """A state's three question pages: (the question, its path)."""
         return [(f"Does filing a complaint with the {st['regulator']} work?", self.p_works(st)),
@@ -552,7 +587,7 @@ class Site:
         state_nav = ""
         if st and not self.preview:
             state_nav = (f'<nav aria-label="{esc(st["name"])} questions">'
-                         + "".join(self.a(path, to, esc(q)) for q, to in self.questions(st)) + "</nav>")
+                         + "".join(self.a(path, to, esc(q)) for q, to in self.asked(st)) + "</nav>")
         if self.preview:
             foot_nav = ""
         doc = (
@@ -985,8 +1020,11 @@ class Site:
                         + table(f"{state} · {ln['name']} · all insurers", tally_heads(st, "Problem or claim type"), rows) + "</section>")
         rows = self.segment_rows(st, ln["segments"])
         if rows:
+            third = self.third(st)
+            more = ('<p class="more">' + self.a(cur, self.p_third(st), "Complaints against another driver's insurer, by problem and by insurer")
+                    + "</p>" if third and third[1] is ln else "")
             body.append(f'<section class="sec"><h2>{esc(st["segment_title"])}</h2>'
-                        + table(f"{state} · {ln['name']} · all insurers", tally_heads(st, st["segment_title"]), rows) + "</section>")
+                        + table(f"{state} · {ln['name']} · all insurers", tally_heads(st, st["segment_title"]), rows) + more + "</section>")
         rows = self.year_rows(st, ln["years"])
         if len(rows) > 1:
             body.append('<section class="sec"><h2>Year by year</h2>'
@@ -1164,6 +1202,8 @@ class Site:
                 + '<p class="more">' + self.a(cur, self.p_line(st, ln), "All %d companies and every claim type" % len(ln["companies"]))
                 + (" · " + self.rates_link(cur, st, ln, "Insurers by complaints per policy") if ln.get("rates") else "") + "</p></section>")
         qa = self.short_answers(st)
+        if self.p_third(st):
+            qa.append(self.third_answer(st))
         body.append('<section class="sec"><h2>Common questions</h2><div class="prose">'
                     + "".join(f'<h3 class="q">{esc(q)}</h3><p>{esc(a)} {self.a(cur, to, esc(more))}.</p>' for q, a, more, to in qa)
                     + "</div></section>")
@@ -1226,7 +1266,7 @@ class Site:
 
     def more_questions(self, cur, st):
         """Links from a question page to the state's other question pages and to its ledgers."""
-        items = "".join(f"<li>{self.a(cur, to, esc(q))}</li>" for q, to in self.questions(st) if to != cur)
+        items = "".join(f"<li>{self.a(cur, to, esc(q))}</li>" for q, to in self.asked(st) if to != cur)
         items += "".join("<li>" + self.a(cur, self.p_line(st, ln), esc(f"{st['name']} {ln['adj']} insurance complaints, insurer by insurer"))
                          + "</li>" for ln in st["lines"].values())
         return f'<section class="sec"><h2>More on {esc(st["name"])} complaints</h2><ul class="links">{items}</ul></section>'
@@ -1402,9 +1442,12 @@ class Site:
             own = ln["segments"].get("Policyholders")
             other = next((t for name, t in ln["segments"].items() if name.startswith("Third parties")), None)
             if own and other and min(own.n, other.n) >= CELL_MIN:
+                third = self.third(st)
+                link = (" " + self.a(cur, self.p_third(st), "See them by problem and by insurer") + "."
+                        if third and third[1] is ln else "")
                 notes.append(f"<li>{counted(other.n, ln['adj'] + ' insurance complaint')} came from people claiming against someone "
                              f"else's insurer. {pc(other.rate(prim))} of those {st['primary_phrase']}, against {pc(own.rate(prim))} of the "
-                             f"{num(own.n)} from policyholders.</li>")
+                             f"{num(own.n)} from policyholders.{link}</li>")
         took = self.short_answers(st)[1]
         notes.append(f"<li>{esc(took[1])} {self.a(cur, took[3], esc(took[2]))}.</li>")
         notes.append("<li>A complaint that ended with payment does not prove the complaint caused the payment. "
@@ -1418,6 +1461,128 @@ class Site:
                 f"{num(total)} complaints ended.")
         self.emit(cur, question, desc, "\n".join(body), [(state, self.p_state(st)), ("After you file", cur)], st=st)
 
+    def third_party_page(self, st):
+        """Complaints from people claiming against someone else's insurer: how they ended, by problem and by insurer.
+
+        The counts come from the state's records. The sentences about what the department can and cannot do, and about
+        a claimant's other options, are plain-words summaries of the department pages named in the config.
+        """
+        cur = self.p_third(st)
+        cfg, ln, T, O = self.third(st)
+        state, reg, prim, adj = st["name"], st["regulator"], st["primary"], ln["adj"]
+        seg, own, short = cfg["segment"], cfg["own"], st["short"][st["primary"]]
+        question = self.third_question(st)
+
+        def src(key):
+            label, url = cfg["pages"][key]
+            return f'<span class="src">Source: <a href="{url}">{esc(label)}</a>.</span>'
+
+        def listed(items):
+            return "".join(f"<li>{esc(words)} {src(key)}</li>" for words, key in items)
+
+        def count(tally, label):
+            return td(num(tally.n) if tally else "0", "num", tally.n if tally else 0, label)
+
+        def share(tally, label):
+            """A share, printed only for a group big enough to carry one."""
+            ok = tally is not None and tally.n >= CELL_MIN
+            return td(pc(tally.rate(prim)) if ok else "&ndash;", "num", f"{tally.rate(prim):.3f}" if ok else 0, label)
+
+        # The two groups complain about different things. When the five problems third parties name most often show a gap
+        # no more than half as wide as the overall one, the page says so; otherwise it says nothing about the gap.
+        TT, OT = ln["segment_topics"][seg], ln["segment_topics"][own]
+        whole = lambda tally: int(tally.rate(prim) + 0.5)
+        shared = [(a, OT[t]) for t, a in sorted(TT.items(), key=lambda kv: -kv[1].n)
+                  if a.n >= CELL_MIN and t in OT and OT[t].n >= CELL_MIN][:5]
+        overall = whole(T) - whole(O)
+        widest = max((abs(whole(a) - whole(b)) for a, b in shared), default=0)
+        closer = len(shared) == 5 and overall > 0 and widest * 2 <= overall
+        narrows = (f" Most of that gap comes from what the complaints were about. On each of the five problems third parties "
+                   f"named most often, the two groups were within {points(widest)} of each other." if closer else "")
+        body = [
+            f'<section class="head"><p class="kicker">{esc(state)} · {esc(ln["name"])} · {window(st)}</p><h1>{esc(question)}</h1>'
+            f"<p class=\"lead\">Yes. The {esc(reg)} takes complaints from people who are claiming against someone else's insurer. "
+            f'It closed {num(T.n)} of them about {adj} insurance between {month_year(st["from"])} and {long_date(st["to"])}.</p>'
+            f'<p class="lead"><b>{pc(T.rate(prim))}</b> of those complaints {st["primary_phrase"]}. For the {num(O.n)} complaints '
+            f"from policyholders, the figure was {pc(O.rate(prim))}.{narrows}</p>"
+            '<p class="lead">The department also says there is less it can do with these complaints, and it does not decide who '
+            "was at fault. A complaint that ended with payment does not prove the complaint caused the payment.</p></section>",
+        ]
+        timed = ""
+        if T.median_days() is not None and O.median_days() is not None:
+            timed = (f'<p class="sub">Half of these complaints were closed within {days_text(T.median_days())} of being filed. For '
+                     f"complaints from policyholders it was {days_text(O.median_days())}.</p>")
+        body.append('<section class="sec"><h2>How these complaints ended</h2>'
+                    f'<div class="card">{metric_list(st, T, O, "complaints from policyholders")}</div>'
+                    + tick_note("Dashed tick: complaints from policyholders.") + timed + "</section>")
+
+        rows = []
+        for t, a in sorted(TT.items(), key=lambda kv: -kv[1].n):
+            if a.n < CELL_MIN:
+                continue
+            label, b = topic_label(ln["key"], t), OT.get(t)
+            name = self.a(cur, self.p_topic(st, ln, t), esc(label)) if t in ln["topic_pages"] else esc(label)
+            ref = b.rate(prim) if b is not None and b.n >= CELL_MIN else None
+            rows.append([td(name, "name", label), count(a, "From third parties"),
+                         bar_td(a.m[prim], a.n, short, ref, "policyholders"),
+                         count(b, "From policyholders"), share(b, "Same outcome")])
+        if rows:
+            heads = [("Problem or claim type", "", "text"), ("From third parties", "num", "num"), (short, "", "num"),
+                     ("From policyholders", "num", "num"), ("Same outcome, policyholders", "num", "num")]
+            body.append('<section class="sec"><h2>Problem by problem</h2>'
+                        '<p class="sub">The two groups do not complain about the same things. Policyholders also complain about their '
+                        "own policies: service, premiums and cancellations. So this table compares the groups one problem at a time. "
+                        "A complaint can fall in more than one group, so the rows overlap.</p>"
+                        + table(f"{state} · {ln['name']} · complaints from third parties and from policyholders", heads, rows)
+                        + tick_note("Dashed tick: complaints from policyholders about the same problem.") + "</section>")
+
+        rows = self.year_rows(st, ln["segment_years"][seg])
+        if len(rows) > 1:
+            body.append('<section class="sec"><h2>Year by year</h2>'
+                        + table(f"{state} · {ln['name']} · complaints from third parties, by the year the complaint was closed",
+                                tally_heads(st, "Year closed"), rows) + "</section>")
+
+        floor = st["min_company"]
+        cos = [co for co in ln["companies"] if seg in co["segments"] and co["segments"][seg].n >= floor]
+        cos.sort(key=lambda co: (-co["segments"][seg].n, co["name"]))
+        if len(cos) >= 2:
+            rows = [[self.co_td(cur, st, ln, co), count(co["segments"][seg], "From third parties"),
+                     bar_td(co["segments"][seg].m[prim], co["segments"][seg].n, short, T.rate(prim), "all complaints from third parties"),
+                     count(co["segments"].get(own), "From its policyholders"),
+                     share(co["segments"].get(own), "Same outcome")] for co in cos]
+            heads = [("Company", "", "text"), ("From third parties", "num", "num"), (short, "", "num"),
+                     ("From its policyholders", "num", "num"), ("Same outcome, its policyholders", "num", "num")]
+            body.append(
+                '<section class="sec"><h2>By insurer</h2>'
+                f'<p class="sub">The {len(cos)} insurers that drew at least {floor} complaints from people claiming against them as '
+                "someone else's insurer. A high share is not a grade. It can mean a company pays once the state asks, or that more "
+                "of the complaints against it had merit. Sort by any column.</p>"
+                + table(f"{state} · {ln['name']} · complaints from third parties, by insurer · {window(st)}", heads, rows,
+                        sortable=True, tid="third")
+                + tick_note("Dashed tick: all complaints from third parties.") + "</section>")
+
+        body.append("<section class=\"sec\"><h2>What is different about a claim against someone else's insurer</h2>"
+                    f'<div class="prose"><ul>{listed(cfg["different"])}</ul></div></section>')
+        tool = self.p_deadline(st)
+        own_claim = ("<li>If you claim on your own policy, the state's deadlines apply to your insurer. "
+                     + self.a(cur, tool, "Check a claim deadline") + ".</li>") if tool else ""
+        body.append('<section class="sec"><h2>What you can do</h2>'
+                    f'<div class="prose"><ul>{listed(cfg["options"])}{own_claim}</ul>'
+                    f'<p class="note">These two lists are a summary of the department\'s pages as they read in {esc(cfg["read"])}. '
+                    "They may have changed since, and the department's own words are the ones that count. Nothing here is legal "
+                    "advice.</p></div></section>")
+        body.append(f'<section class="sec"><h2>File a complaint in {esc(state)}</h2>{self.file_block(cur, st, None, ln)}</section>')
+        body.append(self.more_questions(cur, st))
+        body.append(self.source_note(cur, st))
+        said = self.third_answer(st)[1]
+        faq = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": question, "acceptedAnswer": {"@type": "Answer", "text": said}}]}
+        title = fit(question, f"Complaint against another driver's insurer in {state}: how they ended")
+        desc = (f"{num(T.n)} {state} {adj} insurance complaints came from people claiming against someone else's insurer. "
+                f"{pc(T.rate(prim))} {st['primary_phrase']}. By problem and by insurer.")
+        self.emit(cur, title, desc, "\n".join(body), [(state, self.p_state(st)), ("Against another driver's insurer", cur)],
+                  ld=[faq], st=st)
+
     def deadline_page(self, st):
         """The claim deadline check: the time limits the state's law sets on a claim, and a form that counts the days.
 
@@ -1428,6 +1593,8 @@ class Site:
         tool, R = st["deadlines"], deadlines.RULES
         state, reg, read = st["name"], st["regulator"], tool["read"]
         ack, decide, pay, limit, extra = R["ack"], R["decide"], R["pay"], R["limit"], R["catastrophe"]
+        third_link = (" " + self.a(cur, self.p_third(st), "How complaints against another driver's insurer ended") + "."
+                      if self.p_third(st) else "")
 
         def law(key, text=None):
             label, url = tool["law"][key]
@@ -1534,7 +1701,7 @@ class Site:
             "<li><b>It covers a claim on your own policy.</b> The law calls this a first-party claim: one you make as the "
             "policyholder, or as the beneficiary a policy names, and that the insurer pays to you.</li>"
             f"<li><b>It does not cover a claim against another driver's insurer.</b> The {esc(reg)} says these deadlines do not "
-            f'apply when another driver\'s insurance is paying. Source: {dept("paid")}.</li>'
+            f'apply when another driver\'s insurance is paying. Source: {dept("paid")}.{third_link}</li>'
             "<li><b>It does not cover health claims.</b> The law leaves out health maintenance organizations and the health "
             "plan claims that come under chapter 1301 of the Insurance Code. Health claims follow other rules.</li>"
             "<li><b>It does not cover workers' compensation.</b> The law leaves it out. It also leaves out title insurance, "
@@ -1671,6 +1838,8 @@ class Site:
                    + (f" Third parties filed {num(third.n)} of the {num(A.n)} complaints." if third else ""))
             body.append(f'<section class="sec"><h2>You don\'t have to be the customer</h2><p class="sub">{sub}</p>'
                         + table(f"{st0['name']} · {ln0['name']} · by who filed", tally_heads(st0, "Who filed"), self.segment_rows(st0, dict(segs[:3])))
+                        + ('<p class="more">' + self.a(cur, self.p_third(st0), "How complaints against another driver's insurer ended") + "</p>"
+                           if self.p_third(st0) else "")
                         + "</section>")
         money_states = [st for st in self.states if st["primary"] == "money"]
         for st in money_states:
@@ -1695,7 +1864,7 @@ class Site:
                         "The department forwards your complaint to the company and reviews its response.</p>"
                         f'<div class="cta"><a class="btn solid" href="{self.rel(cur, "file-a-complaint/")}">Write my complaint summary</a></div></section>')
         if not self.preview:
-            asked = "".join(f"<li>{self.a(cur, to, esc(q))}</li>" for st in self.states for q, to in self.questions(st))
+            asked = "".join(f"<li>{self.a(cur, to, esc(q))}</li>" for st in self.states for q, to in self.asked(st))
             body.append('<section class="sec"><h2>Common questions</h2><p class="sub">Answered from each state\'s own records, '
                         f'and from what its insurance department says about its steps.</p><ul class="links">{asked}</ul></section>')
         body.append('<section class="sec"><h2>How to read these numbers</h2><div class="prose"><ul>'
@@ -1927,6 +2096,8 @@ class Site:
             self.works_page(st)
             self.time_page(st)
             self.after_page(st)
+            if self.p_third(st):
+                self.third_party_page(st)
             if self.p_deadline(st):
                 self.deadline_page(st)
             for ln in st["lines"].values():

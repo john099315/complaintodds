@@ -310,6 +310,45 @@ STATES = OrderedDict([
                 ("beryl", ("Bulletin B-0014-24, on Hurricane Beryl claims", "https://tdi.texas.gov/bulletins/2024/B-0014-24.html")),
             ]),
         },
+        # The page on complaints against another driver's insurer. Texas records who filed each complaint, so the page
+        # counts the ones filed by third parties. Every sentence under "different" and "options" is a plain-words summary
+        # of the department page named beside it, as read in December 2026: reread that page before changing a sentence.
+        "third_party": {
+            "slug": "complaint-against-other-drivers-insurance",
+            "read": "December 2026",
+            "line": "auto",
+            "segment": "Third parties, claiming against someone else's insurer",
+            "own": "Policyholders",
+            "pages": OrderedDict([
+                ("other", ("Accident not your fault? Here's how to deal with the other driver's insurance",
+                           "https://www.tdi.texas.gov/tips/how-to-deal-with-the-other-drivers-insurance.html")),
+                ("auto", ("Auto insurance complaints", "https://www.tdi.texas.gov/consumer/auto-insurance-complaint.html")),
+                ("paid", ("Steps to getting your home or car insurance claim paid",
+                          "https://www.tdi.texas.gov/tips/getting-your-insurance-claim-paid.html")),
+            ]),
+            "different": [
+                ("You have no contract with the other driver's insurer. The department says that leaves you fewer options "
+                 "than you have with your own company.", "other"),
+                ("The state's deadlines for answering, deciding and paying a claim do not apply when another driver's "
+                 "insurance is paying. The department says the company must still try to settle the claim quickly and fairly.",
+                 "paid"),
+                ("The department does not decide who was at fault. It says it probably cannot help when the other driver's "
+                 "insurer will not accept fault.", "auto"),
+                ("It cannot make a company pay a claim unless not paying breaks a law or the policy.", "auto"),
+            ],
+            "options": [
+                ("If the other insurer denies payment, ask it for the reason in detail and in writing.", "other"),
+                ("You can claim on your own policy. Collision coverage pays for repairs to your car. Uninsured and "
+                 "underinsured motorist coverage applies when the driver at fault had no insurance or too little, or drove "
+                 "away.", "other"),
+                ("Your own insurer then tries to get its money back from the other driver's insurer. If it does, you may get "
+                 "your deductible back.", "other"),
+                ("A company named in a complaint must write back and explain why it denied the claim or how it worked out "
+                 "the payment.", "other"),
+                ("If your damage or medical bills are still not paid after that, the department says the next step is "
+                 "legal help.", "other"),
+            ],
+        },
         # Names people know. Legal name as the state lists it -> (the name its policies are sold under, the page that says so).
         # Each page is on the website of the insurer or of its group, and was read in December 2026. Only companies whose
         # policies are sold under one such name. County mutuals and other carriers that write policies for several

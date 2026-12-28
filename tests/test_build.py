@@ -1277,5 +1277,91 @@ class OwnerAndReuseTests(Small):
                     self.assertTrue("verturned" not in name or name == label, (path, name))
 
 
+class ThirdPartyTests(Small):
+    """The page on complaints against another driver's insurer: counted from who filed, sourced, and linked where it helps."""
+
+    PATH = "texas/complaint-against-other-drivers-insurance/"
+    SLUG = "complaint-against-other-drivers-insurance"
+
+    def setUp(self):
+        super().setUp()
+        number = iter(range(20000, 29999))
+
+        def filed(count, rid, name, disp, **kw):
+            return [tx_row(next(number), rid, name, disp, who="Third Party", **kw) for _ in range(count)]
+
+        # 40 complaints from third parties, 30 of them settled or with more money; the 100 others are from policyholders
+        rows = (filed(24, 10, ACME, "Claim Settled") + filed(6, 10, ACME, "Company Position Upheld", reason="Liability Dispute")
+                + filed(6, 11, "Beta Lloyds", "Additional Monies Received") + filed(4, 11, "Beta Lloyds", "Company Position Upheld"))
+        self.pages = built(texas_rows=rows)
+        self.raw = self.pages[self.PATH + "index.html"]
+        self.said = text(self.raw)
+
+    def test_the_page_counts_both_groups_from_the_records(self):
+        self.assertIn("<h1>Can you file a complaint against the other driver's insurance in Texas?</h1>", html.unescape(self.raw))
+        self.assertIn("It closed 40 of them about auto insurance", self.said)
+        self.assertIn("75% of those complaints ended with the claim settled, more money paid or due, or both. "
+                      "For the 100 complaints from policyholders, the figure was 62%.", self.said)
+        self.assertIn("A complaint that ended with payment does not prove the complaint caused the payment.", self.said)
+        self.assertIn("Half of these complaints were closed within 45 days of being filed.", self.said)
+        self.assertIn(f"/{self.PATH}</loc>", self.pages["sitemap.xml"])
+        check_links(self, self.pages)
+
+    def test_problems_and_insurers_show_both_groups_side_by_side(self):
+        problems = text(self.raw.split("<h2>Problem by problem</h2>")[1].split("</table>")[0])
+        self.assertIn("Claim delays 34 88% 70 89%", problems)
+        self.assertNotIn("Disputes over fault", problems)               # six complaints are too few for a percentage
+        insurers = text(self.raw.split("<h2>By insurer</h2>")[1].split("</table>")[0])
+        self.assertIn("Acme County Mutual Insurance Company 30 80% 60 50%", insurers)
+        self.assertIn("Beta Lloyds 10 60% 20 100%", insurers)
+
+    def test_the_gap_is_explained_only_when_the_records_show_it(self):
+        self.assertNotIn("Most of that gap", self.said)                 # one shared problem is not five
+        number, rows = iter(range(30000, 39999)), []
+        for reason in ("Delays (Claims Handling)", "Denial Of Claim", "Liability Dispute", "Unsatisfactory Settle/Offer",
+                       "Cust Service Claim Handling"):
+            for who, settled in (("Third Party", 15), ("Insured", 14)):
+                rows += [tx_row(next(number), 10, ACME, "Claim Settled", reason=reason, who=who) for _ in range(settled)]
+                rows += [tx_row(next(number), 10, ACME, "Company Position Upheld", reason=reason, who=who) for _ in range(20 - settled)]
+        rows += [tx_row(next(number), 10, ACME, "Company Position Upheld", reason="Not About A Claim") for _ in range(100)]
+        states = [texas.build(rows), connecticut.build(bigger_connecticut())]
+        said = text(Site(states, date(2026, 12, 27)).build()[self.PATH + "index.html"])
+        self.assertIn("75% of those complaints ended with the claim settled, more money paid or due, or both. For the 200 complaints "
+                      "from policyholders, the figure was 35%. Most of that gap comes from what the complaints were about. On each of "
+                      "the five problems third parties named most often, the two groups were within 5 points of each other.", said)
+
+    def test_every_sentence_about_the_department_names_the_page_it_comes_from(self):
+        cfg = config.STATES["tx"]["third_party"]
+        for words, key in cfg["different"] + cfg["options"]:
+            self.assertIn(key, cfg["pages"])
+            self.assertIn(words, self.said)
+        for label, url in cfg["pages"].values():
+            self.assertIn(f'href="{url}"', self.raw)
+            self.assertIn(label, self.said)
+        self.assertIn(f"These two lists are a summary of the department's pages as they read in {cfg['read']}.", self.said)
+        self.assertIn("Nothing here is legal advice.", self.said)
+
+    def test_the_pages_that_lead_to_it(self):
+        self.assertIn(f'href="{self.PATH}"', self.pages["index.html"])
+        state = self.pages["texas/index.html"]
+        self.assertIn(f'href="../{self.PATH}"', state)
+        answers = re.findall(r"<p>(.*?)</p>", state.split("<h2>Common questions</h2>")[1].split("</section>")[0])
+        self.assertEqual(len(answers), 4)
+        self.assertEqual(answers[3].split(" <a ", 1)[0].count(". "), 0)          # one sentence, then the link
+        for path in ("texas/auto-insurance/index.html", "texas/what-happens-after-you-file/index.html",
+                     "texas/claim-deadline-check/index.html"):
+            self.assertIn(self.SLUG, main_of(self.pages[path]), path)
+        self.assertIn(self.SLUG, self.pages["texas/auto-insurance/index.html"].split('<footer class="foot">')[1])
+        for path, page in self.pages.items():
+            if path.startswith("connecticut/"):
+                self.assertNotIn(self.SLUG, page, path)
+
+    def test_a_state_whose_records_show_no_third_parties_gets_no_page_and_no_link(self):
+        pages = built()
+        self.assertNotIn(self.PATH + "index.html", pages)
+        for path, page in pages.items():
+            self.assertNotIn(self.SLUG, page, path)
+
+
 if __name__ == "__main__":
     unittest.main()
