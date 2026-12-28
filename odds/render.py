@@ -475,10 +475,19 @@ GOOGLE_AD_SETTINGS = "https://adssettings.google.com/"
 GOOGLE_TAG_SCRIPT = "https://www.googletagmanager.com/gtm.js"
 GOOGLE_ANALYTICS_OPTOUT = "https://tools.google.com/dlpage/gaoptout"       # Google's browser add-on that stops Analytics counting a visitor
 # Where a visitor has to agree before a site may set cookies that count visits: the European Economic Area, the United
-# Kingdom and Switzerland. For these the tag is told to set no cookies. Nobody is asked, so nobody there is cookied.
-# The tag applies the same default to a visitor whose country Google could not work out (seen December 28, 2026).
-CONSENT_REGIONS = ("AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU",
-                   "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO", "GB", "CH")
+# Kingdom and Switzerland. Nobody is asked, so nobody there is to be cookied. The page decides this itself, from the
+# time zone the visitor's device is set to, before Google's tag loads: a European time zone, or none that can be read,
+# and the tag is told to set no cookies. The list takes in every zone under Europe/ and the European zones filed
+# elsewhere (the Atlantic islands, Cyprus, Ceuta, Svalbard and the French overseas departments).
+#
+# Google's own way, a default tied to a list of regions, is not used. On December 28, 2026 it was seen to hold back
+# cookies from any visitor whose region Google could not place, wherever they were, so real visits went uncounted.
+CONSENT_BY_ZONE = (
+    "(function(){var z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}"
+    "if(!z||/^(Europe\\/|Atlantic\\/(Azores|Canary|Faroe|Madeira|Reykjavik)|Arctic\\/Longyearbyen|Asia\\/(Nicosia|Famagusta)|"
+    "Africa\\/Ceuta|America\\/(Cayenne|Guadeloupe|Marigot|Martinique|St_Barthelemy)|Indian\\/(Mayotte|Reunion))/.test(z))"
+    "gtag('consent', 'default', {'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied', "
+    "'analytics_storage': 'denied'});})();")
 
 
 def span(rule):
@@ -988,13 +997,11 @@ class Site:
         else:
             if self.google_tag:
                 # Google's tag for counting visits. The order is Google's own for a site that sets a default: the small
-                # script first, then the file it loads. The default tells the tag to set no cookies for visitors in the
-                # regions listed above, and the next line keeps the counts out of ad personalisation everywhere.
-                regions = ", ".join(f"'{code}'" for code in CONSENT_REGIONS)
+                # script first, then the file it loads. The small script tells the tag to set no cookies for a visitor
+                # on a European time zone, and the next line keeps the counts out of ad personalisation everywhere.
                 head += ["<script>window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}"
-                         "gtag('consent', 'default', {'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied', "
-                         f"'analytics_storage': 'denied', 'region': [{regions}]}});"
-                         "gtag('set', 'allow_ad_personalization_signals', false);gtag('js', new Date());</script>",
+                         + CONSENT_BY_ZONE
+                         + "gtag('set', 'allow_ad_personalization_signals', false);gtag('js', new Date());</script>",
                          f'<script async src="{GOOGLE_TAG_SCRIPT}?id={esc(self.google_tag)}"></script>']
             head += [f'<meta name="description" content="{esc(desc)}">',
                      f'<link rel="canonical" href="{SITE_URL}/{path}">',
@@ -3278,9 +3285,9 @@ class Site:
                      "<p>Nothing you type on this site goes to Google Analytics. It is set not to record what happens in the "
                      "forms. Where a link to the summary builder carries the name of an insurance company, that name is removed "
                      "before the page address is recorded. The counts are not used to personalise advertising.</p>"
-                     "<p>For visitors in the European Economic Area, the United Kingdom and Switzerland, the site tells Google "
-                     "Analytics not to set those cookies. The same holds for a visitor whose country Google cannot "
-                     "work out.</p>"
+                     "<p>For a visitor whose device is set to a European time zone, the site tells Google Analytics not to set "
+                     "those cookies. That takes in the European Economic Area, the United Kingdom and Switzerland. The page "
+                     "reads the time zone in your browser to decide this, and that check sends nothing anywhere.</p>"
                      f'<p>You can stop Google Analytics from counting your visits, here and on other sites, with '
                      f'<a href="{GOOGLE_ANALYTICS_OPTOUT}">Google\'s opt-out add-on for browsers</a>.</p></div></section>')
         if ads:         # what Google asks a site that shows its ads to tell visitors, in our own words

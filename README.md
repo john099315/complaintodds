@@ -155,9 +155,11 @@ One setting in `odds/config.py`, `GOOGLE_TAG`. Empty means off, and then no page
 - While it is set, every page carries the Google tag of the Google Analytics property in its head, and the privacy
   page says what is counted, what is not, and how a visitor can stay out of the count.
 - The small script comes before the file it loads, which is Google's order for a site that sets a consent default.
-  The default tells the tag to set no cookies for visitors in the European Economic Area, the United Kingdom and
-  Switzerland. The tag applies the same default when Google cannot work out a visitor's country. One more line
-  keeps the counts out of ad personalisation.
+  The small script reads the time zone of the visitor's device. On a European time zone, or when none can be read,
+  it tells the tag to set no cookies. That covers the European Economic Area, the United Kingdom and Switzerland.
+  Google's own way of doing this, a default tied to a list of regions, is not used: it held back cookies from any
+  visitor whose region Google could not place, wherever they were, and real visits went uncounted
+  (seen December 28, 2026). One more line keeps the counts out of ad personalisation.
 - Two things are set in the Analytics property, not in this code: form interactions, site search and video are
   switched off, and the `c` and `s` parts of a page address are redacted. If either is changed there, change the
   privacy page's words in `odds/render.py` to match.

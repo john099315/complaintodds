@@ -1464,10 +1464,11 @@ class VisitCountTests(Small):
             self.assertLess(head.index(self.LOADER), head.index('<link rel="stylesheet"'))
             self.assertNotIn("gtag('config'", page, path)                # Google no longer supports it with this tag
         said = pages["index.html"]
-        self.assertIn("'analytics_storage': 'denied', 'region': ['AT', 'BE', ", said)
-        for code in ("'DE'", "'FR'", "'IE'", "'NO'", "'GB'", "'CH'"):
-            self.assertIn(code, said)
-        self.assertNotIn("'US'", said)
+        # the page itself decides who gets no cookies, from the device's time zone, and names no list of regions to Google
+        self.assertIn("Intl.DateTimeFormat().resolvedOptions().timeZone", said)
+        self.assertIn("if(!z||/^(Europe\\/|Atlantic\\/(Azores|Canary|Faroe|Madeira|Reykjavik)|", said)
+        self.assertIn("'analytics_storage': 'denied'});})();gtag('set', 'allow_ad_personalization_signals', false);", said)
+        self.assertNotIn("'region'", said)
         check_links(self, pages)
 
     def test_the_preview_carries_no_tag(self):
@@ -1485,9 +1486,9 @@ class VisitCountTests(Small):
         self.assertIn("Nothing you type on this site goes to Google Analytics.", said)
         self.assertIn("that name is removed before the page address is recorded", said)
         self.assertIn("The counts are not used to personalise advertising.", said)
-        self.assertIn("For visitors in the European Economic Area, the United Kingdom and Switzerland, the site tells Google "
-                      "Analytics not to set those cookies.", said)
-        self.assertIn("The same holds for a visitor whose country Google cannot work out.", said)
+        self.assertIn("For a visitor whose device is set to a European time zone, the site tells Google Analytics not to set "
+                      "those cookies. That takes in the European Economic Area, the United Kingdom and Switzerland.", said)
+        self.assertNotIn("cannot work out", said)
         self.assertIn('<a href="https://tools.google.com/dlpage/gaoptout">Google\'s opt-out add-on for browsers</a>', html.unescape(raw))
         self.assertNotIn("sets no cookies", said)                        # no longer true once visits are counted
         self.assertNotIn("<h2>Advertising</h2>", raw)                    # counting visits alone is not advertising
