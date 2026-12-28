@@ -5,6 +5,10 @@ from collections import OrderedDict
 SITE_NAME = "ComplaintOdds"
 SITE_URL = os.environ.get("SITE_URL", "https://complaintodds.com").rstrip("/")
 CONTACT_EMAIL = "complaintodds@proton.me"     # printed for corrections and press
+WHO_RUNS = "Run by Kevin John, built with an AI coding assistant."      # the About page only; no other page names a person
+# The tables and counts this site makes are free to reuse with credit. The records behind them belong to the states.
+LICENSE_NAME = "Creative Commons Attribution 4.0 licence"
+LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/"
 
 # ---- Revenue switches. An empty value means off, and a switch that is off changes no page by a single byte. ----
 # Google AdSense: the publisher id, "ca-pub-" and its digits. While it is set, every page carries Google's AdSense
@@ -351,6 +355,9 @@ STATES = OrderedDict([
         "min_company": 30, "min_topic": 60, "min_topic_page": 100, "min_topic_company": 10,
         "definitions": [
             ("Money recovered", "Connecticut recorded a dollar amount recovered for the person who complained."),
+            ("Typical recovery", "The median of the dollar amounts recovered: the middle value when the recoveries are put in "
+             "order from smallest to largest. Half of the recoveries were at least this much. A table gives it only for a "
+             "group with at least five recoveries."),
             ("Found justified", "Connecticut closed the complaint with the conclusion Justified."),
             ("Company overturned, share of all complaints", "Connecticut closed the complaint with the disposition Company Position "
              "Overturned. This share is out of every complaint in the group, whatever its disposition. It is the figure in the "

@@ -9,7 +9,8 @@ from collections import Counter
 from urllib.parse import urlencode, urlparse
 
 from . import config, deadlines
-from .config import CELL_MIN, CONTACT_EMAIL, FIND_DEFAULT, LINES, SITE_NAME, SITE_URL, TITLE_MAX, TOPICS
+from .config import (CELL_MIN, CONTACT_EMAIL, FIND_DEFAULT, LICENSE_NAME, LICENSE_URL, LINES, SITE_NAME, SITE_URL, TITLE_MAX,
+                     TOPICS, WHO_RUNS)
 from .model import name_forms, pct, per_100k
 from .shape import topic_label
 from .tips import tips
@@ -623,9 +624,12 @@ class Site:
                 f'Records through {long_date(st["to"])}.{second} {self.a(cur, "method/", "How to read these numbers")}.{cite}</p>')
 
     def download(self, cur, st, ln):
+        """The link to a line's company table, with the terms for reusing it beside the link."""
         if self.preview:
             return ""
-        return '<p class="more">' + self.a(cur, self.p_line(st, ln) + "insurers.csv", "Download this table (CSV)") + "</p>"
+        return ('<p class="more">' + self.a(cur, self.p_line(st, ln) + "insurers.csv", "Download this table (CSV)")
+                + f' <span class="reuse">Free to reuse with credit to {SITE_NAME} under the '
+                f'<a href="{LICENSE_URL}">{LICENSE_NAME}</a>.</span></p>')
 
     # ---- the revenue switches: a paid link to insurance quotes, off unless the config names an address ----
     def quote_box(self, ln):
@@ -810,7 +814,7 @@ class Site:
         return {"@context": "https://schema.org", "@type": "Dataset",
                 "name": f"{st['name']} {ln['adj']} insurance complaints by insurer: how they ended",
                 "description": f"{desc} Counted from the {st['regulator']}'s public complaint records and recounted every week.",
-                "url": f"{SITE_URL}/{cur}", "isAccessibleForFree": True,
+                "url": f"{SITE_URL}/{cur}", "isAccessibleForFree": True, "license": LICENSE_URL,
                 "creator": {"@type": "Organization", "name": SITE_NAME, "url": SITE_URL},
                 "isBasedOn": [st["source_url"], st["policies"]["url"]] if ln.get("rates") else st["source_url"],
                 "temporalCoverage": f"{st['from']:%Y-%m-%d}/{st['to']:%Y-%m-%d}",
@@ -1753,6 +1757,11 @@ class Site:
                 f'{long_date(st["to"])}, a rolling four-year window. Companies with fewer than {st["min_company"]} complaints in a line are left out.'
                 + (f' {esc(st["method_note"])}' if st.get("method_note") else "") + "</p>"
                 f"<ul>{defs}</ul>{self.rates_method(cur, st)}{self.brands_method(st)}</div></section>")
+        parts.append('<section class="sec"><h2>Reusing these tables</h2><div class="prose">'
+                     f"<p>The tables and counts on this site are free to reuse, with credit to {SITE_NAME}, under the "
+                     f'<a href="{LICENSE_URL}">{LICENSE_NAME}</a>. That covers what this site makes: the counts, the tables and '
+                     "the files to download.</p>"
+                     "<p>The underlying records belong to the state agencies named above as the sources.</p></div></section>")
         parts.append('<section class="sec"><h2>Updates and corrections</h2><div class="prose">'
                      "<p>The pages are rebuilt from the state files every week. If a figure here ever differs from a state's own file, the state's file is right. "
                      f"To report an error, write to {MAIL}.</p>"
@@ -1826,7 +1835,10 @@ class Site:
                              + self.a(cur, self.p_line(st, ln) + "insurers.csv", "Company table (CSV)") + "</p></div></section>")
         parts.append('<section class="sec"><h2>How to read and cite these</h2><div class="prose">'
                      "<p>The outcomes are each state's own labels. A complaint that ended with payment does not prove the complaint caused "
-                     f'the payment. {self.a(cur, "method/", "Definitions, sources and limits")}.</p></div></section>')
+                     f'the payment. {self.a(cur, "method/", "Definitions, sources and limits")}.</p>'
+                     f"<p>The tables are free to reuse with credit to {SITE_NAME} under the "
+                     f'<a href="{LICENSE_URL}">{LICENSE_NAME}</a>. The underlying records belong to the state agencies named '
+                     "as the sources.</p></div></section>")
         self.emit(cur, "What the records show", "The strongest plain facts in state insurance complaint records: how complaints ended, "
                   "by state, type of insurance, insurer and problem.", "\n".join(parts), [("Findings", cur)])
 
@@ -1861,7 +1873,8 @@ class Site:
                 "<p>The pages are built by a program that counts the state records and writes the same sentences for every company, so no company gets special treatment.</p>"
                 f'<p>{self.a(cur, "method/", "How to read these numbers")}</p></div></section>'
                 + self.paid_section() +
-                f'<section class="sec"><h2>Contact</h2><div class="prose"><p>Corrections, questions and press: {MAIL}</p></div></section>')
+                f'<section class="sec"><h2>Who runs this</h2><div class="prose"><p>{esc(WHO_RUNS)}</p>'
+                f"<p>Corrections, questions and press: {MAIL}</p></div></section>")
         self.emit(cur, "About", "ComplaintOdds shows how insurance complaints filed with state regulators ended, using the states' own records.",
                   body, [("About", cur)])
 

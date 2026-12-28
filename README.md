@@ -31,6 +31,9 @@ so a bad download never replaces good pages.
 - `odds/render.py` — every page template. Besides the ledgers, each state gets three question pages:
   `does-a-complaint-work/`, `how-long-does-a-complaint-take/` and `what-happens-after-you-file/`.
 - `assets/` — the stylesheet, the page script, and `deadline.js`, the script of the claim deadline check.
+- `odds/config.py` also holds `WHO_RUNS`, the one sentence on the About page that names a person, and the licence
+  under which the site's tables may be reused (`LICENSE_NAME`, `LICENSE_URL`). The records behind the tables belong
+  to the states.
 
 ## The Texas claim deadline check
 

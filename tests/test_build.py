@@ -567,8 +567,9 @@ class ConfigTests(Small):
         self.assertIn("Other sites may count only money already received", dict(tx["definitions"])["More money paid or due"])
         self.assertEqual((ct["metrics"]["overturned"], ct["short"]["overturned"]),
                          ("Company overturned, share of all complaints", "Overturned, of all complaints"))
-        self.assertEqual([k for k, _ in ct["definitions"]][2:], ["Company overturned, share of all complaints",
-                                                                 "Company overturned, share of complaints upheld or overturned"])
+        self.assertEqual([k for k, _ in ct["definitions"]], ["Money recovered", "Typical recovery", "Found justified",
+                                                             "Company overturned, share of all complaints",
+                                                             "Company overturned, share of complaints upheld or overturned"])
 
     def test_every_problem_has_its_points(self):
         self.assertEqual(set(TIPS), set(config.TOPICS))
@@ -895,6 +896,7 @@ BEFORE = {
 TEST_ADS = "ca-pub-1234567890123456"
 ADS_TAG = ('<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={}" '
            'crossorigin="anonymous"></script>')
+CC_BY = "https://creativecommons.org/licenses/by/4.0/"
 
 
 def built(ads="", quotes=None, preview=False, texas_rows=()):
@@ -1207,6 +1209,72 @@ class DeadlinePageTests(Small):
         self.assertNotIn("claim-deadline-check", "".join(pages.values()))
         self.assertNotIn("deadline check", text(pages["privacy/index.html"]))
         check_links(self, pages)
+
+
+class OwnerAndReuseTests(Small):
+    """Who runs the site, what a typical recovery is, and the terms for reusing the tables."""
+
+    def setUp(self):
+        super().setUp()
+        self.pages = built()
+
+    def test_about_says_who_runs_the_site_and_no_other_page_names_a_person(self):
+        raw = self.pages["about/index.html"]
+        self.assertIn('<section class="sec"><h2>Who runs this</h2><div class="prose"><p>Run by Kevin John, built with an AI coding '
+                      'assistant.</p><p>Corrections, questions and press: <a href="mailto:complaintodds@proton.me">'
+                      "complaintodds@proton.me</a></p></div></section>", raw)
+        self.assertEqual(config.WHO_RUNS, "Run by Kevin John, built with an AI coding assistant.")
+        self.assertEqual(raw.count("Kevin John"), 1)
+        for path, page in self.pages.items():
+            if path != "about/index.html":
+                self.assertNotIn("Kevin", page, path)
+        for switched in (built(ads=TEST_ADS, quotes={"auto": "https://quotes.example.com/"}),):
+            self.assertEqual("".join(switched.values()).count("Kevin"), 1)
+
+    def test_method_page_says_typical_recovery_is_the_median(self):
+        method = text(self.pages["method/index.html"])
+        self.assertIn("Typical recovery. The median of the dollar amounts recovered: the middle value when the recoveries are put in "
+                      "order from smallest to largest. Half of the recoveries were at least this much.", method)
+        self.assertLess(method.index("Money recovered. Connecticut recorded"), method.index("Typical recovery. The median"))
+
+    def test_tables_are_free_to_reuse_with_credit(self):
+        licence = f'<a href="{CC_BY}">Creative Commons Attribution 4.0 licence</a>'
+        beside = (f'Download this table (CSV)</a> <span class="reuse">Free to reuse with credit to ComplaintOdds under the {licence}.'
+                  "</span></p>")
+        with_link = [p for p, page in self.pages.items() if "Download this table (CSV)" in page]
+        self.assertIn("texas/auto-insurance/index.html", with_link)
+        self.assertIn("texas/auto-insurance/rankings/index.html", with_link)
+        self.assertIn("connecticut/health-insurance/index.html", with_link)
+        for path in with_link:                                          # the terms stand beside every such link
+            self.assertEqual(self.pages[path].count("Download this table (CSV)"), self.pages[path].count(beside), path)
+        raw = self.pages["method/index.html"]
+        method = text(raw)
+        self.assertIn("The tables and counts on this site are free to reuse, with credit to ComplaintOdds, under the Creative Commons "
+                      "Attribution 4.0 licence.", method)
+        self.assertIn("The underlying records belong to the state agencies named above as the sources.", method)
+        self.assertIn(licence, raw)
+        self.assertIn(licence, self.pages["findings/index.html"])
+        self.assertIn("The underlying records belong to the state agencies named as the sources.", text(self.pages["findings/index.html"]))
+        # the structured data of every line page names the licence
+        lines = [p for p, page in self.pages.items() if '"@type": "Dataset"' in page]
+        self.assertEqual(len(lines), 5)                                 # Texas auto, home and health; Connecticut auto and health
+        for path in lines:
+            data = [json.loads(block) for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', self.pages[path])]
+            dataset = next(d for d in data if d.get("@type") == "Dataset")
+            self.assertEqual(dataset["license"], CC_BY, path)
+            self.assertTrue(dataset["isAccessibleForFree"])
+        self.assertEqual((config.LICENSE_URL, config.LICENSE_NAME), (CC_BY, "Creative Commons Attribution 4.0 licence"))
+
+    def test_connecticut_overturned_is_called_a_share_of_all_complaints_wherever_it_is_a_label(self):
+        label = "Company overturned, share of all complaints"
+        self.assertIn(f'<div class="mname">{label}</div>', self.pages[ANTHEM_PAGE])
+        self.assertIn(f'aria-label="{label}: 25%"', self.pages[ANTHEM_PAGE])
+        look = re.search(r'<script id="lookup-data" type="application/json">(.*?)</script>', self.pages["index.html"]).group(1)
+        self.assertIn(f'["overturned","{label}"]', look)                # the home page's lookup draws its bars from this
+        for path, page in self.pages.items():
+            if path.startswith("connecticut/") and path.endswith(".html"):
+                for name in re.findall(r'<div class="mname">(.*?)</div>', page):
+                    self.assertTrue("verturned" not in name or name == label, (path, name))
 
 
 if __name__ == "__main__":

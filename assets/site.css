@@ -179,3 +179,4 @@ td[data-l]::before{content:attr(data-l);display:block;font:500 10.5px/1.3 var(--
 .paid-row{display:flex;align-items:baseline;gap:8px 12px;flex-wrap:wrap;font-weight:600}
 .paid-tag{font:500 11px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink);border:1px solid var(--ink);border-radius:3px;padding:3px 7px}
 .paid .note{margin-top:8px}
+.reuse{font-weight:400;font-size:13.5px;color:var(--ink-2)}
