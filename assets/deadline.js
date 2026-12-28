@@ -299,7 +299,23 @@
     return out;
   }
 
-  var api = { compute: compute, sentences: sentences, problemText: PROBLEM, longDate: longDate, shortDate: shortDate };
+  /* The reader's own dates as plain sentences, for the complaint summary builder: what was entered and nothing else.
+     No time limit and no verdict goes with them. */
+  function timeline(entry) {
+    var said = {
+      notice: "The insurer got notice of my claim on {d}.",
+      ack: "It acknowledged the claim on {d}.",
+      items: "It had everything it asked me for on {d}.",
+      more: "It told me it needed more time on {d}.",
+      decision: entry.outcome === "reject" ? "It rejected the claim on {d}." : "It agreed to pay all or part of the claim on {d}.",
+      act: "On {d} I did what the insurer needed before it would pay.",
+      paid: "It paid on {d}."
+    };
+    return FIELDS.filter(function (k) { return parse(entry[k]) != null; })
+      .map(function (k) { return said[k].replace("{d}", shortDate(entry[k])); });
+  }
+
+  var api = { compute: compute, sentences: sentences, problemText: PROBLEM, longDate: longDate, shortDate: shortDate, timeline: timeline };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.ClaimDeadlines = api;
 
@@ -314,8 +330,16 @@
     FIELDS.forEach(function (k) { entry[k] = doc.getElementById("dl-" + k).value; });
     return entry;
   }
+  /* The way on to the complaint summary builder. The dates go there through this browser tab's own storage:
+     they are not put in the address and are not sent anywhere. */
+  var next = doc.getElementById("dl-next"), send = doc.getElementById("dl-send");
+  if (send) send.addEventListener("click", function () {
+    try { root.sessionStorage.setItem("co-claim-dates", JSON.stringify({ lines: timeline(read()) })); } catch (e) { /* storage is off: the builder opens blank */ }
+    root.location.href = send.getAttribute("data-to");
+  });
   function draw() {
     var entry = read(), any = FIELDS.some(function (k) { return parse(entry[k]) != null; });
+    if (next) next.hidden = !any;
     out.textContent = "";
     if (!any) { out.appendChild(el("p", "note", "Enter the date the insurer got notice of your claim to begin.")); return; }
     var result = compute(entry, localToday(), rules);

@@ -316,7 +316,7 @@ BUILDER = """<div class="card" id="builder">
 <div class="out-head"><span class="lab">Your complaint summary</span><button class="btn solid" id="lb-copy" type="button">Copy summary</button></div>
 <pre id="lb-out" tabindex="0"></pre>
 <p class="where" id="lb-where"></p>
-<p class="note">Nothing you type here is sent anywhere. This page keeps it in your browser only.</p>
+<p class="note">Nothing you type here is sent anywhere. This page keeps it in your browser only. The summary is a draft for you to check and change. It is not legal advice and is not a substitute for the advice of an attorney.</p>
 </div>"""
 
 # The claim deadline check carries this notice at the top of the tool and again beside the result. Keep the words as they are.
@@ -1645,6 +1645,8 @@ class Site:
             + notice +
             '<div id="dl-out" aria-live="polite"><noscript><p class="note">This tool needs JavaScript to count the days. '
             "The time limits are listed below.</p></noscript></div>"
+            f'<p class="cta" id="dl-next" hidden><button class="btn solid" id="dl-send" type="button" '
+            f'data-to="{self.rel(cur, "file-a-complaint/")}?s={esc(state)}">Use these dates in a complaint summary</button></p>'
             '<p class="note">A date that looks late is not proof that the insurer broke the law. See '
             '<a href="#moves">what can move a date</a> and <a href="#next">the steps for a complaint</a>, below. '
             "The dates you enter stay in your browser. This page does not send them anywhere.</p>"
@@ -2068,7 +2070,7 @@ class Site:
         else:
             lead = "Nothing. The site sets no cookies and runs no tracking scripts."
             desc = "ComplaintOdds sets no cookies and runs no tracking. The complaint summary builder runs in your browser."
-        tools = "".join(f"<p>The {esc(st['name'])} claim deadline check works the same way. The dates you enter stay in your browser.</p>"
+        tools = "".join(f"<p>The {esc(st['name'])} claim deadline check works the same way. The dates you enter stay in your browser. If you ask it to pass them to the summary builder, that browser tab holds them until the builder opens, and they are not sent anywhere.</p>"
                         for st in self.states if self.p_deadline(st))
         body = ('<section class="head"><p class="kicker">Privacy</p><h1>What this site does with your information</h1>'
                 f'<p class="lead">{lead}</p></section>'

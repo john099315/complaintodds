@@ -124,6 +124,13 @@
       if (q.get("c")) $("lb-insurer").value = q.get("c").slice(0, 120);
       if (q.get("s") && STATES.indexOf(q.get("s")) >= 0) lbState.value = q.get("s");
     } catch (e) { /* no query string support: start blank */ }
+    try {      /* dates handed over by the claim deadline check: read once from this tab's own storage, then removed */
+      var kept = JSON.parse(sessionStorage.getItem("co-claim-dates") || "null");
+      sessionStorage.removeItem("co-claim-dates");
+      if (kept && Array.isArray(kept.lines) && !$("lb-details").value) {
+        $("lb-details").value = kept.lines.filter(function (x) { return typeof x === "string"; }).slice(0, 8).join(" ").slice(0, 900);
+      }
+    } catch (e) { /* storage is off or empty: start blank */ }
     var val = function (id) { return $(id).value.trim(); };
     var longDate = function (s) {
       var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s); if (!m) return "";

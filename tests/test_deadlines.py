@@ -318,6 +318,18 @@ class ScriptTests(unittest.TestCase):
         for (today, entry), found in zip(cases, got):
             self.assertEqual(found["result"], D.check(entry, date.fromisoformat(today)), (today, entry))
 
+    def test_the_dates_handed_to_the_summary_builder_are_what_was_entered_and_nothing_else(self):
+        entry = {"notice": "2025-05-30", "ack": "2025-06-20", "items": "", "more": "", "decision": "2025-07-10", "act": "",
+                 "paid": "not a date", "outcome": "reject"}
+        code = "const tool = require(process.argv[1]); process.stdout.write(JSON.stringify(tool.timeline(JSON.parse(process.argv[2]))));"
+        done = subprocess.run([NODE, "-e", code, str(SCRIPT), json.dumps(entry)], capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr[-500:])
+        self.assertEqual(json.loads(done.stdout), ["The insurer got notice of my claim on May 30, 2025.",
+                                                   "It acknowledged the claim on June 20, 2025.",
+                                                   "It rejected the claim on July 10, 2025."])
+        for word in ("late", "deadline", "law", "542"):
+            self.assertNotIn(word, done.stdout)
+
     def test_the_words_say_may_have_and_give_no_advice(self):
         cases = [(today, entry) for today, entry in EXAMPLES] + random_claims(300, seed=5)
         seen = set()
@@ -369,9 +381,16 @@ class ScriptSourceTests(unittest.TestCase):
         self.assertNotIn("has missed", self.source)
 
     def test_the_script_sends_nothing(self):
-        for word in ("fetch(", "XMLHttpRequest", "sendBeacon", "WebSocket", "localStorage", "sessionStorage", "document.cookie",
-                     "location.href", ".src =", "navigator."):
+        for word in ("fetch(", "XMLHttpRequest", "sendBeacon", "WebSocket", "localStorage", "document.cookie", ".src =",
+                     "navigator.", "location.search", "location.hash", "location.assign", "window.open"):
             self.assertNotIn(word, self.source)
+        # One exception, and only one: a reader can carry the dates to the site's own summary builder. The script keeps
+        # them in that browser tab's storage under one name and then opens the address the page gave it. Nothing goes
+        # into the address and nothing leaves the browser.
+        self.assertEqual(self.source.count("sessionStorage"), 1)
+        self.assertIn('root.sessionStorage.setItem("co-claim-dates", JSON.stringify({ lines: timeline(read()) }))', self.source)
+        self.assertEqual(self.source.count("location.href"), 1)
+        self.assertIn('root.location.href = send.getAttribute("data-to");', self.source)
 
 
 if __name__ == "__main__":

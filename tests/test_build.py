@@ -1202,6 +1202,19 @@ class DeadlinePageTests(Small):
         self.assertIn("The Texas claim deadline check works the same way. The dates you enter stay in your browser.",
                       text(self.pages["privacy/index.html"]))
 
+    def test_the_dates_can_go_on_to_the_summary_builder_without_leaving_the_browser(self):
+        self.assertIn('<p class="cta" id="dl-next" hidden><button class="btn solid" id="dl-send" type="button" '
+                      'data-to="../../file-a-complaint/?s=Texas">Use these dates in a complaint summary</button></p>', self.raw)
+        assets = Path(build.__file__).resolve().parent / "assets"
+        tool, page = (assets / "deadline.js").read_text(encoding="utf-8"), (assets / "app.js").read_text(encoding="utf-8")
+        self.assertIn('sessionStorage.setItem("co-claim-dates"', tool)      # kept in this browser tab, never put in the address
+        self.assertIn('sessionStorage.getItem("co-claim-dates")', page)
+        self.assertIn('sessionStorage.removeItem("co-claim-dates")', page)
+        self.assertNotIn("location.search", tool)
+        builder = text(self.pages["file-a-complaint/index.html"])
+        self.assertIn("The summary is a draft for you to check and change. It is not legal advice and is not a substitute for the "
+                      "advice of an attorney.", builder)
+
     def test_a_state_without_the_tool_gets_no_page_and_no_link(self):
         del config.STATES["tx"]["deadlines"]
         pages = built()
