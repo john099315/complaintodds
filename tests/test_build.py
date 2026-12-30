@@ -2418,5 +2418,57 @@ class ProductTests(Small):
             self.assertIn(kept, about)
 
 
+class DatasetMarkupTests(Small):
+    """What search engines read about each downloadable table. Google's notes on dataset markup ask for a name, a description
+    of 50 to 5,000 characters and, to say how the table may be reused, a licence whose address names its version."""
+
+    def setUp(self):
+        super().setUp()
+        self.pages = Site([texas.build(bigger_texas()), connecticut.build(bigger_connecticut())], date(2026, 12, 27)).build()
+
+    def datasets(self):
+        """Every dataset described anywhere in any page's markup, however deep it sits, with the page it is on."""
+        found = []
+
+        def walk(thing, path):
+            if isinstance(thing, dict):
+                kind = thing.get("@type")
+                if kind == "Dataset" or (isinstance(kind, list) and "Dataset" in kind):
+                    found.append((path, thing))
+                for value in thing.values():
+                    walk(value, path)
+            elif isinstance(thing, list):
+                for value in thing:
+                    walk(value, path)
+
+        for path, page in self.pages.items():
+            if path.endswith(".html"):
+                for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S):
+                    walk(json.loads(block), path)
+        return found
+
+    def test_every_dataset_names_its_licence_and_the_file_it_describes(self):
+        found = self.datasets()
+        self.assertEqual(sorted(path for path, _ in found),
+                         ["connecticut/auto-insurance/index.html", "connecticut/health-insurance/index.html", "data/index.html",
+                          "texas/auto-insurance/index.html", "texas/health-insurance/index.html", "texas/home-insurance/index.html"])
+        for path, data in found:
+            self.assertTrue(data["name"].strip(), path)
+            self.assertTrue(50 <= len(data["description"]) <= 5000, (path, len(data["description"])))
+            self.assertEqual(data["license"], config.LICENSE_URL, path)                       # never left out, on any page
+            self.assertRegex(data["license"], r"^https://creativecommons\.org/licenses/[a-z-]+/\d+\.\d+/$", path)   # the version is named
+            self.assertIs(data["isAccessibleForFree"], True, path)
+            self.assertEqual(data["creator"]["name"], "ComplaintOdds", path)
+            files = data["distribution"]
+            self.assertTrue(files, path)
+            for file in files:                                                               # and each file it points at exists
+                self.assertEqual((file["@type"], file["encodingFormat"]), ("DataDownload", "text/csv"), path)
+                self.assertTrue(file["contentUrl"].startswith("https://complaintodds.com/"), path)
+                self.assertIn(file["contentUrl"][len("https://complaintodds.com/"):], self.pages, path)
+        # the page itself says the same thing in words, so the markup claims nothing a reader cannot see
+        for path, _ in found:
+            self.assertIn('href="https://creativecommons.org/licenses/by/4.0/"', self.pages[path], path)
+
+
 if __name__ == "__main__":
     unittest.main()
