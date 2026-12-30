@@ -1,4 +1,4 @@
-/* ComplaintOdds page behaviour: tooltips, sortable tables, the home lookup and the summary builder.
+/* ComplaintOdds page behaviour: the list of a page's parts, the state menu, tooltips and sortable tables.
    Every number these scripts show is also printed in the page's tables. */
 (function () {
   "use strict";
@@ -36,6 +36,12 @@
     s.addEventListener("change", function () { if (s.value) { location.href = s.value; } });
     window.addEventListener("pageshow", function () { s.selectedIndex = 0; });
   });
+  /* Counts that something was done on a page: a lookup, a link followed to a state's complaint form. It passes a
+     name and, at most, a state and a kind of insurance. Nothing a visitor types is ever passed. A page without the
+     visit counter (the complaint writer, the deadline check) has no gtag, and then this does nothing. */
+  window.coCount = function (name, params) {
+    try { if (typeof window.gtag === "function") window.gtag("event", name, params || {}); } catch (e) { /* counting never breaks a page */ }
+  };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function fmt(n) { return Number(n).toLocaleString("en-US"); }
   function p0(x) { return Math.floor(x + 0.5) + "%"; }
@@ -91,142 +97,33 @@
     sel.addEventListener("change", function () { col = +sel.value; dir = first(col); draw(); });
     heads[col].setAttribute("aria-sort", dir < 0 ? "descending" : "ascending");
   });
-
-  /* ---- home lookup ---- */
-  var dataEl = $("lookup-data");
-  if (dataEl && $("f-state")) {
-    var D = JSON.parse(dataEl.textContent), fState = $("f-state"), fLine = $("f-line"), fIns = $("f-insurer");
-    var meter = function (value, label, tipText, ref) {
-      var m = el("span", "meter"); m.tabIndex = 0; m.setAttribute("role", "img"); m.setAttribute("aria-label", label); m.dataset.tip = tipText;
-      var t = el("span", "track"), f = el("span", "fill"); f.style.width = Math.max(0, Math.min(100, value)) + "%"; t.appendChild(f);
-      if (ref != null) { var r = el("span", "ref"); r.style.left = ref + "%"; t.appendChild(r); }
-      m.appendChild(t); return m;
-    };
-    var fill = function (sel, items, keep) {
-      sel.textContent = "";
-      items.forEach(function (it) { var o = el("option", null, it[1]); o.value = it[0]; sel.appendChild(o); });
-      if (keep != null && items.some(function (it) { return it[0] === keep; })) sel.value = keep;
-    };
-    var state = function () { return D.states.filter(function (s) { return s.slug === fState.value; })[0] || D.states[0]; };
-    var line = function () { var s = state(); return s.lines.filter(function (l) { return l.slug === fLine.value; })[0] || s.lines[0]; };
-    var fillLines = function () { fill(fLine, state().lines.map(function (l) { return [l.slug, l.name]; }), fLine.value); };
-    var fillCompanies = function () {
-      var cs = line().companies, top = cs[0][1], items = [];
-      cs.forEach(function (c) {
-        items.push([c[1], c[5] ? c[0] + " (" + c[5] + ")" : c[0]]);
-        if (c[5]) items.push([c[1], c[5] + ": " + c[0]]);      /* the name people know, then the legal name */
+  /* ---- tables on a phone: the other figures of a row open on request, and a long list of problems starts short ---- */
+  [].forEach.call(document.querySelectorAll("table"), function (t) {
+    var body = t.tBodies[0];
+    if (!body || !body.querySelector("td.x")) return;
+    [].forEach.call(body.rows, function (r) {
+      var cell = el("td", "fold"), b = el("button", null, "More figures");
+      b.type = "button"; b.setAttribute("aria-expanded", "false");
+      b.addEventListener("click", function () {
+        var open = r.classList.toggle("open");
+        b.setAttribute("aria-expanded", open ? "true" : "false"); b.textContent = open ? "Fewer figures" : "More figures";
       });
-      fill(fIns, items.sort(function (a, b) { return a[1].localeCompare(b[1]); }));
-      fIns.value = top;
-    };
-    var render = function () {
-      var s = state(), l = line(), c = l.companies.filter(function (x) { return x[1] === fIns.value; })[0] || l.companies[0];
-      var n = c[2], prim = s.metrics[0][0], v = c[3][prim] / n * 100;
-      $("r-kicker").textContent = s.name + " · " + l.name + " · complaints closed " + s.from + " to " + s.to;
-      $("r-name").textContent = c[5] ? c[0] + " (" + c[5] + ")" : c[0];
-      var lead = $("r-lead"); lead.textContent = "";
-      lead.append(fmt(n) + " complaints named this company" + (c[5] ? ", whose policies are sold as " + c[5] : "") + ". ", el("b", null, p0(v)), " " + s.phrase + ". For all " + l.adj + " insurers in " + s.name + " the figure is " + p0(l.avg[prim]) + "."
-        + (c[4] ? " Where money came back, the typical recovery was " + usd(c[4]) + "." : ""));
-      var box = $("r-meters"); box.textContent = "";
-      s.metrics.forEach(function (m) {
-        var val = c[3][m[0]] / n * 100, r = el("div", "mrow");
-        r.appendChild(el("div", "mname", m[1]));
-        var b = el("div"); b.appendChild(meter(val, m[1] + ": " + p0(val), fmt(c[3][m[0]]) + " of " + fmt(n) + " complaints · " + s.name + " average " + p0(l.avg[m[0]]), l.avg[m[0]]));
-        r.appendChild(b); r.appendChild(el("div", "mval", p0(val))); box.appendChild(r);
-      });
-      var note = $("r-note"); note.textContent = "";
-      note.append(el("span", "key"), "Dashed line: all " + l.adj + " insurers in " + s.name + ".");
-      var more = $("r-more"); more.textContent = "";
-      if (!D.preview) { var a = el("a", null, "Full record for this company"); a.href = s.slug + "/" + l.slug + "/" + c[1] + "/"; more.appendChild(a); }
-    };
-    fill(fState, D.states.map(function (s) { return [s.slug, s.name]; }));
-    fillLines(); fillCompanies(); render();
-    fState.addEventListener("change", function () { fillLines(); fillCompanies(); render(); });
-    fLine.addEventListener("change", function () { fillCompanies(); render(); });
-    fIns.addEventListener("change", render);
-  }
-
-  /* ---- complaint summary builder ---- */
-  if ($("lb-out")) {
-    var STATES = ["Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"];
-    var lbState = $("lb-state");
-    STATES.forEach(function (s) { var o = el("option", null, s); o.value = s; lbState.appendChild(o); });
-    lbState.value = "Texas";
-    try {
-      var q = new URLSearchParams(location.search);
-      if (q.get("c")) $("lb-insurer").value = q.get("c").slice(0, 120);
-      if (q.get("s") && STATES.indexOf(q.get("s")) >= 0) lbState.value = q.get("s");
-    } catch (e) { /* no query string support: start blank */ }
-    try {      /* dates handed over by the claim deadline check: read once from this tab's own storage, then removed */
-      var kept = JSON.parse(sessionStorage.getItem("co-claim-dates") || "null");
-      sessionStorage.removeItem("co-claim-dates");
-      if (kept && Array.isArray(kept.lines) && !$("lb-details").value) {
-        $("lb-details").value = kept.lines.filter(function (x) { return typeof x === "string"; }).slice(0, 8).join(" ").slice(0, 900);
-      }
-    } catch (e) { /* storage is off or empty: start blank */ }
-    var val = function (id) { return $(id).value.trim(); };
-    var longDate = function (s) {
-      var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s); if (!m) return "";
-      return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-    };
-    var buildSummary = function (f, today) {
-      var co = f.insurer || "[insurance company]", L = [];
-      L.push("COMPLAINT SUMMARY", "");
-      L.push("Insurance company: " + co);
-      L.push("Claim number: " + (f.claim || "[claim number]"));
-      if (f.dol) L.push("Date of loss or service: " + f.dol);
-      L.push(f.role === "third" ? "I am not this company's customer. It insures the other driver, and my claim is against that policy." : f.role === "family" ? "I am filing for a family member, who is the claimant." : "I am this company's policyholder.");
-      L.push("", "WHAT HAPPENED");
-      var any = false;
-      if (f.delay) { any = true; L.push((f.reported ? "I reported this claim on " + f.reported + ". " : "") + "As of " + today + " the company has not resolved it."); }
-      if (f.noresp) { any = true; L.push("The company has not returned my calls or messages."); }
-      if (f.low) { any = true; L.push("The company's offer is lower than my documented loss." + (f.offer ? " Its offer: " + f.offer + "." : "") + (f.mine ? " My documented amount: " + f.mine + "." : "")); }
-      if (f.deny) { any = true; L.push("The company denied the claim. I disagree with the reason it gave."); }
-      if (!any && f.reported) L.push("I reported this claim on " + f.reported + ".");
-      if (f.details) L.push(f.details);
-      if (!any && !f.details && !f.reported) L.push("[Say what went wrong, with dates.]");
-      L.push("", "WHAT I AM ASKING FOR");
-      if (f.ask) L.push(f.ask);
-      else {
-        var a = [];
-        if (f.delay || f.noresp) a.push("A written decision on my claim and a date for payment.");
-        if (f.low) a.push("A written explanation of how the offer was calculated, and a corrected offer.");
-        if (f.deny) a.push("A written explanation of the denial that quotes the policy language the company relied on.");
-        if (!a.length) a.push("[Say what would resolve this.]");
-        a.forEach(function (x) { L.push(x); });
-      }
-      L.push("", "I ask the Department to send this complaint to " + co + ", require a written response, and review whether the claim was handled according to " + f.state + " insurance law and the policy.", "");
-      L.push(f.name || "[your name]");
-      if (f.contact) L.push(f.contact);
-      return L.join("\n");
-    };
-    window.__buildSummary = buildSummary;
-    // Each other state's department and complaint page, when the page carries the list.
-    var DEPTS = {};
-    try { DEPTS = JSON.parse($("lb-depts").textContent); } catch (e) { DEPTS = {}; }
-    var whereToFile = function () {
-      var s = lbState.value, w = $("lb-where"); w.textContent = "";
-      var link = function (href, text) { var a = el("a", null, text); a.href = href; return a; };
-      if (s === "Texas") w.append("Where to file in Texas: ", link("https://www.tdi.texas.gov/tips/ways-we-can-help.html", "the Texas Department of Insurance complaint page"), ".");
-      else if (s === "Connecticut") w.append("Where to file in Connecticut: email the Insurance Department's Consumer Affairs Division at insurance@ct.gov or call 800-203-3447. Its site is ", link("https://portal.ct.gov/cid", "portal.ct.gov/cid"), ".");
-      else if (DEPTS[s]) w.append("Where to file in " + DEPTS[s][3] + ": ", link(DEPTS[s][1], "the " + DEPTS[s][0]), ". ", link(DEPTS[s][2], "Its phone lines and what it publishes"), ".");
-      else w.append("Where to file in " + s + ": find your insurance department on ", link("https://content.naic.org/consumer/how-to-file-complaint", "the NAIC's complaint page"), ".");
-    };
-    var drawSummary = function () {
-      var today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-      $("lb-out").textContent = buildSummary({ state: lbState.value, insurer: val("lb-insurer"), claim: val("lb-claim"), role: $("lb-role").value, dol: longDate($("lb-dol").value), reported: longDate($("lb-reported").value), delay: $("lb-p-delay").checked, noresp: $("lb-p-noresp").checked, low: $("lb-p-low").checked, deny: $("lb-p-deny").checked, offer: val("lb-offer"), mine: val("lb-mine"), details: val("lb-details"), ask: val("lb-ask"), name: val("lb-name"), contact: val("lb-contact") }, today);
-      whereToFile();
-    };
-    var form = $("builder");
-    form.addEventListener("input", drawSummary);
-    form.addEventListener("change", drawSummary);
-    drawSummary();
-    var copyBtn = $("lb-copy");
-    copyBtn.addEventListener("click", function () {
-      var text = $("lb-out").textContent;
-      var done = function (ok) { copyBtn.textContent = ok ? "Copied" : "Select the text below and copy it"; setTimeout(function () { copyBtn.textContent = "Copy summary"; }, 2600); };
-      var fallback = function () { var r = document.createRange(); r.selectNodeContents($("lb-out")); var s = getSelection(); s.removeAllRanges(); s.addRange(r); done(false); };
-      try { navigator.clipboard.writeText(text).then(function () { done(true); }, fallback); } catch (e) { fallback(); }
+      cell.appendChild(b); r.appendChild(cell);
     });
-  }
+    if (t.classList.contains("sortable") || body.rows.length <= 10) return;      /* a ranking keeps every row: people look for one name */
+    var box = el("p", "showall"), all = el("button", "btn", "Show all " + body.rows.length + " rows");
+    all.type = "button";
+    all.addEventListener("click", function () { t.classList.add("all"); box.hidden = true; });
+    t.classList.add("capped"); box.appendChild(all);
+    var holder = t.parentNode; holder.parentNode.insertBefore(box, holder.nextSibling);
+  });
+
+  /* ---- counted: that a visitor went on to the complaint writer or the deadline check, never from where or with what ---- */
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a) return;
+    var href = a.getAttribute("href") || "";
+    if (/(^|\/)file-a-complaint\/(#|$)/.test(href)) window.coCount("open_writer");
+    else if (/claim-deadline-check\/$/.test(href)) window.coCount("open_deadline_check");
+  });
 })();

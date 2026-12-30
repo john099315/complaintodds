@@ -315,7 +315,58 @@
       .map(function (k) { return said[k].replace("{d}", shortDate(entry[k])); });
   }
 
-  var api = { compute: compute, sentences: sentences, problemText: PROBLEM, longDate: longDate, shortDate: shortDate, timeline: timeline };
+  /* One sentence above the steps: where the reader's dates stand, taken from the same judgments as the steps below
+     and worded with the same care. A step the reader gave a date for comes before one left blank, and among those
+     the one furthest past its date is named. Returns { state, text } or null. */
+  function headline(steps) {
+    var ready = steps.filter(function (s) { return s.ready; }), name = function (s) { return TITLE[s.key].replace(/^\d+\.\s*/, ""); };
+    if (!ready.length) return null;
+    var of = function (status) { return ready.filter(function (s) { return s.status === status; }); };
+    var worst = function (list) { return list.slice().sort(function (a, b) { return b.days - a.days; })[0]; };
+    if (of("order").length) return { state: "order", text: "One of your dates comes before the day the insurer got notice of the claim. Check your dates." };
+    var late = of("late"), open = of("open_late"), past = late.length + open.length;
+    var more = past > 1 ? " " + (past === 2 ? "One more step is" : (past - 1) + " more steps are") + " past the date too. Each is set out below." : "";
+    if (late.length) {                 /* a date the reader entered says more than a date left blank */
+      var l = worst(late);
+      return { state: "late", text: "By your dates, this step came " + plural(l.days, "day") + " after the date the law points to: " + name(l) + ". " + DID[l.key] + more };
+    }
+    if (open.length) {
+      var o = worst(open);
+      return { state: "late", text: "By your dates, the date the law points to passed " + plural(o.days, "day") + " ago for this step: " + name(o) + ". " + IF_NOT[o.key] + more };
+    }
+    var between = of("between").concat(of("open_between"));
+    if (between.length) return { state: "between", text: "For this step the answer depends on how the days are counted: " + name(between[0]) + ". Both counts are set out below." };
+    var coming = of("open_ok").sort(function (a, b) { return a.days - b.days; });
+    if (coming.length) {
+      return { state: "ok", text: "No date has passed. The next one is " + longDate(coming[0].due) + (coming[0].days ? ", " + plural(coming[0].days, "day") + " away" : ", today")
+        + ": " + name(coming[0]) + "." };
+    }
+    return { state: "ok", text: "Each date you entered is on or before the date the law points to." };
+  }
+
+  /* The dates still to come, as a calendar file a phone or computer can open: one all-day entry for each step with no
+     date entered whose date has not passed. Returns "" when there is none. `stamp` is the day the file is made. */
+  function calendarFile(steps, stamp) {
+    var coming = steps.filter(function (s) { return s.ready && s.status === "open_ok"; });
+    if (!coming.length) return "";
+    var plain = function (text) { return text.replace(/-/g, ""); };
+    var safe = function (text) { return text.replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\n/g, "\\n"); };
+    var fold = function (line) { var out = []; while (line.length > 73) { out.push(line.slice(0, 73)); line = " " + line.slice(73); } out.push(line); return out.join("\r\n"); };
+    var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ComplaintOdds//Texas claim deadline check//EN", "CALSCALE:GREGORIAN"];
+    coming.forEach(function (s) {
+      var title = TITLE[s.key].replace(/^\d+\.\s*/, "");
+      lines.push("BEGIN:VEVENT", "UID:" + s.key + "-" + s.due + "@complaintodds.com", "DTSTAMP:" + plain(stamp) + "T000000Z",
+        "DTSTART;VALUE=DATE:" + plain(s.due), "DTEND;VALUE=DATE:" + plain(iso(parse(s.due) + 1)),
+        fold("SUMMARY:" + safe("Insurance claim date: " + title)),
+        fold("DESCRIPTION:" + safe(WHAT[s.key] + " This date was worked out from the dates you entered in the ComplaintOdds Texas claim deadline check. It is general information, not legal advice.")),
+        "TRANSP:TRANSPARENT", "END:VEVENT");
+    });
+    lines.push("END:VCALENDAR");
+    return lines.join("\r\n") + "\r\n";
+  }
+
+  var api = { compute: compute, sentences: sentences, problemText: PROBLEM, longDate: longDate, shortDate: shortDate, timeline: timeline,
+              headline: headline, calendarFile: calendarFile };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.ClaimDeadlines = api;
 
@@ -337,12 +388,23 @@
     try { root.sessionStorage.setItem("co-claim-dates", JSON.stringify({ lines: timeline(read()) })); } catch (e) { /* storage is off: the builder opens blank */ }
     root.location.href = send.getAttribute("data-to");
   });
+  /* The dates still to come, as a calendar file. It is made in the page and saved by the browser: nothing is sent. */
+  var cal = doc.getElementById("dl-cal"), file = "";
+  if (cal) cal.addEventListener("click", function () {
+    if (!file) return;
+    var link = el("a"), url = root.URL.createObjectURL(new root.Blob([file], { type: "text/calendar" }));
+    link.href = url; link.download = "claim-dates.ics"; doc.body.appendChild(link); link.click(); doc.body.removeChild(link);
+    root.setTimeout(function () { root.URL.revokeObjectURL(url); }, 2000);
+  });
   function draw() {
     var entry = read(), any = FIELDS.some(function (k) { return parse(entry[k]) != null; });
     if (next) next.hidden = !any;
     out.textContent = "";
-    if (!any) { out.appendChild(el("p", "note", "Enter the date the insurer got notice of your claim to begin.")); return; }
-    var result = compute(entry, localToday(), rules);
+    if (!any) { file = ""; if (cal) cal.hidden = true; out.appendChild(el("p", "note", "Enter the date the insurer got notice of your claim to begin.")); return; }
+    var result = compute(entry, localToday(), rules), top = headline(result.steps);
+    if (top && !result.problems.length) out.appendChild(el("p", "dl-top " + top.state, top.text));
+    file = calendarFile(result.steps, localToday());
+    if (cal) cal.hidden = !file;
     result.problems.forEach(function (p) { out.appendChild(el("p", "dl-problem", PROBLEM[p])); });
     result.steps.forEach(function (s) {
       var t = sentences(s, rules), box = el("div", "dl-step " + t.state), head = el("div", "dl-head");

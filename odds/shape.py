@@ -29,6 +29,7 @@ class RawLine:
         if c is None:
             c = self.companies[key] = {"names": Counter(), "all": Tally(), "topics": defaultdict(Tally),
                                        "segments": defaultdict(Tally), "years": defaultdict(Tally),
+                                       "seg_topics": defaultdict(lambda: defaultdict(Tally)),    # segment -> problem -> tally
                                        "review": {p: defaultdict(Tally) for p in PARTS}}
         return c
 
@@ -44,9 +45,9 @@ def add(target, flags, topics, segments, year, days, amount, early=False):
         get("topics")[t].add(flags, None, amount)
     for s in segments:
         get("segments")[s].add(flags, days, amount)
-        if isinstance(target, RawLine):         # the two-way counts are kept for a whole line, not company by company
-            for t in topics:
-                target.seg_topics[s][t].add(flags, None, amount)
+        for t in topics:                        # who filed and about what, together: for a line and for each company
+            get("seg_topics")[s][t].add(flags, None, amount)
+        if isinstance(target, RawLine):         # the years by who filed are kept for a whole line only
             target.seg_years[s][year].add(flags, None, amount)
     get("years")[year].add(flags, None, amount)
     for part in (PARTS if early else PARTS[:1]):
@@ -109,6 +110,8 @@ def assemble(cfg, start, latest, raw_lines, segment_order):
                 "id": cid, "aka": sorted(c["names"]),      # the state's key for the company, and every spelling of its name
                 "topics": OrderedDict((t, c["topics"][t]) for t in topics if c["topics"][t].n > 0),
                 "segments": OrderedDict((s, c["segments"][s]) for s in segments if c["segments"][s].n > 0),
+                "segment_topics": {s: OrderedDict((t, c["seg_topics"][s][t]) for t in topics if c["seg_topics"][s][t].n > 0)
+                                   for s in segments if c["segments"][s].n > 0},
                 "years": OrderedDict(sorted(c["years"].items())),
                 "review": c["review"],
             })

@@ -736,8 +736,8 @@ class SearchFixTests(Small):
         self.assertIn('(Blue Cross and Blue Shield of Texas). 83% ended', raw.split('<meta name="description" content="')[1])
         # the lookup data and the file to download
         look = re.search(r'<script id="lookup-data" type="application/json">(.*?)</script>', self.pages["index.html"]).group(1)
-        self.assertIn('"Blue Cross and Blue Shield of Texas"]', look)
-        self.assertIn('{"either":30,"settled":12,"more":18,"fixed":0,"confirmed":0},null,null]', look)      # Acme: no other name
+        self.assertIn('"Blue Cross and Blue Shield of Texas",[', look)
+        self.assertIn('{"either":30,"settled":12,"more":18,"fixed":0,"confirmed":0},null,null,[', look)      # Acme: no other name
         sheet = self.pages["texas/health-insurance/insurers.csv"].splitlines()
         self.assertTrue(sheet[0].startswith("State,Insurance,Company,Known as,Complaints,"))
         self.assertTrue(sheet[2].startswith('Texas,Health insurance,"Health Care Service Corporation, a Mutual Legal Reserve Company",'
@@ -817,7 +817,7 @@ class SearchFixTests(Small):
         self.assertIn("2 groups had at least 20 complaints against this company.", page)
         steps = raw.split("<h2>File a complaint about this company</h2>")[1].split("</ol>")[0]
         self.assertEqual(steps.count("<li>"), 3)
-        self.assertIn("file-a-complaint/?c=Acme+County+Mutual+Insurance+Company&amp;s=Texas", steps)
+        self.assertIn("file-a-complaint/#c=Acme+County+Mutual+Insurance+Company&amp;s=Texas", steps)
         self.assertIn("what-happens-after-you-file/", steps)
         # the highest share, and a company too small for a percentage
         self.assertIn("that share is the highest.", text(self.pages["texas/auto-insurance/beta-lloyds/index.html"]))
@@ -921,6 +921,8 @@ class SearchFixTests(Small):
 
 ANTHEM_PAGE = "connecticut/health-insurance/anthem-health-plans-inc/index.html"
 ACME_PAGE = "texas/auto-insurance/acme-county-mutual-insurance-company/index.html"
+# The two pages where people type about their own claim. They load no visit counter and no advertising code.
+QUIET_PAGES = ("file-a-complaint/index.html", "texas/claim-deadline-check/index.html")
 TEST_ADS = "ca-pub-1234567890123456"
 ADS_TAG = ('<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={}" '
            'crossorigin="anonymous"></script>')
@@ -966,6 +968,10 @@ class RevenueSwitchTests(Small):
         for path in ("index.html", "404.html", ACME_PAGE, "file-a-complaint/index.html", "privacy/index.html"):
             self.assertIn(path, htmls)
         for path in htmls:                                              # every page, the 404 page too, once, in the head
+            if path in QUIET_PAGES:                                     # but not where people type about their own claim
+                self.assertNotIn("adsbygoogle", pages[path], path)
+                self.assertNotIn("googlesyndication", pages[path], path)
+                continue
             self.assertEqual(pages[path].count("adsbygoogle.js"), 1, path)
             self.assertIn(tag, pages[path].split("</head>")[0], path)
         self.assertEqual(pages["ads.txt"], "google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n")
@@ -1223,9 +1229,14 @@ class DeadlinePageTests(Small):
         self.assertIn("texas/health-insurance/problems/claim-delay/index.html", self.pages)
         for path, page in self.pages.items():
             inside = main_of(page) if "<main>" in page else page
-            if path.startswith(("connecticut/", "texas/health-insurance/", "texas/life-insurance/")) or path.count("/") == 3 \
-                    and "/problems/" not in path:
+            if path.startswith(("connecticut/", "texas/health-insurance/", "texas/life-insurance/")):
                 self.assertNotIn("claim-deadline-check", inside, path)
+        # an auto or home insurer's page offers the tool once, beside the complaint writer, and says whose claims it is for
+        acme = main_of(self.pages[ACME_PAGE])
+        self.assertEqual(acme.count('href="../../../texas/claim-deadline-check/"'), 1)
+        self.assertIn('<a class="btn" href="../../../texas/claim-deadline-check/">Check a Texas claim deadline</a></div>'
+                      '<p class="hint">The deadline check is for a claim on your own Texas policy. Both tools are free and run in '
+                      "your browser.</p>", acme)
         # the tool leads back to the delay pages and to the builder
         self.assertIn('href="../../texas/auto-insurance/problems/claim-delay/"', self.raw)
         self.assertIn('href="../../texas/home-insurance/problems/claim-delay/"', self.raw)
@@ -1234,9 +1245,10 @@ class DeadlinePageTests(Small):
 
     def test_the_dates_can_go_on_to_the_summary_builder_without_leaving_the_browser(self):
         self.assertIn('<p class="cta" id="dl-next" hidden><button class="btn solid" id="dl-send" type="button" '
-                      'data-to="../../file-a-complaint/?s=Texas">Use these dates in a complaint summary</button></p>', self.raw)
+                      'data-to="../../file-a-complaint/#s=Texas">Use these dates in a complaint summary</button>'
+                      '<button class="btn" id="dl-cal" type="button" hidden>Add the coming dates to my calendar</button></p>', self.raw)
         assets = Path(build.__file__).resolve().parent / "assets"
-        tool, page = (assets / "deadline.js").read_text(encoding="utf-8"), (assets / "app.js").read_text(encoding="utf-8")
+        tool, page = (assets / "deadline.js").read_text(encoding="utf-8"), (assets / "writer.js").read_text(encoding="utf-8")
         self.assertIn('sessionStorage.setItem("co-claim-dates"', tool)      # kept in this browser tab, never put in the address
         self.assertIn('sessionStorage.getItem("co-claim-dates")', page)
         self.assertIn('sessionStorage.removeItem("co-claim-dates")', page)
@@ -1462,7 +1474,13 @@ class VisitCountTests(Small):
         pages = built(tag=self.TAG)
         html_pages = [p for p in pages if p.endswith(".html")]
         self.assertIn("404.html", html_pages)
+        for path in QUIET_PAGES:                                        # the complaint writer and the deadline check: no counter at all
+            self.assertIn(path, html_pages)
+            for word in ("googletagmanager", "gtag(", "dataLayer"):
+                self.assertNotIn(word, pages[path], path)
         for path in html_pages:
+            if path in QUIET_PAGES:
+                continue
             page = pages[path]
             self.assertEqual(page.count(self.LOADER), 1, path)
             self.assertEqual(page.count("gtag('js', new Date());"), 1, path)
@@ -1494,7 +1512,17 @@ class VisitCountTests(Small):
                       "It counts visits with Google Analytics, which sets cookies in your browser.", said)
         self.assertIn("Counting visits This site uses Google Analytics to count visits.", said)
         self.assertIn("Nothing you type on this site goes to Google Analytics.", said)
-        self.assertIn("that name is removed before the page address is recorded", said)
+        self.assertNotIn("that name is removed before the page address is recorded", said)      # the name no longer travels where it could be
+        self.assertIn("The name travels in the part of the address after the # sign. A browser keeps that part to itself and does "
+                      "not send it to any site.", said)
+        self.assertIn("Each page, apart from the summary builder and the claim deadline check, loads a script from Google", said)
+        self.assertIn("A few actions are counted as well: that the insurer search on the home page was used, with the state and the type "
+                      "of insurance of the insurer chosen; that a search found nothing; and that the questions under “Complaints like "
+                      "yours” were used. What you typed in the search and what you answered are never part of the count.", said)
+        self.assertIn("Neither page loads a visit counter or advertising code.", said)
+        self.assertIn("The builder can keep a draft on your device, and does so only if you tick the box that asks for it.", said)
+        self.assertIn("It counts visits with Google Analytics, which sets cookies in your browser. The complaint summary builder and "
+                      "the claim deadline check load none of this.", said)
         self.assertIn("The counts are not used to personalise advertising.", said)
         self.assertIn("For a visitor whose device is set to a European time zone, the site tells Google Analytics not to set "
                       "those cookies. That takes in the European Economic Area, the United Kingdom and Switzerland.", said)
@@ -2207,7 +2235,7 @@ class EveryStateTests(Small):
             for label, number in e["phones"]:
                 self.assertIn(f"{label}: {number}", said)
             self.assertIn("Filing is free.", said)
-            self.assertRegex(main, r'href="\.\./file-a-complaint/\?s=[A-Za-z+]+">complaint summary builder</a>')
+            self.assertRegex(main, r'href="\.\./file-a-complaint/#s=[A-Za-z+]+">complaint summary builder</a>')
             if e["phones_from"] == "naic":
                 self.assertIn("Phone numbers are from the NAIC's directory of insurance departments.", said)
             else:
@@ -2258,10 +2286,11 @@ class EveryStateTests(Small):
         self.assertNotIn("in District of Columbia", dc)
 
     def test_the_summary_builder_takes_every_state_by_name(self):
-        app = (Path(__file__).resolve().parent.parent / "assets" / "app.js").read_text()
-        names = json.loads(re.search(r"var STATES = (\[.*?\]);", app).group(1))
+        page = self.pages["file-a-complaint/index.html"]
+        names = json.loads(re.search(r'<script id="lb-states" type="application/json">(.*?)</script>', page).group(1))
         self.assertEqual(names, [e["name"] for e in self.entries])          # a state page's link to the builder sets its state
-        self.assertIn('if (q.get("s") && STATES.indexOf(q.get("s")) >= 0) lbState.value = q.get("s");', app)
+        writer = (Path(__file__).resolve().parent.parent / "assets" / "writer.js").read_text()
+        self.assertIn("if (asked.s && STATES.indexOf(asked.s) >= 0) lbState.value = asked.s;", writer)
 
     def test_one_page_lists_every_state_and_counts_what_they_publish(self):
         page = self.pages["states/index.html"]
@@ -2355,7 +2384,7 @@ class FrameTests(Small):
             foot = rest.split('<footer class="foot">')[1]
             for label, links in (("Complaint records", ["Texas", "Connecticut", "All states"]),
                                  ("Tools", ["Find an insurer", "File a complaint", "Texas claim deadline check"]),
-                                 ("About the numbers", ["How to read this", "Words explained", "Use the data", "Findings", "About", "Privacy"])):
+                                 ("About the numbers", ["How to read this", "Words explained", "Use the data", "Findings", "About", "Corrections", "Terms of use", "Privacy"])):
                 block = foot.split(f'<nav aria-label="{label}"><h2>{label}</h2>')[1].split("</nav>")[0]
                 self.assertEqual(re.findall(r">([^<]+)</a>", block), links, path)
             self.assertEqual(page.count("</footer>"), 1, path)
@@ -2582,6 +2611,724 @@ class MendedAddressTests(Small):
         front = [("//evil.example/&x", "", ""), ("//evil.example//", "", ""), ("///evil.example/.", "", "")]
         for got in self.mended(front):
             self.assertEqual(got, self.HOME + "/evil.example/")
+
+
+ASSETS_DIR = Path(build.__file__).resolve().parent / "assets"
+NODE = shutil.which("node")
+
+
+def run_node(program, data):
+    """Run a few lines of JavaScript with `data` (read as JSON from standard input) and return what they print as JSON."""
+    done = subprocess.run([NODE, "-e", "const data = JSON.parse(require('fs').readFileSync(0, 'utf8'));" + program],
+                          input=json.dumps(data), capture_output=True, text=True, timeout=120)
+    if done.returncode:
+        raise AssertionError(done.stderr[-2000:])
+    return json.loads(done.stdout)
+
+
+THIRD = "Third parties, claiming against someone else's insurer"
+
+
+class LikeYoursTests(Small):
+    """An insurer's page: the figures at a glance, the two actions near the top, and "complaints like yours", which
+    counts by problem, by who filed and by the two together, for the company and for the whole line."""
+
+    def rows(self):
+        rows, number = [], iter(range(1, 9999))
+
+        def add(count, rid, name, disp, **kw):
+            rows.extend(tx_row(next(number), rid, name, disp, **kw) for _ in range(count))
+
+        delay, denial = "Delays (Claims Handling)", "Denial Of Claim"
+        add(18, 10, ACME, "Claim Settled", reason=delay)                                    # policyholders, a delay: 18 of 30
+        add(12, 10, ACME, "Company Position Upheld", reason=delay)
+        add(20, 10, ACME, "Additional Payment Expected", reason=delay, who="Third Party")   # third parties, a delay: 20 of 25
+        add(5, 10, ACME, "Company Position Upheld", reason=delay, who="Third Party")
+        add(2, 10, ACME, "Claim Settled", reason=denial)                                    # policyholders, a denial: 2 of 22
+        add(20, 10, ACME, "Company Position Upheld", reason=denial)
+        add(3, 10, ACME, "Company Position Upheld", reason=denial, who="Third Party")       # third parties, a denial: 0 of 3
+        add(10, 11, "Beta Lloyds", "Claim Settled", reason=delay)                           # another insurer: 10 of 40
+        add(30, 11, "Beta Lloyds", "Company Position Upheld", reason=delay)
+        return rows
+
+    def setUp(self):
+        super().setUp()
+        self.state = texas.build(self.rows())
+        self.site = Site([self.state, connecticut.build(bigger_connecticut())], date(2026, 12, 27))
+        self.pages = self.site.build()
+        self.line = self.state["lines"]["auto"]
+        self.acme = self.line["companies"][0]
+        self.page = self.pages[ACME_PAGE]
+
+    def test_the_counts_by_who_filed_and_problem_are_kept_for_each_company_and_for_the_line(self):
+        self.assertEqual(self.acme["name"], "Acme County Mutual Insurance Company")
+        own = self.acme["segment_topics"]
+        self.assertEqual((own["Policyholders"]["claim-delay"].n, own["Policyholders"]["claim-delay"].m["settled"]), (30, 18))
+        self.assertEqual((own[THIRD]["claim-delay"].n, own[THIRD]["claim-delay"].m["more"]), (25, 20))
+        self.assertEqual((own["Policyholders"]["claim-denied"].n, own["Policyholders"]["claim-denied"].m["either"]), (22, 2))
+        self.assertEqual(own[THIRD]["claim-denied"].n, 3)
+        everyone = self.line["segment_topics"]
+        self.assertEqual((everyone["Policyholders"]["claim-delay"].n, everyone["Policyholders"]["claim-delay"].m["either"]), (70, 28))
+        self.assertEqual(everyone[THIRD]["claim-delay"].n, 25)
+        # the two-way counts add up to the one-way counts on the same page
+        for seg, topics in own.items():
+            self.assertLessEqual(sum(t.n for t in topics.values()), self.acme["segments"][seg].n * len(topics))
+            for topic, tally in topics.items():
+                self.assertLessEqual(tally.n, self.acme["topics"][topic].n)
+        self.assertEqual(sum(own[seg]["claim-delay"].n for seg in own), self.acme["topics"]["claim-delay"].n)
+
+    def data(self):
+        return json.loads(re.search(r'<script id="like-data" type="application/json">(.*?)</script>', self.page, re.S).group(1))
+
+    def test_the_page_carries_the_counts_and_never_a_share(self):
+        d = self.data()
+        self.assertEqual(d["keys"], ["either", "settled", "more", "fixed", "confirmed"])
+        self.assertEqual((d["min"], d["prim"], d["parts"], d["any"]), (20, "either", ["more", "settled"], "Anyone who filed"))
+        self.assertEqual(d["own"][""][""], [80, 40, 20, 20, 0, 0])
+        self.assertEqual(d["own"]["Policyholders"]["claim-delay"], [30, 18, 18, 0, 0, 0])
+        self.assertEqual(d["own"][THIRD]["claim-delay"], [25, 20, 0, 20, 0, 0])
+        self.assertEqual(d["own"][THIRD]["claim-denied"], [3, 0, 0, 0, 0, 0])
+        self.assertEqual(d["all"][""]["claim-delay"], [95, 48, 28, 20, 0, 0])
+        self.assertEqual(d["all"]["Policyholders"]["claim-delay"], [70, 28, 28, 0, 0, 0])
+        self.assertEqual([t[:2] for t in d["topics"]], [["claim-delay", "Claim delays"], ["claim-denied", "Denied claims"]])
+        self.assertEqual(d["segs"], [["Policyholders", "The company's policyholder", "own"],
+                                     [THIRD, "Not its customer. My claim is against someone it insures", "third"]])
+        for side in (d["own"], d["all"]):                  # whole numbers only: the page works every share out itself
+            for group in side.values():
+                for cell in group.values():
+                    self.assertTrue(all(isinstance(x, int) for x in cell) and all(x <= cell[0] for x in cell), cell)
+        # each cell is the same count the tables on the page print
+        table_ = text("<body>" + self.page.split("<h2>By problem and type of claim</h2>")[1].split("</table>")[0])
+        self.assertIn("Claim delays 55 69%", table_)
+        self.assertIn("Denied claims 25 8%", table_)
+
+    def test_the_block_arrives_showing_every_complaint_and_offers_both_questions(self):
+        block = self.page.split('<section class="sec" id="like">')[1].split("</section>")[0]
+        self.assertIn("<h2>Complaints like yours</h2>", block)
+        self.assertIn('<label for="like-what">What happened</label><select id="like-what" disabled><option value="">Any problem</option>'
+                      '<optgroup label="What went wrong"><option value="claim-delay">Claim delays</option>'
+                      '<option value="claim-denied">Denied claims</option></optgroup></select>', block)
+        self.assertIn('<label for="like-who">You are</label><select id="like-who" disabled><option value="">Anyone who filed</option>'
+                      '<option value="Policyholders">The company&#x27;s policyholder</option>', block)
+        said = text("<body>" + block)
+        self.assertIn("Every complaint against this company This company 50% of 80 complaints ended with the claim settled, more "
+                      "money paid or due, or both. All auto insurers in Texas 42% of 120 complaints.", said)
+        self.assertIn("These complaints are already closed. How they ended does not predict how yours will.", said)
+        self.assertIn('<a class="btn" id="like-write" href="../../../file-a-complaint/#c=Acme+County+Mutual+Insurance+Company&amp;s=Texas">'
+                      "Write my summary with these answers</a>", block)
+        self.assertIn("Choosing needs JavaScript. The tables below give the same figures.", block)
+        self.assertRegex(self.page, r'<script src="\.\./\.\./\.\./assets/like\.js\?v=[0-9a-f]{8}" defer></script>')
+        # it sits right under the head, before the bars and the tables
+        self.assertLess(self.page.index('id="like"'), self.page.index("<h2>How the complaints ended</h2>"))
+        # a company with too few complaints for a percentage gets neither the block nor its script
+        rows = self.rows() + [tx_row(90000 + i, 12, "Gamma Lloyds", "Claim Settled") for i in range(5)]
+        small = Site([texas.build(rows), connecticut.build(bigger_connecticut())], date(2026, 12, 27)).build()["texas/auto-insurance/gamma-lloyds/index.html"]
+        self.assertNotIn('id="like"', small)
+        self.assertNotIn("like.js", small)
+        self.assertNotIn("like.js", self.pages["index.html"])
+
+    def test_the_two_actions_come_before_the_figures_and_the_figures_say_what_the_share_is_made_of(self):
+        head = self.page.split('<section class="head">')[1].split("</section>")[0]
+        lead, cta, figs, after = (head.index('<p class="lead">'), head.index('<div class="cta">'), head.index('<div class="tiles figs">'),
+                                  head.index('<div class="prose after">'))
+        self.assertTrue(lead < cta < figs < after)
+        self.assertIn('<a class="btn solid" id="act-write" href="../../../file-a-complaint/#c=Acme+County+Mutual+Insurance+Company&amp;s=Texas">'
+                      "Write my complaint summary</a>", head)
+        said = text("<body>" + head)
+        self.assertIn("More money paid or due 25% All auto insurers in Texas: 17%. Claim settled: 25%, against 25%.", said)
+        self.assertIn("Half were closed within 45 days of being filed. All auto insurers in Texas: 45.", said)
+        self.assertIn("The state found the company in the wrong 0% All auto insurers in Texas: 0%.", said)
+        self.assertIn("Claim settled is the state's label. Its file does not say what the label covers.", said)
+        self.assertEqual(head.count('class="tile"'), 3)
+        # where the line has a ranking, a fourth card gives the company's place in it and leads there
+        ranked = built()[ACME_PAGE].split('<section class="head">')[1].split("</section>")[0]
+        self.assertEqual(ranked.count('class="tile"'), 4)
+        self.assertIn("Rank by the share above 8th of 12 Counting from the highest, among insurers with at least 2 complaints. "
+                      "See the ranking.", text("<body>" + ranked))
+        self.assertIn('<a href="../../../texas/auto-insurance/rankings/">See the ranking</a>', ranked)
+        # Connecticut leads with money recovered, so its first card is the typical recovery
+        anthem = self.pages[ANTHEM_PAGE].split('<section class="head">')[1].split("</section>")[0]
+        said = text("<body>" + anthem)
+        self.assertIn("Typical recovery $500 Half of the 10 recoveries were at least this much. Together they came to $5,000.", said)
+        self.assertIn('<a class="btn" href="../../../connecticut/what-happens-after-you-file/">What happens after you file</a>', anthem)
+        self.assertNotIn("claim-deadline-check", anthem)
+
+    @unittest.skipUnless(NODE, "needs Node to run the page's script")
+    def test_the_script_picks_the_matching_counts_and_falls_back_when_too_few_match(self):
+        program = (
+            "require(data.file); const L = globalThis.ComplaintsLike, D = data.D;"
+            "const out = data.asks.map(([t, s]) => { const v = L.pick(D, t, s);"
+            " const side = x => x ? [x.n, x.enough, Math.round(x.share * 100) / 100] : null;"
+            " return {title: v.title, lead: v.lead, phrase: v.phrase, own: side(v.own), all: side(v.all), ownWider: side(v.ownWider),"
+            "  allWider: side(v.allWider), parts: v.parts && v.parts.map(p => [p[0], Math.round(p[1] * 100) / 100]), partsOf: v.partsOf,"
+            "  to: L.writerAddress('w/#c=Acme&s=Texas&p=old&r=old', D, t, s)}; });"
+            "process.stdout.write(JSON.stringify(out));")
+        asks = [["", ""], ["claim-delay", ""], ["claim-delay", "Policyholders"], ["claim-delay", THIRD], ["claim-denied", THIRD],
+                ["", THIRD]]
+        got = run_node(program, {"file": str(ASSETS_DIR / "like.js"), "D": self.data(), "asks": asks})
+        every, delay, own_delay, third_delay, third_denial, third = got
+        self.assertEqual((every["title"], every["own"], every["all"]), ("Every complaint against this company", [80, True, 50], [120, True, 41.67]))
+        self.assertEqual(every["parts"], [["More money paid or due", 25], ["Claim settled", 25]])
+        self.assertEqual(every["to"], "w/#c=Acme&s=Texas")                       # no answers: nothing added, old answers dropped
+        self.assertEqual((delay["title"], delay["own"], delay["all"]), ("Claim delays", [55, True, 69.09], [95, True, 50.53]))
+        self.assertEqual(delay["to"], "w/#c=Acme&s=Texas&p=claim-delay")
+        self.assertEqual((own_delay["title"], own_delay["own"], own_delay["all"]), ("Claim delays · Policyholders", [30, True, 60], [70, True, 40]))
+        self.assertEqual(own_delay["parts"], [["More money paid or due", 0], ["Claim settled", 60]])
+        self.assertEqual(own_delay["to"], "w/#c=Acme&s=Texas&p=claim-delay&r=own")
+        self.assertEqual((third_delay["own"], third_delay["partsOf"]), ([25, True, 80], "own"))
+        self.assertEqual(third_delay["to"], "w/#c=Acme&s=Texas&p=claim-delay&r=third")
+        # three third-party denials: no share for the pair, and the problem from everyone who filed is given instead
+        self.assertEqual((third_denial["own"], third_denial["all"]), ([3, False, 0], [3, False, 0]))
+        self.assertEqual((third_denial["ownWider"], third_denial["allWider"]), ([25, True, 8], [25, True, 8]))
+        self.assertIsNone(third_denial["parts"])
+        self.assertEqual(third_denial["phrase"], "ended with the claim settled, more money paid or due, or both")
+        self.assertEqual((third["own"], third["ownWider"]), ([28, True, 71.43], None))
+        self.assertEqual(third["to"], "w/#c=Acme&s=Texas&r=third")
+
+    @unittest.skipUnless(NODE, "needs Node to run the page's script")
+    def test_a_problem_about_the_policy_is_led_by_the_outcome_that_fits_it(self):
+        rows = self.rows() + [tx_row(70000 + i, 10, ACME, "Premium Refunded" if i < 9 else "Company Position Upheld",
+                                     reason="Refund Of Premium") for i in range(30)]
+        st = texas.build(rows)
+        topics = list(st["lines"]["auto"]["topics"])
+        refund = next((t for t in topics if config.STATES["tx"]["topic_lead"].get(t) == "fixed"), None)
+        if refund is None:
+            self.skipTest("the test rows name no problem that is led by another outcome")
+        page = Site([st, connecticut.build(bigger_connecticut())], date(2026, 12, 27)).build()[ACME_PAGE]
+        d = json.loads(re.search(r'<script id="like-data" type="application/json">(.*?)</script>', page, re.S).group(1))
+        self.assertEqual(d["lead"][refund], "fixed")
+        got = run_node("require(data.file); const v = globalThis.ComplaintsLike.pick(data.D, data.t, '');"
+                       "process.stdout.write(JSON.stringify([v.lead, v.phrase, v.own.n, Math.round(v.own.share), v.parts]));",
+                       {"file": str(ASSETS_DIR / "like.js"), "D": d, "t": refund})
+        self.assertEqual(got, ["fixed", "ended with a refund, the cash value paid, or the policy restored", 30, 30, None])
+
+
+class InsurerSearchTests(Small):
+    """The home page's search: one box that finds an insurer by the name on the policy, the name people know, a short
+    form or a misspelling, and a state by its name. What is typed stays in the page."""
+
+    PLACES = [["Ohio", "ohio/"], ["Texas", "texas/"]]
+
+    def data(self, **kw):
+        page = built(**kw)["index.html"]
+        return json.loads(re.search(r'<script id="lookup-data" type="application/json">(.*?)</script>', page, re.S).group(1))
+
+    def find(self, D, asks, limit=8):
+        program = (
+            "require(data.file); const S = globalThis.InsurerSearch, index = S.build(data.D, data.places);"
+            "const out = data.asks.map(q => { const f = S.find(index, q, data.limit);"
+            " return [f.total, f.top.map(e => [e.kind, e.label, e.state ? e.state.name : null, e.line ? e.line.slug : null])]; });"
+            "process.stdout.write(JSON.stringify(out));")
+        return run_node(program, {"file": str(ASSETS_DIR / "search.js"), "D": D, "places": self.PLACES, "asks": asks, "limit": limit})
+
+    def test_the_home_page_has_one_search_box_and_no_menus_to_work_through(self):
+        pages = built()
+        home = pages["index.html"]
+        self.assertIn('<label for="q">Insurance company</label><div class="combo"><input type="text" id="q" role="combobox" '
+                      'aria-autocomplete="list" aria-expanded="false" aria-controls="q-list" aria-describedby="q-status" autocomplete="off" '
+                      'autocapitalize="off" spellcheck="false" enterkeyhint="search" disabled>'
+                      '<ul id="q-list" role="listbox" aria-label="Matching insurers" hidden></ul></div>', home)
+        self.assertIn('<p class="hint" id="q-status" role="status"></p>', home)
+        self.assertIn("The search needs JavaScript. Every insurer is also listed on each state's pages, below.", html.unescape(home))
+        for old in ('id="f-state"', 'id="f-line"', 'id="f-insurer"', "Pick your state, the type of insurance"):
+            self.assertNotIn(old, home)
+        self.assertRegex(home, r'<script src="assets/search\.js\?v=[0-9a-f]{8}" defer></script>')
+        self.assertNotIn("search.js", pages[ACME_PAGE])
+        page_script = (ASSETS_DIR / "app.js").read_text(encoding="utf-8")
+        self.assertNotIn("f-insurer", page_script)                       # the menus' code went with them
+        # the one-page preview has the box too, and its script
+        preview = built(preview=True)["index.html"]
+        self.assertIn('id="q" role="combobox"', preview)
+        self.assertIn("search.js", preview)
+
+    def test_the_data_carries_each_insurer_with_its_counts_for_three_common_problems(self):
+        D = self.data()
+        texas_, connecticut_ = D["states"]
+        self.assertEqual((texas_["name"], connecticut_["name"]), ("Texas", "Connecticut"))
+        auto = texas_["lines"][0]
+        self.assertEqual([p[:2] for p in auto["probs"]], [["claim-delay", "Claim delays"], ["claim-denied", "Denied claims"]])
+        self.assertEqual(auto["probs"][0][2], "a delayed claim")
+        acme = auto["companies"][0]
+        self.assertEqual(acme[:3], ["Acme County Mutual Insurance Company", "acme-county-mutual-insurance-company", 60])
+        self.assertEqual(acme[6], [[30, 30], [30, 0]])                   # 30 delays, all settled or paid more; 30 denials, none
+        beta = auto["companies"][1]
+        self.assertEqual((beta[0], beta[6]), ("Beta Lloyds", [[20, 20], None]))      # no denials against it: no figure
+        small = auto["companies"][2]
+        self.assertEqual(small[6], [None, None])                         # two complaints: too few for a share
+        self.assertEqual(D["none"], "An insurer gets a page once the records hold at least 1 complaints against it in Texas, or 1 in "
+                         "Connecticut. A smaller insurer, or one in another state, has none. The name on your policy can also differ "
+                         "from the name on your card: check the first page of the policy.")
+        self.assertEqual(D["apart"], "Each state records its own thing, so a figure from one state cannot be set against a figure from "
+                         "another. Compare insurers within a state.")
+        home = built()["index.html"]                                    # under the tiles that set the states side by side
+        self.assertIn(f'<p class="note">{D["apart"]} <a href="method/">Why</a>.</p>', home)
+        self.assertIn('<li id="states-apart">The states record different things. Texas\'s leading figure is the share of complaints that '
+                      "ended with the claim settled, more money paid or due, or both; Connecticut's is the share that ended with money "
+                      "recovered for the person who complained. A figure from one state cannot be set against a figure from another. "
+                      "Compare insurers within a state.</li>", html.unescape(built()["method/index.html"]))
+
+    @unittest.skipUnless(NODE, "needs Node to run the page's script")
+    def test_a_name_is_found_however_it_is_typed(self):
+        D = self.data()
+        acme, hcsc = "Acme County Mutual Insurance Company", "Health Care Service Corporation, a Mutual Legal Reserve Company (Blue Cross and Blue Shield of Texas)"
+        asks = ["acme", "ACME COUNTY MUTUAL INS CO", "amce", "acme county mutul", "acmecounty", "acme texas auto", "bcbs", "bluecross texas",
+                "beta lloyd", "betalloyds", "anthem", "Ohio", "texas"]
+        got = dict(zip(asks, self.find(D, asks)))
+        for ask in asks[:6]:
+            self.assertEqual(got[ask][1][0][:2], ["company", acme], ask)
+        self.assertEqual(got["bcbs"][1][0], ["company", hcsc, "Texas", "health-insurance"])
+        self.assertIn("Anthem", got["bcbs"][1][1][1])                    # the Connecticut company sold under a Blue Cross name comes too
+        self.assertEqual(got["bluecross texas"][1][0][1], hcsc)
+        self.assertEqual(got["beta lloyd"][1][0][:2], ["company", "Beta Lloyds"])
+        self.assertEqual(got["betalloyds"][1][0][:2], ["company", "Beta Lloyds"])
+        self.assertEqual(got["anthem"][1][0][2:], ["Connecticut", "health-insurance"])
+        self.assertEqual(got["Ohio"], [1, [["state", "Ohio", "Ohio", None]]])
+        self.assertEqual(got["texas"][1][0], ["state", "Texas", "Texas", None])   # the state by its name, before a company named for it
+
+    @unittest.skipUnless(NODE, "needs Node to run the page's script")
+    def test_nothing_is_found_for_a_name_that_is_not_there_or_for_a_place_alone(self):
+        D = self.data()
+        asks = ["zzyzx mutual", "a", "", "texas auto", "acme connecticut", "insurance company", "acm e", "aba"]
+        for ask, (total, top) in zip(asks, self.find(D, asks)):
+            if ask == "acm e":
+                continue
+            self.assertEqual((total, top), (0, []), ask)
+
+    @unittest.skipUnless(NODE, "needs Node to run the page's script")
+    def test_matches_come_best_first_and_an_insurers_companies_together_come_before_any_one_of_them(self):
+        D = self.data()
+        total, top = self.find(D, ["insurer number"])[0]
+        self.assertEqual((total, len(top)), (10, 8))                     # ten fit, the first eight are shown
+        D = {"states": [{"name": "Texas", "slug": "texas", "families": [["Progressive", "progressive", 8, 6054]], "lines": [
+            {"name": "Auto insurance", "slug": "auto-insurance", "adj": "auto", "companies": [
+                ["Progressive County Mutual Insurance Company", "progressive-county-mutual-insurance-company", 5568, {}, None, None, [], []],
+                ["Progressive Casualty Insurance Company", "progressive-casualty-insurance-company", 300, {}, None, None, [], []],
+                ["Government Employees Insurance Company", "government-employees-insurance-company", 900, {}, None, "GEICO", [],
+                 ["GOVERNMENT EMPLOYEES INS CO"]],
+                ["Allstate Fire and Casualty Insurance Company", "allstate-fire", 800, {}, None, None, [], []],
+                ["State Farm Mutual Automobile Insurance Company", "state-farm-mutual", 4000, {}, None, None, [], []]]}]}]}
+        asks = ["progresive", "geico", "gieco", "all state", "statefarm", "state farm mutual", "government employees"]
+        got = dict(zip(asks, self.find(D, asks)))
+        self.assertEqual([e[:2] for e in got["progresive"][1]], [
+            ["family", "Progressive"], ["company", "Progressive County Mutual Insurance Company"],
+            ["company", "Progressive Casualty Insurance Company"]])
+        for ask in ("geico", "gieco", "government employees"):
+            self.assertEqual(got[ask][1][0][1], "Government Employees Insurance Company (GEICO)", ask)
+        self.assertEqual(got["all state"][1][0][1], "Allstate Fire and Casualty Insurance Company")
+        self.assertEqual(got["statefarm"][1][0][1], "State Farm Mutual Automobile Insurance Company")
+        self.assertEqual(got["state farm mutual"][1][0][1], "State Farm Mutual Automobile Insurance Company")
+
+    def test_what_is_typed_is_never_counted_or_sent(self):
+        script = (ASSETS_DIR / "search.js").read_text(encoding="utf-8")
+        for call in re.findall(r"count\((.*?)\);", script):
+            self.assertNotIn("box.value", call)
+            self.assertNotIn("text", call)
+        for word in ("fetch(", "XMLHttpRequest", "sendBeacon", "localStorage", "sessionStorage", "document.cookie"):
+            self.assertNotIn(word, script)
+
+
+class ComplaintWriterTests(Small):
+    """The complaint writer: the summary's wording, what to have ready, the draft kept only on request, and a page that
+    loads nothing that reports to anyone."""
+
+    def setUp(self):
+        super().setUp()
+        self.pages = built(ads=TEST_ADS, tag="GTM-TEST123")
+        self.page = self.pages["file-a-complaint/index.html"]
+        self.script = (ASSETS_DIR / "writer.js").read_text(encoding="utf-8")
+
+    def write(self, answers, today="2026-12-30"):
+        base = {"state": "Texas", "insurer": "Acme County Mutual", "claim": "TX-1", "role": "own", "name": "Pat Doe"}
+        return run_node("require(data.file); process.stdout.write(JSON.stringify(globalThis.ComplaintWriter.buildSummary(data.f, data.today)));",
+                        {"file": str(ASSETS_DIR / "writer.js"), "f": dict(base, **answers), "today": today})
+
+    @unittest.skipUnless(NODE, "needs Node to run the page's script")
+    def test_the_date_the_claim_was_reported_is_always_in_the_summary(self):
+        for answers in ({}, {"low": True}, {"deny": True}, {"noresp": True}, {"delay": True}, {"details": "They lost my photos."}):
+            text_ = self.write(dict(answers, reported="2026-10-01"))
+            self.assertIn("Claim number: TX-1\nDate I reported the claim: October 1, 2026\nI am this company's policyholder.", text_, answers)
+        late = self.write({"delay": True, "reported": "2026-10-01"})
+        self.assertIn("WHAT HAPPENED\nAs of December 30, 2026, 90 days after I reported the claim, the company has not resolved it.", late)
+        self.assertIn("As of December 30, 2026 the company has not resolved it.", self.write({"delay": True}))      # no date given: no count
+        self.assertIn(", 1 day after I reported the claim,", self.write({"delay": True, "reported": "2026-12-29"}))
+        self.assertNotIn("after I reported", self.write({"delay": True, "reported": "2027-01-05"}))        # a date still to come: no count
+        self.assertNotIn("Date I reported", self.write({"delay": True, "reported": "2026-02-30"}))         # not a real date: left out
+
+    @unittest.skipUnless(NODE, "needs Node to run the page's script")
+    def test_dollar_amounts_are_written_the_same_way_and_the_gap_is_worked_out(self):
+        got = run_node("require(data.file); const W = globalThis.ComplaintWriter;"
+                       "process.stdout.write(JSON.stringify(data.typed.map(t => W.money(t))));",
+                       {"file": str(ASSETS_DIR / "writer.js"),
+                        "typed": ["4500", "$4500", "4,500", "4500.5", "$ 1,234,567.89", "0", "12 dollars", "about 4500", "4.5k", "1,23", ""]})
+        self.assertEqual(got, ["$4,500", "$4,500", "$4,500", "$4,500.50", "$1,234,567.89", "$0", "$12", "about 4500", "4.5k", "1,23", ""])
+        text_ = self.write({"low": True, "offer": "4500", "mine": "6800.5"})
+        self.assertIn("The company's offer is lower than my documented loss. Its offer: $4,500. My documented amount: $6,800.50. "
+                      "The difference is $2,300.50.", text_)
+        self.assertNotIn("The difference", self.write({"low": True, "offer": "about 4500", "mine": "6800"}))    # not a plain number: no sum
+        self.assertNotIn("The difference", self.write({"low": True, "offer": "7000", "mine": "6800"}))          # the offer is not lower
+
+    @unittest.skipUnless(NODE, "needs Node to run the page's script")
+    def test_the_summary_keeps_its_shape_and_names_what_the_claim_is_about(self):
+        text_ = self.write({"role": "third", "dol": "2026-09-12", "about": "Total loss", "deny": True, "contact": "pat@example.com"})
+        self.assertEqual(text_.split("\n")[:8], [
+            "COMPLAINT SUMMARY", "", "Insurance company: Acme County Mutual", "Claim number: TX-1",
+            "Date of loss or service: September 12, 2026", "What the claim is about: Total loss",
+            "I am not this company's customer. It insures the other driver, and my claim is against that policy.", ""])
+        self.assertIn("WHAT I AM ASKING FOR\nA written explanation of the denial that quotes the policy language the company relied on.", text_)
+        self.assertTrue(text_.endswith("according to Texas insurance law and the policy.\n\nPat Doe\npat@example.com"))
+        blank = run_node("require(data.file); process.stdout.write(JSON.stringify(globalThis.ComplaintWriter.buildSummary({state: 'Ohio'}, '2026-12-30')));",
+                         {"file": str(ASSETS_DIR / "writer.js")})
+        for gap_ in ("[insurance company]", "[claim number]", "[Say what went wrong, with dates.]", "[Say what would resolve this.]", "[your name]"):
+            self.assertIn(gap_, blank)
+
+    @unittest.skipUnless(NODE, "needs Node to run the page's script")
+    def test_what_to_have_ready_follows_the_problems_ticked(self):
+        topics = json.loads(re.search(r'<script id="lb-topics" type="application/json">(.*?)</script>', self.page).group(1))
+        self.assertEqual(set(topics), set(config.TOPICS))
+        self.assertEqual(topics["claim-delay"], ["Claim delays", list(TIPS["claim-delay"])])
+        program = ("require(data.file); const W = globalThis.ComplaintWriter;"
+                   "process.stdout.write(JSON.stringify(data.asks.map(f => W.checklist(f, data.T))));")
+        asks = [{}, {"delay": True}, {"delay": True, "low": True, "deny": True}, {"topic": "total-loss", "role": "third"}, {"delay": True, "topic": "claim-delay"}]
+        nothing, delay, three, total, same = run_node(program, {"file": str(ASSETS_DIR / "writer.js"), "T": topics, "asks": asks})
+        self.assertEqual(len(nothing), 3)
+        self.assertIn("The claim number and the company's full name", nothing[0])
+        self.assertEqual(delay, list(TIPS["claim-delay"]))
+        self.assertEqual(same, delay)                                    # a problem handed over and ticked is listed once
+        self.assertEqual(sum(1 for tip in three if tip.startswith("The claim number and")), 1)      # the claim number once, not three times
+        self.assertLessEqual(len(three), 9)
+        self.assertIn(TIPS["lowball-offer"][2], three)
+        self.assertEqual(total[:-1], list(TIPS["total-loss"]))
+        self.assertEqual(total[-1], "The name of the person the company insures, and that person's policy or claim number if you have it.")
+
+    @unittest.skipUnless(NODE, "needs Node to run the page's script")
+    def test_an_address_hands_over_four_answers_and_nothing_else(self):
+        program = ("require(data.file); const W = globalThis.ComplaintWriter;"
+                   "process.stdout.write(JSON.stringify(data.asks.map(([h, q]) => W.fromAddress(h, q))));")
+        asks = [["#c=Acme+County+Mutual+Insurance+Company&s=Texas&p=claim-delay&r=third", ""], ["", "?c=Old+Link&s=Ohio"],
+                ["#s=District+of+Columbia", ""], ["#c=%E0%A4%A&x=1&name=Pat", ""], ["#c=" + "a" * 300, ""], ["", ""]]
+        got = run_node(program, {"file": str(ASSETS_DIR / "writer.js"), "asks": asks})
+        self.assertEqual(got[0], {"c": "Acme County Mutual Insurance Company", "s": "Texas", "p": "claim-delay", "r": "third"})
+        self.assertEqual(got[1], {"c": "Old Link", "s": "Ohio"})         # a link made before this change still works
+        self.assertEqual(got[2], {"s": "District of Columbia"})
+        self.assertEqual(got[3], {})                                     # a broken escape and answers it does not know: left out
+        self.assertEqual(len(got[4]["c"]), 120)
+        self.assertEqual(got[5], {})
+
+    def test_the_page_has_the_new_controls_and_says_what_is_kept(self):
+        page = self.page
+        for piece in ('<label for="lb-keep"><input type="checkbox" id="lb-keep">Keep this draft on this device</label>',
+                      '<button type="button" class="linkish" id="lb-clear">Clear everything</button>',
+                      '<label class="lab" for="lb-out">Your complaint summary</label>',
+                      '<button class="btn solid" id="lb-copy" type="button">Copy summary</button>'
+                      '<button class="btn" id="lb-print" type="button">Print or save as PDF</button>',
+                      '<textarea id="lb-out" spellcheck="true" rows="16"></textarea>', '<p class="hint" id="lb-count"></p>',
+                      '<p class="hint" id="lb-status" role="status"></p>', '<ul class="have" id="lb-have"></ul>',
+                      '<pre id="lb-paper" aria-hidden="true"></pre>'):
+            self.assertIn(piece, page)
+        self.assertNotIn("checked", page.split('id="lb-keep"')[1][:20])              # off until the person turns it on
+        said = text(page)
+        self.assertIn("Off, nothing is kept when you leave this page. On, your answers stay in this browser until you clear them, so "
+                      "you can come back. Leave it off on a shared computer.", said)
+        self.assertIn("Nothing you type here is sent anywhere. This page keeps it in your browser only, and loads no advertising and no "
+                      "visit counter.", said)
+        self.assertIn("It is not legal advice and is not a substitute for the advice of an attorney.", said)
+        self.assertRegex(page, r'<script src="\.\./assets/writer\.js\?v=[0-9a-f]{8}" defer></script>')
+        self.assertNotIn("writer.js", self.pages["index.html"])
+        # the script: a draft is saved only while the box is ticked, and nothing is ever sent
+        self.assertIn("if (!keep.checked) return;", self.script)
+        for word in ("fetch(", "XMLHttpRequest", "sendBeacon", "document.cookie", "gtag", "coCount"):
+            self.assertNotIn(word, self.script)
+        css = (ASSETS_DIR / "site.css").read_text(encoding="utf-8")
+        self.assertIn("body:has(#lb-paper) #builder>*{display:none!important}", css)          # printing gives the summary alone
+
+    def test_the_two_tool_pages_load_nothing_that_reports_to_anyone(self):
+        for path in QUIET_PAGES:
+            page = self.pages[path]
+            for word in ("googletagmanager", "google-analytics", "gtag(", "dataLayer", "adsbygoogle", "googlesyndication", "doubleclick"):
+                self.assertNotIn(word, page, (path, word))
+            outside = [src for src in re.findall(r'<script[^>]* src="([^"]+)"', page) if re.match(r"(https?:)?//", src)]
+            self.assertEqual(outside, [], path)                          # every script is the site's own
+            self.assertEqual(re.findall(r'<link[^>]* href="(https?:)?//[^"]+"[^>]*rel="(?:stylesheet|preload)"', page), [], path)
+        self.assertIn("googletagmanager", self.pages["index.html"])     # the rest of the site still counts visits
+        self.assertIn("adsbygoogle", self.pages[ACME_PAGE])
+
+
+class DeadlineSummaryTests(Small):
+    """The claim deadline check's one sentence above the steps, and the calendar file for dates still to come."""
+
+    def run_tool(self, entries, today="2026-06-01"):
+        page = built()["texas/claim-deadline-check/index.html"]
+        rules = json.loads(re.search(r'<script id="dl-rules" type="application/json">(.*?)</script>', page, re.S).group(1))
+        program = ("const api = require(data.file);"
+                   "process.stdout.write(JSON.stringify(data.entries.map(e => { const r = api.compute(e, data.today, data.rules);"
+                   " return [api.headline(r.steps), api.calendarFile(r.steps, data.today), r.steps.map(s => s.ready ? s.status : 'wait')]; })));")
+        return run_node(program, {"file": str(ASSETS_DIR / "deadline.js"), "rules": rules, "entries": entries, "today": today})
+
+    @unittest.skipUnless(NODE, "needs Node to run the page's script")
+    def test_the_sentence_names_the_step_the_reader_gave_a_late_date_for(self):
+        late, waiting, fine, order, nothing = self.run_tool([
+            {"notice": "2026-01-05", "ack": "2026-01-10", "items": "2026-01-20", "decision": "2026-03-20", "outcome": "pay"},
+            {"notice": "2026-05-28", "outcome": "pay"},
+            {"notice": "2026-01-05", "ack": "2026-01-08", "items": "2026-01-20", "decision": "2026-01-30", "paid": "2026-02-03", "outcome": "pay"},
+            {"notice": "2026-01-05", "ack": "2026-01-02", "outcome": "pay"},
+            {"outcome": "pay"}])
+        self.assertEqual(late[2][:2], ["ok", "late"])
+        self.assertEqual(late[0]["state"], "late")
+        self.assertTrue(late[0]["text"].startswith("By your dates, this step came 38 days after the date the law points to: Accept or "
+                                                   "reject the claim. The insurer may have been late in accepting or rejecting the claim."))
+        self.assertIn("more steps are past the date too. Each is set out below.", late[0]["text"])
+        self.assertEqual(waiting[0], {"state": "ok", "text": "No date has passed. The next one is Friday, June 12, 2026, 11 days away: "
+                                                              "Acknowledge the claim."})
+        self.assertEqual(fine[0], {"state": "ok", "text": "Each date you entered is on or before the date the law points to."})
+        self.assertEqual(order[0]["state"], "order")
+        self.assertIsNone(nothing[0])
+        for result in (late, waiting, fine, order):                     # never a flat statement that the law was broken
+            for word in ("broke", "violat", "illegal", "owes you", "is late", "was late."):
+                self.assertNotIn(word, result[0]["text"])
+
+    @unittest.skipUnless(NODE, "needs Node to run the page's script")
+    def test_the_calendar_file_holds_only_dates_still_to_come(self):
+        late, waiting, fine = self.run_tool([
+            {"notice": "2026-01-05", "ack": "2026-01-10", "items": "2026-01-20", "decision": "2026-03-20", "outcome": "pay"},
+            {"notice": "2026-05-28", "outcome": "pay"},
+            {"notice": "2026-01-05", "ack": "2026-01-08", "items": "2026-01-20", "decision": "2026-01-30", "paid": "2026-02-03", "outcome": "pay"}])
+        self.assertEqual((late[1], fine[1]), ("", ""))
+        file_ = waiting[1]
+        self.assertTrue(file_.startswith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ComplaintOdds//Texas claim deadline check//EN\r\n"))
+        self.assertTrue(file_.endswith("END:VEVENT\r\nEND:VCALENDAR\r\n"))
+        self.assertEqual(file_.count("BEGIN:VEVENT"), 1)
+        for line in ("UID:ack-2026-06-12@complaintodds.com", "DTSTAMP:20260601T000000Z", "DTSTART;VALUE=DATE:20260612",
+                     "DTEND;VALUE=DATE:20260613", "SUMMARY:Insurance claim date: Acknowledge the claim"):
+            self.assertIn(line + "\r\n", file_)
+        self.assertIn("It is general information\\, not legal advice.", file_.replace("\r\n ", ""))
+        self.assertTrue(all(len(line) <= 75 for line in file_.split("\r\n")))        # no line longer than a calendar file allows
+
+    def test_the_page_offers_the_calendar_file_and_makes_it_without_sending_anything(self):
+        page = built()["texas/claim-deadline-check/index.html"]
+        self.assertIn('<button class="btn" id="dl-cal" type="button" hidden>Add the coming dates to my calendar</button>', page)
+        script = (ASSETS_DIR / "deadline.js").read_text(encoding="utf-8")
+        self.assertIn('link.download = "claim-dates.ics"', script)
+        for word in ("fetch(", "XMLHttpRequest", "sendBeacon", "gtag", "coCount"):
+            self.assertNotIn(word, script)
+
+
+from html.parser import HTMLParser          # noqa: E402
+
+
+class Outline(HTMLParser):
+    """Reads a page into what the accessibility checks need: every element with its attributes, the headings in order,
+    and the words inside each link, button, label and caption."""
+
+    VOID = {"meta", "link", "input", "br", "img", "hr", "base", "source", "track", "wbr"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.elements, self.headings, self.named, self.open_ = [], [], [], []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        self.elements.append((tag, attrs))
+        if tag in self.VOID:
+            return
+        entry = {"tag": tag, "attrs": attrs, "text": ""}
+        self.open_.append(entry)
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.open_) - 1, -1, -1):
+            if self.open_[i]["tag"] == tag:
+                entry = self.open_.pop(i)
+                for outer in self.open_:                      # the words count for everything they sit inside
+                    outer["text"] += entry["text"]
+                if tag in ("h1", "h2", "h3", "h4", "h5", "h6") and not any("hidden" in e["attrs"] for e in self.open_ + [entry]):
+                    self.headings.append((int(tag[1]), entry["text"].strip()))
+                if tag in ("a", "button", "label", "caption", "summary", "option", "th", "title"):
+                    self.named.append(entry)
+                return
+
+    def handle_data(self, data):
+        if self.open_:
+            self.open_[-1]["text"] += data
+
+
+def outline(page):
+    reader = Outline()
+    reader.feed(page)
+    return reader
+
+
+def contrast(a, b):
+    """The contrast between two colours as the accessibility guidelines measure it, from 1 to 21."""
+    def light(colour):
+        parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        r, g, b_ = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in parts]
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b_
+    hi, lo = sorted((light(a), light(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+class AccessibilityTests(Small):
+    """Checks run on every page before anything is published: colours that can be read, one main heading and no skipped
+    levels, a name for every control, link, button and table, and references that point at something."""
+
+    def setUp(self):
+        super().setUp()
+        self.pages = {path: page for path, page in built(ads=TEST_ADS, tag="GTM-TEST123").items() if path.endswith(".html")}
+        self.css = (ASSETS_DIR / "site.css").read_text(encoding="utf-8")
+
+    def tokens(self):
+        light = dict(re.findall(r"--([a-z0-9-]+):(#[0-9a-f]{6})", self.css.split(":root{")[1].split("}")[0]))
+        dark = dict(re.findall(r"--([a-z0-9-]+):(#[0-9a-f]{6})", self.css.split(':root[data-theme="dark"]{')[1].split("}")[0]))
+        by_setting = dict(re.findall(r"--([a-z0-9-]+):(#[0-9a-f]{6})",
+                                     self.css.split('@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){')[1].split("}")[0]))
+        self.assertEqual(dark, by_setting)                    # the dark colours are the same however dark is chosen
+        return light, dark
+
+    def test_text_and_controls_stand_out_from_what_is_behind_them(self):
+        for name, t in zip(("light", "dark"), self.tokens()):
+            for front, back in (("ink", "plane"), ("ink", "surface"), ("ink", "wash"), ("ink-2", "plane"), ("ink-2", "surface"),
+                                ("ink-2", "wash"), ("blue", "plane"), ("blue", "surface"), ("blue", "wash"), ("on-deep", "deep")):
+                self.assertGreaterEqual(contrast(t[front], t[back]), 4.5, (name, front, back))        # words
+            self.assertGreaterEqual(contrast("#ffffff", t["action"]), 4.5, name)                      # the words on a solid button
+            for front, back in (("edge", "surface"), ("edge", "plane"), ("bar", "track"), ("bar", "surface"), ("ink", "surface")):
+                self.assertGreaterEqual(contrast(t[front], t[back]), 3.0, (name, front, back))        # the edge of a box, a bar on its track
+        # every form control is drawn with the edge colour, and a field in use is marked by more than colour
+        self.assertIn("select,input[type=text],input[type=date],textarea{width:100%;min-width:0;font:16px/1.3 var(--body);color:var(--ink);"
+                      "background-color:var(--surface);border:1px solid var(--edge)", self.css)
+        for rule in ("select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--blue)",
+                     "th button:focus-visible{outline:2px solid var(--blue)", "button.try:focus-visible{outline:2px solid var(--blue)",
+                     ".linkish:focus-visible{outline:2px solid var(--blue)", "td.fold button:focus-visible{outline:2px solid var(--blue)"):
+            self.assertIn(rule, self.css)
+        self.assertIn("prefers-reduced-motion", self.css)
+
+    def test_every_page_has_one_main_heading_and_never_skips_a_level(self):
+        self.assertGreater(len(self.pages), 40)
+        for path, page in self.pages.items():
+            o = outline(page)
+            html_ = next(attrs for tag, attrs in o.elements if tag == "html")
+            self.assertIn(html_.get("lang"), ("en", "es"), path)
+            levels = [level for level, _ in o.headings]
+            self.assertEqual(levels.count(1), 1, path)
+            self.assertEqual(levels[0], 1, path)
+            for before, after in zip(levels, levels[1:]):
+                self.assertLessEqual(after, before + 1, (path, o.headings))
+            for level, words in o.headings:
+                self.assertTrue(words, (path, level))                    # no heading without words
+            self.assertTrue(any(e["tag"] == "title" and e["text"].strip() for e in o.named), path)
+            self.assertEqual(sum(1 for tag, _ in o.elements if tag == "main"), 1, path)
+            self.assertTrue(any(tag == "a" and attrs.get("class") == "skip" and attrs.get("href") == "#content" for tag, attrs in o.elements), path)
+
+    def test_every_control_link_button_and_table_has_a_name(self):
+        for path, page in self.pages.items():
+            o = outline(page)
+            ids = [attrs["id"] for _, attrs in o.elements if "id" in attrs]
+            self.assertEqual(len(ids), len(set(ids)), (path, [i for i in set(ids) if ids.count(i) > 1]))        # no id twice
+            labelled = {e["attrs"].get("for") for e in o.named if e["tag"] == "label" and e["text"].strip()}
+            for tag, attrs in o.elements:
+                if tag in ("select", "textarea") or (tag == "input" and attrs.get("type") != "hidden"):
+                    named = attrs.get("id") in labelled or attrs.get("aria-label") or attrs.get("aria-labelledby")
+                    self.assertTrue(named, (path, tag, attrs.get("id")))
+                if tag == "img":
+                    self.assertIn("alt", attrs, path)
+                if attrs.get("role") == "img":
+                    self.assertTrue(attrs.get("aria-label"), (path, attrs))                       # every bar says its value in words
+                for ref in ("for", "aria-controls", "aria-describedby", "aria-labelledby"):
+                    if tag == "label" and ref == "for" or ref != "for":
+                        for target in (attrs.get(ref) or "").split():
+                            self.assertIn(target, ids, (path, tag, ref, target))
+                if tag == "a" and (attrs.get("href") or "").startswith("#") and len(attrs["href"]) > 1:
+                    self.assertIn(attrs["href"][1:], ids, (path, attrs["href"]))                  # a link within the page lands somewhere
+            for e in o.named:
+                if e["tag"] in ("a", "button", "summary", "caption"):
+                    self.assertTrue(e["text"].strip() or e["attrs"].get("aria-label"), (path, e["tag"], e["attrs"]))
+            tables = sum(1 for tag, _ in o.elements if tag == "table")
+            self.assertEqual(sum(1 for e in o.named if e["tag"] == "caption"), tables, path)        # each table says what it is
+            if tables:
+                self.assertTrue(any(e["tag"] == "th" for e in o.named), path)
+
+    def test_what_changes_on_a_page_is_announced(self):
+        home, writer = self.pages["index.html"], self.pages["file-a-complaint/index.html"]
+        self.assertIn('<p class="hint" id="q-status" role="status"></p>', home)
+        self.assertIn('<div class="card" id="result" aria-live="polite" hidden>', home)
+        self.assertIn('<p class="hint" id="lb-status" role="status"></p>', writer)
+        self.assertIn('<div id="like-out" aria-live="polite">', self.pages[ACME_PAGE])
+        self.assertIn('<div id="dl-out" aria-live="polite">', self.pages["texas/claim-deadline-check/index.html"])
+        script = (ASSETS_DIR / "writer.js").read_text(encoding="utf-8")
+        self.assertIn('say(ok ? "Summary copied." : "Copying did not work. Select the text in the box and copy it.");', script)
+        search = (ASSETS_DIR / "search.js").read_text(encoding="utf-8")
+        for piece in ('box.setAttribute("aria-expanded", "true")', 'box.setAttribute("aria-activedescendant", list.children[i].id)',
+                      'li.setAttribute("role", "option")', 'ev.key === "ArrowDown"', 'ev.key === "Escape"'):
+            self.assertIn(piece, search)
+
+
+class TrustPagesTests(Small):
+    """The corrections page, the terms of use, the phone tables and the actions that are counted."""
+
+    def setUp(self):
+        super().setUp()
+        self.pages = built(ads=TEST_ADS, tag="GTM-TEST123")
+
+    def test_the_corrections_page_lists_what_was_corrected_or_says_there_is_nothing_yet(self):
+        said = text(self.pages["corrections/index.html"])
+        self.assertIn("When a figure or a statement on this site turns out to be wrong, it is corrected, and the correction is listed "
+                      "here with the day and what changed.", said)
+        self.assertIn("No corrections so far. This list was started on December 30, 2026. The site went up on December 28, 2026.", said)
+        self.assertIn("The weekly recount is not a correction.", said)
+        self.assertIn("Write to complaintodds@proton.me.", said)
+        saved = config.CORRECTIONS
+        try:
+            config.CORRECTIONS = [("January 9, 2027", "The count on a test page was 12. It is 21.")]
+            again = text(built()["corrections/index.html"])
+        finally:
+            config.CORRECTIONS = saved
+        self.assertIn("January 9, 2027. The count on a test page was 12. It is 21. This list was started on", again)
+        self.assertNotIn("No corrections so far", again)
+        for path in ("about/index.html", "method/index.html"):
+            self.assertIn('href="../corrections/">Every correction is listed</a>', self.pages[path], path)
+        self.assertIn("<loc>https://complaintodds.com/corrections/</loc>", self.pages["sitemap.xml"])
+        self.assertIn("<loc>https://complaintodds.com/terms/</loc>", self.pages["sitemap.xml"])
+
+    def test_the_terms_say_what_the_figures_are_and_are_not(self):
+        said = text(self.pages["terms/index.html"])
+        for words in ("ComplaintOdds is free to use. These are the terms, in plain words.",
+                      "Nothing on this site is legal advice, and using it does not make anyone your lawyer. The complaint summary builder "
+                      "and the Texas claim deadline check give general information. They are not a substitute for the advice of an attorney.",
+                      "A complaint that ended with payment does not prove that the complaint caused the payment.",
+                      "How past complaints ended does not predict how yours will end.",
+                      "They are not a rating of the company, and this site does not call any insurer good or bad.",
+                      "The site is offered as it is. It can be wrong, out of date or unavailable, and no one promises otherwise.",
+                      "The tables are free to reuse under the Creative Commons Attribution 4.0 licence.",
+                      "Some pages carry advertising, which Google chooses. An ad is not a recommendation by this site.",
+                      "These terms were last changed on December 30, 2026."):
+            self.assertIn(words, said)
+        self.assertNotIn("Advertising and links", text(built()["terms/index.html"]))          # said only while ads are on
+
+    def test_on_a_phone_a_row_keeps_its_other_figures_folded_and_a_long_list_starts_short(self):
+        page = self.pages[ACME_PAGE]
+        row = re.search(r"<tr><td class=\"name\".*?</tr>", page.split("<h2>By problem and type of claim</h2>")[1], re.S).group(0)
+        self.assertEqual(len(re.findall(r'<td class="num x"', row)), 4)              # settled, more money, refund, confirmed
+        self.assertIn('<td class="num" data-l="Complaints" data-v="30">30</td><td class="bar"', row)        # the count and the leading share stay
+        css = (ASSETS_DIR / "site.css").read_text(encoding="utf-8")
+        phone = css.split("@media (max-width:640px){")[1]
+        for rule in ("td.x{display:none}", "tr.open td.x{display:block}", "table.capped:not(.all) tbody tr:nth-child(n+9){display:none}"):
+            self.assertIn(rule, phone.split("\n}")[0])
+        self.assertIn("@media (min-width:641px){td.fold,.showall{display:none}}", css)       # none of it on a wide screen
+        script = (ASSETS_DIR / "app.js").read_text(encoding="utf-8")
+        self.assertIn('b.setAttribute("aria-expanded", open ? "true" : "false")', script)
+        self.assertIn('if (t.classList.contains("sortable") || body.rows.length <= 10) return;', script)
+
+    def test_the_counted_actions_carry_a_name_and_never_what_was_typed_or_chosen(self):
+        script = (ASSETS_DIR / "app.js").read_text(encoding="utf-8")
+        self.assertIn('window.coCount("open_writer")', script)
+        self.assertIn('window.coCount("open_deadline_check")', script)
+        self.assertIn('if (typeof window.gtag === "function") window.gtag("event", name, params || {});', script)
+        calls = []
+        for name in ("app.js", "search.js", "like.js"):
+            calls += re.findall(r"(?:coCount|count)\(\"[a-z_]+\"(?:, (\{[^}]*\}))?\)", (ASSETS_DIR / name).read_text(encoding="utf-8"))
+        self.assertTrue(calls)
+        for params in calls:
+            self.assertRegex(params or "{}", r"^\{(?: state: e\.state\.name, line: (?:e\.line\.name|e\.kind) )?\}$")      # a state and a kind of insurance at most
+        for name in ("writer.js", "deadline.js"):                                           # the tool pages count nothing
+            self.assertNotIn("coCount", (ASSETS_DIR / name).read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

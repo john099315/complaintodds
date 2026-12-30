@@ -6,6 +6,13 @@ SITE_NAME = "ComplaintOdds"
 SITE_URL = os.environ.get("SITE_URL", "https://complaintodds.com").rstrip("/")
 CONTACT_EMAIL = "complaintodds@proton.me"     # printed for corrections and press
 WHO_RUNS = "Run by Kevin John, built with an AI coding assistant."      # the About page only; no other page names a person
+# Every correction made to a figure or to a statement about a state's records or rules, newest first, as
+# (the day it was corrected, what was wrong and what it says now). The weekly recount is not a correction.
+# CORRECTIONS_SINCE is the day this list was started. The corrections page prints both.
+CORRECTIONS = []
+CORRECTIONS_SINCE = "December 30, 2026"
+SITE_SINCE = "December 28, 2026"
+TERMS_DATE = "December 30, 2026"            # the day the terms of use last changed
 # The tables and counts this site makes are free to reuse with credit. The records behind them belong to the states.
 LICENSE_NAME = "Creative Commons Attribution 4.0 licence"
 LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/"
@@ -423,6 +430,27 @@ STATES = OrderedDict([
                                      "policy-service", "misrepresentation"], "fixed"),
         "phrases": {"fixed": "ended with a refund, the cash value paid, or the policy restored"},
         "segment_title": "Who filed",
+        # "Complaints like yours" on an insurer's page asks two things: what happened, and this. Each group of the
+        # who-filed table is offered as the reader would say it, with the complaint writer's word for who is filing
+        # ("" where the writer has none). A group missing here is offered under its own name.
+        "like": {
+            "question": "You are",
+            "any": "Anyone who filed",
+            "options": {
+                "Policyholders": ("The company's policyholder", "own"),
+                "Third parties, claiming against someone else's insurer": ("Not its customer. My claim is against someone it insures", "third"),
+                "Relatives of the policyholder": ("A relative of the policyholder", "family"),
+                "Attorneys": ("An attorney for the person with the claim", ""),
+                "Public adjusters": ("A public adjuster", ""),
+                "Lienholders": ("A lienholder, such as the lender on a car", ""),
+                "Doctors, hospitals and other providers": ("A doctor's office, hospital or other provider", ""),
+                "Billing services, filing for providers": ("A billing service, filing for a provider", ""),
+                "Beneficiaries": ("A beneficiary", ""),
+            },
+            # the two parts of the leading measure, given beside it so the reader sees what the one figure adds up
+            "parts": ("more", "settled"),
+            "parts_note": "Claim settled is the state's label. Its file does not say what the label covers.",
+        },
         "min_company": 40, "rank_floor": 150, "min_topic": 150, "min_topic_page": 300, "min_topic_company": 25,
         # A second Texas file: the complaints the state confirmed against each company in a year, and the company's
         # policies in force at the end of that year. Only auto and home are used. For health and for life and
@@ -441,7 +469,8 @@ STATES = OrderedDict([
         },
         "plain": [
             ("Settled or more money paid or due", "Either of the next two. This is the figure these pages lead with."),
-            ("Claim settled", "The state closed the complaint with its label Claim Settled."),
+            ("Claim settled", "The state closed the complaint with its label Claim Settled. Its file does not say what the "
+             "label covers, such as how much was paid."),
             ("More money paid or due", "After the complaint the company paid more, or the state expected it to."),
             ("Refund or policy restored", "The complaint ended with a premium refund, a policy's cash value paid out, a rate "
              "problem fixed, or a cancelled or dropped policy put back."),
@@ -449,7 +478,9 @@ STATES = OrderedDict([
              "The pages also say this as: the state found the company in the wrong."),
         ],
         "definitions": [
-            ("Claim settled", "Texas closed the complaint with the label Claim Settled."),
+            ("Claim settled", "Texas closed the complaint with the label Claim Settled. The state's file describes that "
+             "column only as a brief description of how the complaint was resolved, and does not define the label. It does not "
+             "show how much was paid or whether the person who complained was satisfied."),
             ("More money paid or due", "Texas closed the complaint with the label Additional Monies Received or Additional Payment "
              "Expected. Other sites may count only money already received, so their figure can be lower."),
             ("Settled or more money paid or due", "Either of the two measures above. A complaint with both is counted once."),
@@ -682,6 +713,16 @@ STATES = OrderedDict([
         "primary_phrase": "ended with money recovered for the person who complained",
         "title_phrase": "recovered money",
         "segment_title": "Type of coverage",
+        "like": {
+            "question": "The claim is under",
+            "any": "Any coverage",
+            "options": {
+                "Liability, a claim against another driver's policy": ("Another driver's liability coverage", "third"),
+                "Collision": ("My own collision coverage", "own"),
+                "Comprehensive": ("My own comprehensive coverage", "own"),
+            },
+            "parts": (), "parts_note": "",
+        },
         "min_company": 30, "min_topic": 60, "min_topic_page": 100, "min_topic_company": 10,
         "plain": [
             ("Money recovered", "The state recorded a dollar amount that came back to the person who complained."),

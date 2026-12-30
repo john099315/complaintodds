@@ -30,7 +30,11 @@ so a bad download never replaces good pages.
 - `odds/tips.py` — for each problem page, the few general points on what to put in a complaint about it.
 - `odds/render.py` — every page template. Besides the ledgers, each state gets three question pages:
   `does-a-complaint-work/`, `how-long-does-a-complaint-take/` and `what-happens-after-you-file/`.
-- `assets/` — the stylesheet, the page script, and `deadline.js`, the script of the claim deadline check.
+- `assets/` — the stylesheet and five scripts. `app.js` is on every page: the list of a page's parts, the state
+  menu, tooltips, sortable tables and the phone tables. Each of the others is loaded only by the page that needs it:
+  `search.js` (the home page's insurer search), `like.js` ("complaints like yours" on an insurer's page),
+  `writer.js` (the complaint writer) and `deadline.js` (the claim deadline check). Each keeps its logic in one named
+  object (`InsurerSearch`, `ComplaintsLike`, `ComplaintWriter`, `ClaimDeadlines`) so the tests can run it in Node.
 - `odds/config.py` also holds `WHO_RUNS`, the one sentence on the About page that names a person, and the licence
   under which the site's tables may be reused (`LICENSE_NAME`, `LICENSE_URL`). The records behind the tables belong
   to the states.
@@ -202,12 +206,80 @@ ended, problem by problem beside policyholders' complaints, year by year and ins
 - A state gets the page when its entry in `odds/config.py` has a `deadlines` block, which also lists every page
   the tool was read from. Only Texas has one.
 
+## An insurer's page: figures, actions, complaints like yours
+
+Under the opening sentence an insurer's page has two buttons (the complaint writer, with the company filled in, and
+the claim deadline check on Texas auto and home pages only), then up to four cards: what the leading share is made
+of, how long complaints took, complaints per policy or the share the state confirmed, and the rank.
+
+- For Texas the first card gives "more money paid or due" beside "claim settled", and a line says that Claim Settled
+  is the state's label and its file does not say what the label covers. That was checked against the column
+  descriptions of the state's file on December 30, 2026: "How resolved" is described only as a brief description of
+  how the complaint was resolved.
+- "Complaints like yours" asks what happened and who filed (Texas) or which coverage (Connecticut). The page carries
+  whole-number counts for the company and for the whole line, by problem, by group, and by the two together
+  (`Site.like_data`). `like.js` works out the shares. Fewer than 20 matching complaints: no percentage, and the same
+  problem from everyone who filed is shown instead where that has enough.
+- The two-way counts come from `odds/shape.py`, which now keeps who-filed-by-problem for each company as well as
+  for each line.
+- The answers go on to the complaint writer after the `#` of its address (`#c=...&s=...&p=...&r=...`). A browser does
+  not send that part of an address to any server, so which insurer someone is writing about is recorded nowhere.
+
+## The insurer search
+
+The home page has one search box in place of three menus. `search.js` matches what is typed against every insurer
+with a page: its legal name, the name it is sold under, the state's other spellings, the insurers that sell through
+several companies, and the states by name.
+
+- A slip of the keyboard is forgiven (one in a word of four letters or more, two from nine letters), and so is a
+  missing or extra space. Short forms people type are listed in `ALIASES` at the top of the script. Add one only
+  after checking, with the real records, that it finds something.
+- The result gives the insurer's figures, its share for three common problems (delay, denial, low offer) and two
+  buttons. Nothing found: the reason (the complaint floor, another state, a different legal name), each state's
+  figures for all insurers, the complaint writer and the state menu.
+- Where two states' figures stand side by side the page says they cannot be compared (`APART` in `odds/render.py`),
+  and the method page says why.
+
+## The complaint writer and the deadline check
+
+- `writer.js`: the date the claim was reported is always in the summary; dollar amounts are written one way and the
+  gap between the offer and the documented amount is worked out; the summary is in a box that can be edited; it can
+  be copied or printed alone; a list says what to have ready, from `odds/tips.py`.
+- A draft is kept in the browser only while "Keep this draft on this device" is ticked. It is off to begin with.
+- `deadline.js` now opens with one sentence saying where the reader's dates stand, worded with the same care as the
+  steps ("may have been late", never "was late"), and offers a calendar file for dates still to come.
+- These two pages are built with `quiet=True`: no visit counter and no advertising code. They are the pages where
+  people type about their own claim. So nothing done inside them can be counted, by design.
+
+## What is counted beyond page views
+
+`window.coCount` in `app.js` sends an event name and, at most, a state and a kind of insurance: `lookup` (an insurer
+chosen in the search), `lookup_none` (a search found nothing), `like_yours` (the questions were used), `open_writer`
+and `open_deadline_check` (a link to a tool was followed). What was typed or answered is never sent. The tests check
+the parameters of every call.
+
+## Corrections and terms
+
+`/corrections/` prints `CORRECTIONS` from `odds/config.py`, newest first, or says there are none. Add an entry
+whenever a figure or a statement about a state's records or rules was wrong. The weekly recount is not a correction.
+`/terms/` is the terms of use in plain words. It was written for this site and has not been reviewed by a lawyer.
+Change `TERMS_DATE` when its meaning changes.
+
+## Accessibility checks
+
+`AccessibilityTests` runs on every page before anything is published: contrast of the colour tokens in light and
+dark (4.5 to 1 for words, 3 to 1 for the edge of a control and a bar on its track), one main heading and no skipped
+level, a name for every control, link, button and table, no id used twice, and every reference pointing at
+something. On a phone a table row shows its name, count and leading share, with the other figures behind
+"More figures", and a list of more than ten problems starts with eight.
+
 ## Counting visits
 
 One setting in `odds/config.py`, `GOOGLE_TAG`. Empty means off, and then no page carries a tag.
 
-- While it is set, every page carries the Google tag of the Google Analytics property in its head, and the privacy
-  page says what is counted, what is not, and how a visitor can stay out of the count.
+- While it is set, every page except the complaint writer and the claim deadline check carries the Google tag of
+  the Google Analytics property in its head, and the privacy page says what is counted, what is not, and how a
+  visitor can stay out of the count.
 - The small script comes before the file it loads, which is Google's order for a site that sets a consent default.
   The small script reads the time zone of the visitor's device. On a European time zone, or when none can be read,
   it tells the tag to set no cookies. That covers the European Economic Area, the United Kingdom and Switzerland.

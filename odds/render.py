@@ -15,9 +15,9 @@ from . import config, deadlines, directory
 from .config import FAMILIES_READ
 from .config import (CELL_MIN, COMPANY_TITLE_MAX, CONTACT_EMAIL, FIND_DEFAULT, LICENSE_NAME, LICENSE_URL, LINES, SITE_NAME,
                      SITE_URL, TITLE_MAX, TOPICS, WHO_RUNS)
-from .model import Tally, name_forms, pct, per_100k
+from .model import Tally, name_forms, name_key, pct, per_100k
 from .shape import topic_label
-from .tips import tips
+from .tips import TIPS, tips
 
 esc = html.escape
 
@@ -372,7 +372,7 @@ def year_bars(panels, share=False):
             f'<span class="meter{"" if share else " mag"}" tabindex="0" role="img" aria-label="{esc(heading)}, {esc(label)}: {esc(shown)}" '
             f'data-tip="{esc(tip)}"><span class="track"><span class="fill" style="width:{(v if share else v * 100 / top):.1f}%">'
             f'</span></span></span> <span class="yv">{esc(shown)}</span></div>' for label, v, shown, tip in rows)
-        out.append(f'<div class="yb"><h4>{esc(heading)}</h4>{bars}</div>')
+        out.append(f'<div class="yb"><h3>{esc(heading)}</h3>{bars}</div>')
     pairs = " two" if len(panels) in (2, 4) else ""        # four panels sit two by two, not three and one
     return f'<div class="ybars{pairs}">' + "".join(out) + "</div>"
 
@@ -407,13 +407,13 @@ def tally_cells(st, tally, ref=None, ref_label=""):
     prim = st["primary"]
     cells = [td(num(tally.n), "num", tally.n, "Complaints"),
              bar_td(tally.m[prim], tally.n, st["short"][prim], ref, ref_label)]
-    for k in st["metrics"]:
+    for k in st["metrics"]:              # "x" marks the figures a phone folds away until the reader asks for them
         if k != prim:
-            cells.append(td(pc(tally.rate(k)), "num", f"{tally.rate(k):.3f}", st["short"][k]))
+            cells.append(td(pc(tally.rate(k)), "num x", f"{tally.rate(k):.3f}", st["short"][k]))
     if prim == "money":
         m = tally.money()
         ok = m and m["count"] >= 5
-        cells.append(td(usd(m["median"]) if ok else "&ndash;", "num", f"{m['median']:.2f}" if ok else 0, "Typical recovery"))
+        cells.append(td(usd(m["median"]) if ok else "&ndash;", "num x", f"{m['median']:.2f}" if ok else 0, "Typical recovery"))
     return cells
 
 
@@ -468,6 +468,7 @@ def overturned_text(st, tally, avg=None):
 
 
 BUILDER = """<div class="card" id="builder">
+<p class="found" id="lb-found" hidden>A draft <span id="lb-found-what"></span> is saved on this device. <button type="button" class="linkish" id="lb-found-open">Open it</button> <button type="button" class="linkish" id="lb-found-drop">Delete it</button></p>
 <div class="form">
 <div><label for="lb-state">Your state</label><select id="lb-state"></select></div>
 <div><label for="lb-insurer">Insurance company</label><input type="text" id="lb-insurer" autocomplete="off"></div>
@@ -487,13 +488,25 @@ BUILDER = """<div class="card" id="builder">
 <div class="wide"><label for="lb-ask">What you want the company to do</label><textarea id="lb-ask"></textarea></div>
 <div><label for="lb-name">Your name</label><input type="text" id="lb-name" autocomplete="name"></div>
 <div><label for="lb-contact">Phone or email</label><input type="text" id="lb-contact" autocomplete="off"></div>
+<div class="wide keep"><div class="checks one"><label for="lb-keep"><input type="checkbox" id="lb-keep">Keep this draft on this device</label></div>
+<p class="hint">Off, nothing is kept when you leave this page. On, your answers stay in this browser until you clear them, so you can come back. Leave it off on a shared computer. <button type="button" class="linkish" id="lb-clear">Clear everything</button></p></div>
 </div>
-<div class="out-head"><span class="lab">Your complaint summary</span><button class="btn solid" id="lb-copy" type="button">Copy summary</button></div>
-<pre id="lb-out" tabindex="0"></pre>
+<div class="out-head"><label class="lab" for="lb-out">Your complaint summary</label><div class="out-acts"><button class="btn solid" id="lb-copy" type="button">Copy summary</button><button class="btn" id="lb-print" type="button">Print or save as PDF</button></div></div>
+<textarea id="lb-out" spellcheck="true" rows="16"></textarea>
+<p class="hint" id="lb-count"></p>
+<p class="hint" id="lb-edited" hidden>You changed the wording. Your answers above no longer rewrite it. <button type="button" class="linkish" id="lb-rebuild">Rebuild it from my answers</button></p>
+<p class="hint" id="lb-status" role="status"></p>
+<h3 class="have">What to have ready</h3>
+<ul class="have" id="lb-have"></ul>
 <p class="where" id="lb-where"></p>
-<p class="note">Nothing you type here is sent anywhere. This page keeps it in your browser only. The summary is a draft for you to check and change. It is not legal advice and is not a substitute for the advice of an attorney.</p>
+<p class="note">Nothing you type here is sent anywhere. This page keeps it in your browser only, and loads no advertising and no visit counter. The summary is a draft for you to check and change. It is not legal advice and is not a substitute for the advice of an attorney.</p>
+<pre id="lb-paper" aria-hidden="true"></pre>
 </div>"""
 
+# Wherever figures from two states stand side by side. The states do not record the same thing, so a higher figure in
+# one is not a better result than a lower figure in the other.
+APART = ("Each state records its own thing, so a figure from one state cannot be set against a figure from another. "
+         "Compare insurers within a state.")
 # The claim deadline check carries this notice at the top of the tool and again beside the result. Keep the words as they are.
 DEADLINE_NOTICE = ("This tool gives general information about deadlines in Texas law. It is not legal advice and is not a "
                    "substitute for the advice of an attorney.")
@@ -1122,7 +1135,7 @@ class Site:
             lead = (f"We looked for {place}'s complaint figures in {directory.READ} and found none published. Without them, nobody "
                     "outside the department can count how complaints there ended or how long they took.")
             has = "Nothing we could find"
-        builder = (f'<a href="{self.rel(cur, "file-a-complaint/")}?{esc(urlencode({"s": state}))}">complaint summary builder</a>')
+        builder = (f'<a href="{self.rel(cur, "file-a-complaint/")}#{esc(urlencode({"s": state}))}">complaint summary builder</a>')
         phones = "".join(f"<li>{esc(label)}: <b>{self.phone_link(number)}</b></li>" for label, number in e["phones"])
         phone_note = (f' Phone numbers are from the <a href="{directory.NAIC_DIRECTORY}">NAIC\'s directory of insurance '
                       "departments</a>." if e["phones_from"] == "naic" else "")
@@ -1273,13 +1286,15 @@ class Site:
 
     # ---------- layout ----------
     def emit(self, path, title, desc, body, crumbs=(), listed=True, file_name="index.html", base="", ld=(), st=None, scripts=(),
-             lang="en", alt=(), first=""):
+             lang="en", alt=(), first="", quiet=False):
         """Write one page. `st` is the state the page is about, for the footer's date and links; None for the rest.
 
         `scripts` names the files in assets/ that only this page needs, loaded after the page script. `lang` is the
         language of the page's own words: a page in Spanish gets a Spanish footer, and its menus, which lead to
         English pages, are marked as English. `alt` lists the same page in each language, as (language code, path).
         `first` is markup for the head that has to come before everything that loads or counts.
+        `quiet` is for the pages where people type about their own claim: the complaint writer and the claim deadline
+        check. Such a page loads no visit counter and no advertising code at all.
         """
         pre = "../" * path.count("/")
         suffix = f" | {SITE_NAME}"         # the site's name goes after the title only when both fit
@@ -1312,7 +1327,7 @@ class Site:
                         'problem, a complaint summary builder with a copy button, and source notes. It looks like a state '
                         'ledger: pale paper, blue ink, condensed headings and thin meters.">')
         else:
-            if self.google_tag:
+            if self.google_tag and not quiet:
                 # Google's tag for counting visits. The order is Google's own for a site that sets a default: the small
                 # script first, then the file it loads. The small script tells the tag to set no cookies for a visitor
                 # on a European time zone, and the next line keeps the counts out of ad personalisation everywhere.
@@ -1332,7 +1347,7 @@ class Site:
                      '<meta name="twitter:card" content="summary_large_image">']
             if lang == "es":
                 head.append('<meta property="og:locale" content="es_US">')
-            if self.adsense:        # Google's own tag, as its help pages give it, in the head of every page
+            if self.adsense and not quiet:      # Google's own tag, as its help pages give it, in the head of a page
                 head.append(f'<script async src="{ADSENSE_SCRIPT}?client={esc(self.adsense)}" crossorigin="anonymous"></script>')
             head += ['<script type="application/ld+json">' + json.dumps(d).replace("</", "<\\/") + "</script>" for d in ld]
             # A page that search engines may list lets them show its picture at full size. The rest are kept out.
@@ -1370,6 +1385,7 @@ class Site:
             '<nav aria-label="About the numbers"><h2>About the numbers</h2>'
             + self.a(path, "method/", "How to read this") + self.a(path, "words/", "Words explained")
             + self.a(path, "data/", "Use the data") + self.a(path, "findings/", "Findings") + self.a(path, "about/", "About")
+            + self.a(path, "corrections/", "Corrections") + self.a(path, "terms/", "Terms of use")
             + self.a(path, "privacy/", "Privacy") + "</nav></div>")
         # Each state's records end on their own day. A page about one state gives that state's day and its question pages.
         through = " ".join(f"{esc(s['name'])} records through {long_date(s['to'])}." for s in ([st] if st else self.states))
@@ -1436,7 +1452,7 @@ class Site:
     def file_block(self, cur, st, company=None, ln=None):
         """Three short steps. `company` fills in the summary builder's first box."""
         find = (ln or {}).get("find") or FIND_DEFAULT
-        query = "" if self.preview or not company else "?" + esc(urlencode({"c": company, "s": st["name"]}))
+        query = "" if self.preview or not company else "#" + esc(urlencode({"c": company, "s": st["name"]}))
         builder = (f'<a href="{self.rel(cur, "file-a-complaint/")}{query}">complaint summary builder</a>'
                    if not self.preview else "complaint summary builder")
         after = "" if cur == self.p_after(st) else " " + self.a(cur, self.p_after(st), "What happens after you file") + "."
@@ -1687,6 +1703,147 @@ class Site:
             what = self.a(cur, self.p_topic(st, ln, t), what)
         return f"The problem named most often was {what}, in {counted(tally.n, 'complaint')} ({pc(pct(tally.n, co['all'].n))})."
 
+    def writer_link(self, cur, st, company):
+        """The address of the complaint writer with the company and state filled in.
+
+        They go after a "#". That part of an address is read by the page itself and is not sent to any server, so
+        which company a visitor is writing about is not recorded anywhere.
+        """
+        return self.rel(cur, "file-a-complaint/") + "#" + esc(urlencode({"c": company, "s": st["name"]}))
+
+    def figures(self, cur, st, ln, co):
+        """The insurer's key figures as a row of cards under the opening sentence: what the leading share is made
+        of, how long complaints took, complaints per policy where the state counts policies, and the rank."""
+        a_, A, state, adj = co["all"], ln["all"], st["name"], ln["adj"]
+        everyone = f"All {adj} insurers in {state}"
+        tiles = []
+
+        def tile(label, value, sub="", words=False):
+            tiles.append(f'<div class="tile"><div class="t">{label}</div><div class="v{" words" if words else ""}">{value}</div>'
+                         + (f'<div class="l">{sub}</div>' if sub else "") + "</div>")
+
+        parts = st["like"]["parts"]
+        if parts and a_.n >= CELL_MIN:          # the two measures behind the leading share, the firmer one first
+            first, second = parts
+            tile(esc(st["metrics"][first]), pc(a_.rate(first)),
+                 f'{everyone}: {pc(A.rate(first))}. {esc(st["metrics"][second])}: {pc(a_.rate(second))}, against {pc(A.rate(second))}.')
+        else:
+            m = a_.money()
+            if m and m["count"] >= 5:
+                tile("Typical recovery", usd(m["median"]),
+                     f'Half of the {num(m["count"])} recoveries were at least this much. Together they came to {usd(m["total"])}.')
+        days, all_days = a_.median_days(), A.median_days()
+        if days is not None and a_.timed() >= CELL_MIN:
+            d = int(days + 0.5)
+            tile("Half were closed within", f'{num(d)} {"day" if d == 1 else "days"}',
+                 "of being filed." + (f" {everyone}: {num(int(all_days + 0.5))}." if all_days is not None else ""))
+        rates, rec = ln.get("rates"), co.get("policy")
+        if rates and rec and rec["policies"] >= rates["floor"] and rec["complaints"]:
+            tile(f'Confirmed complaints for every 100,000 policies, {rates["year"]}', rate_text(rec["rate"]),
+                 f'{everyone}: {rate_text(rates["rate"])}.')
+        elif "confirmed" in st["metrics"] and a_.n >= CELL_MIN:
+            tile("The state found the company in the wrong", pc(a_.rate("confirmed")), f'{everyone}: {pc(A.rate("confirmed"))}.')
+        elif "justified" in st["metrics"] and a_.n >= CELL_MIN:
+            tile(esc(st["metrics"]["justified"]), pc(a_.rate("justified")), f'{everyone}: {pc(A.rate("justified"))}.')
+        group = self.rank_group(st, ln)
+        if group and a_.n >= CELL_MIN:
+            floor, cos = group
+            here = next((i for i, c in enumerate(cos, 1) if c is co), None)
+            if here is not None:
+                tile("Rank by the share above", f"{ordinal(here)} of {len(cos)}",
+                     f"Counting from the highest, among insurers with at least {floor} complaints. "
+                     + self.a(cur, self.p_rank(st, ln), "See the ranking") + ".", words=True)
+        if not tiles:
+            return ""
+        note = f'<p class="note">{esc(st["like"]["parts_note"])}</p>' if parts and st["like"]["parts_note"] and a_.n >= CELL_MIN else ""
+        return f'<div class="tiles figs">{"".join(tiles)}</div>{note}'
+
+    def actions(self, cur, st, ln, co):
+        """The two things a reader in a dispute came to do, right under the opening sentence.
+
+        The claim deadline check is offered only for the lines it was written for, with a line saying whose claims
+        it covers, because many readers of an insurer's page are claiming against someone else's policy.
+        """
+        if self.preview:
+            return ""
+        out = f'<a class="btn solid" id="act-write" href="{self.writer_link(cur, st, co["name"])}">Write my complaint summary</a>'
+        to, hint = self.p_deadline(st), ""
+        if to and ln["key"] in st["deadlines"]["lines"]:
+            out += f'<a class="btn" href="{self.rel(cur, to)}">Check a {esc(st["name"])} claim deadline</a>'
+            hint = (f'<p class="hint">The deadline check is for a claim on your own {esc(st["name"])} policy. '
+                    "Both tools are free and run in your browser.</p>")
+        else:
+            out += f'<a class="btn" href="{self.rel(cur, self.p_after(st))}">What happens after you file</a>'
+        return f'<div class="cta">{out}</div>{hint}'
+
+    def like_data(self, st, ln, co):
+        """Everything "complaints like yours" needs, as counts: for this company and for the whole line, by problem,
+        by who filed, and by the two together. The page works the shares out, so no percentage is stored twice."""
+        keys = list(st["metrics"])
+
+        def cell(t):
+            return [t.n] + [t.m[k] for k in keys]
+
+        def side(everything, topics, segments, seg_topics):
+            out = {"": {"": cell(everything)}}
+            out[""].update((t, cell(topics[t])) for t in ln["topics"] if t in topics and topics[t].n)
+            for seg in ln["segments"]:
+                if seg in segments and segments[seg].n:
+                    out[seg] = {"": cell(segments[seg])}
+                    out[seg].update((t, cell(tally)) for t, tally in seg_topics.get(seg, {}).items() if tally.n)
+            return out
+
+        like = st["like"]
+        lead = {t: k for t, k in st.get("topic_lead", {}).items() if t in ln["topics"]}
+        return {
+            "min": CELL_MIN, "keys": keys, "labels": dict(st["metrics"]), "prim": st["primary"],
+            "phrase": st["primary_phrase"], "phrases": st.get("phrases", {}), "lead": lead, "parts": list(like["parts"]),
+            "company": known(co), "name": co["name"], "state": st["name"], "adj": ln["adj"], "any": like["any"],
+            "topics": [[t, topic_label(ln["key"], t), TOPICS[t][1]] for t in ln["topics"]],
+            "segs": [[seg] + list(like["options"].get(seg, (seg, ""))) for seg in ln["segments"]],
+            "own": side(co["all"], co["topics"], co["segments"], co["segment_topics"]),
+            "all": side(ln["all"], ln["topics"], ln["segments"], ln["segment_topics"]),
+        }
+
+    def like_block(self, cur, st, ln, co):
+        """"Complaints like yours": two questions, and the figures for the complaints that match the answers, for
+        this company and for every insurer of the line. The page arrives showing all complaints, so it reads
+        the same with scripts off. The choice is carried into the complaint writer and goes nowhere else."""
+        if self.preview or co["all"].n < CELL_MIN:
+            return ""
+        like, state, adj, prim = st["like"], st["name"], ln["adj"], st["primary"]
+        a_, A = co["all"], ln["all"]
+        groups = (("What went wrong", "problem"), ("What the claim was about", "issue"))
+        what = '<option value="">Any problem</option>' + "".join(
+            f'<optgroup label="{label}">' + "".join(f'<option value="{t}">{esc(topic_label(ln["key"], t))}</option>'
+                                                    for t in ln["topics"] if TOPICS[t][1] == kind) + "</optgroup>"
+            for label, kind in groups if any(TOPICS[t][1] == kind for t in ln["topics"]))
+        who = f'<option value="">{esc(like["any"])}</option>' + "".join(
+            f'<option value="{esc(seg)}">{esc(like["options"].get(seg, (seg, ""))[0])}</option>' for seg in ln["segments"])
+        second = (f'<div><label for="like-who">{esc(like["question"])}</label><select id="like-who" disabled>{who}</select></div>'
+                  if ln["segments"] else "")
+        rows = (
+            '<div class="like-row"><div class="like-name">This company</div>'
+            f'<div>{meter(a_.rate(prim), f"This company: {pc(a_.rate(prim))}", f"{num(a_.m[prim])} of {num(a_.n)} complaints", A.rate(prim))}</div>'
+            f'<div class="like-val">{pc(a_.rate(prim))}</div><div class="like-said">of {num(a_.n)} complaints {st["primary_phrase"]}.</div></div>'
+            f'<div class="like-row"><div class="like-name">All {adj} insurers in {esc(state)}</div>'
+            f'<div>{meter(A.rate(prim), f"All {adj} insurers in {state}: {pc(A.rate(prim))}", f"{num(A.m[prim])} of {num(A.n)} complaints")}</div>'
+            f'<div class="like-val">{pc(A.rate(prim))}</div><div class="like-said">of {num(A.n)} complaints.</div></div>')
+        data = json.dumps(self.like_data(st, ln, co), separators=(",", ":")).replace("</", "<\\/")
+        return (
+            '<section class="sec" id="like"><h2>Complaints like yours</h2>'
+            f'<p class="sub">Say what happened. The figures change to the complaints that match: against this company, and against '
+            f"all {adj} insurers in {esc(state)}.</p>"
+            f'<div class="card like"><div class="controls two"><div><label for="like-what">What happened</label>'
+            f'<select id="like-what" disabled>{what}</select></div>{second}</div>'
+            f'<div id="like-out" aria-live="polite"><h3 id="like-title">Every complaint against this company</h3>{rows}</div>'
+            '<p class="note">These complaints are already closed. How they ended does not predict how yours will.</p>'
+            + tick_note(f"Dashed line: all {adj} insurers in {state}, for the same kind of complaint.")
+            + f'<div class="cta"><a class="btn" id="like-write" href="{self.writer_link(cur, st, co["name"])}">'
+            "Write my summary with these answers</a></div>"
+            '<noscript><p class="note">Choosing needs JavaScript. The tables below give the same figures.</p></noscript>'
+            f'</div><script id="like-data" type="application/json">{data}</script></section>')
+
     def company_page(self, st, ln, co, rank):
         cur = self.p_company(st, ln, co)
         a_, A = co["all"], ln["all"]
@@ -1704,8 +1861,10 @@ class Site:
             + f'<p class="lead">{num(a_.n)} {esc(state)} {adj} insurance complaints named this company'
             + (f", whose policies are sold as {esc(brand)}" if brand else "")
             + f'. <b>{pc(p)}</b> {st["primary_phrase"]}. That is {gap(p, P)} the {pc(P)} for all {adj} insurers in the state.</p>'
-            + (f'<p class="lead">{own}</p>' if own else "")
-            + f'<p class="lead">{esc(extra_facts(st, a_, A))}</p>{self.family_link(cur, st, co)}</section>',
+            + self.actions(cur, st, ln, co) + self.figures(cur, st, ln, co)
+            + '<div class="prose after">' + (f"<p>{own}</p>" if own else "")
+            + f'<p>{esc(extra_facts(st, a_, A))}</p>{self.family_link(cur, st, co)}</div></section>',
+            self.like_block(cur, st, ln, co),
             f'<section class="sec"><h2>How the complaints ended</h2><div class="card">{metric_list(st, a_, A, avg_label)}'
             f'{tick_note(f"Dashed line: all {adj} insurers in {state}.")}{self.words_key(cur, st)}</div></section>',
         ]
@@ -1743,8 +1902,9 @@ class Site:
         desc = f"{num(a_.n)} {state} {adj} insurance complaints named {known(co)}. {pc(p)} {st['primary_phrase']}."
         if len(desc) <= 110:
             desc += " See the record by problem and how to file your own."
-        self.emit(cur, self.company_title(st, ln, co), desc, "\n".join(body),
-                  [(state, self.p_state(st)), (ln["name"], self.p_line(st, ln)), (co["name"], cur)], st=st)
+        self.emit(cur, self.company_title(st, ln, co), desc, "\n".join(x for x in body if x),
+                  [(state, self.p_state(st)), (ln["name"], self.p_line(st, ln)), (co["name"], cur)], st=st,
+                  scripts=() if self.preview or co["all"].n < CELL_MIN else ("like.js",))
 
     def topic_page(self, st, ln, topic):
         cur = self.p_topic(st, ln, topic)
@@ -3245,7 +3405,8 @@ class Site:
             '<div id="dl-out" aria-live="polite"><noscript><p class="note">This tool needs JavaScript to count the days. '
             "The time limits are listed below.</p></noscript></div>"
             f'<p class="cta" id="dl-next" hidden><button class="btn solid" id="dl-send" type="button" '
-            f'data-to="{self.rel(cur, "file-a-complaint/")}?s={esc(state)}">Use these dates in a complaint summary</button></p>'
+            f'data-to="{self.rel(cur, "file-a-complaint/")}#s={esc(state)}">Use these dates in a complaint summary</button>'
+            '<button class="btn" id="dl-cal" type="button" hidden>Add the coming dates to my calendar</button></p>'
             '<p class="note">A date that looks late is not proof that the insurer broke the law. See '
             '<a href="#moves">what can move a date</a> and <a href="#next">the steps for a complaint</a>, below. '
             "The dates you enter stay in your browser. This page does not send them anywhere.</p>"
@@ -3375,23 +3536,52 @@ class Site:
         desc = (f"Free {state} claim deadline check. Enter your dates to see when state law says an insurer must acknowledge, "
                 "accept or reject, and pay a claim on your own policy.")
         self.emit(cur, question, desc, "\n".join(body), [(state, self.p_state(st)), ("Claim deadline check", cur)],
-                  ld=[faq], st=st, scripts=("deadline.js",))
+                  ld=[faq], st=st, scripts=("deadline.js",), quiet=True)
+
+    # The three problems most people arrive with. The home page's search gives an insurer's share for each one.
+    LOOKUP_PROBLEMS = ("claim-delay", "claim-denied", "lowball-offer")
 
     def lookup_data(self):
-        out = {"preview": self.preview, "states": []}
+        """What the home page's search finds and shows: every insurer with a page, with its counts; the insurers
+        that sell through several companies; and, for three common problems, each insurer's count and outcome."""
+        floors = ", or ".join(f'{st["min_company"]}{"" if i else " complaints against it"} in {st["name"]}' for i, st in enumerate(self.states))
+        out = {"preview": self.preview, "states": [],
+               "none": (f"An insurer gets a page once the records hold at least {floors}. "
+                        "A smaller insurer, or one in another state, has none. The name on your policy can also differ from the "
+                        "name on your card: check the first page of the policy."),
+               "apart": APART}
         for st in self.states:
+            prim = st["primary"]
             s = {"name": st["name"], "slug": st["slug"], "from": month_year(st["from"]), "to": long_date(st["to"]),
-                 "phrase": st["primary_phrase"], "metrics": [[k, v] for k, v in st["metrics"].items()], "lines": []}
+                 "phrase": st["primary_phrase"], "metrics": [[k, v] for k, v in st["metrics"].items()], "lines": [],
+                 "families": [[f["name"], f["slug"], f["count"], f["all"].n] for f in st["families"]]}
             for ln in st["lines"].values():
+                probs = [t for t in self.LOOKUP_PROBLEMS if t in ln["topics"]]
                 cos = []
                 for co in ln["companies"]:
                     m = co["all"].money()
+                    by = [[co["topics"][t].n, co["topics"][t].m[prim]] if t in co["topics"] and co["topics"][t].n >= CELL_MIN else None
+                          for t in probs]
+                    main = name_key(co["name"])
+                    other = [n for n in co.get("aka", ()) if name_key(n) != main]      # the state's other spellings of the name
                     cos.append([co["name"], co["slug"], co["all"].n, {k: co["all"].m[k] for k in st["metrics"]},
-                                round(m["median"]) if m and m["count"] >= 5 else None, co.get("brand") or None])
+                                round(m["median"]) if m and m["count"] >= 5 else None, co.get("brand") or None, by, other])
                 s["lines"].append({"name": ln["name"], "slug": ln["slug"], "adj": ln["adj"],
-                                   "avg": {k: round(ln["all"].rate(k), 2) for k in st["metrics"]}, "companies": cos})
+                                   "avg": {k: round(ln["all"].rate(k), 2) for k in st["metrics"]},
+                                   "probs": [[t, topic_label(ln["key"], t), about(ln["key"], t)] for t in probs], "companies": cos})
             out["states"].append(s)
         return json.dumps(out, separators=(",", ":")).replace("</", "<\\/")
+
+    def search_tries(self):
+        """A few insurers to try, as buttons under the search box: the largest that sell through several companies."""
+        best = {}
+        for st in self.states:
+            for f in st["families"]:
+                best[f["name"]] = max(best.get(f["name"], 0), f["all"].n)
+        names = sorted(best, key=lambda n: (-best[n], n))[:4]
+        if not names:
+            return ""
+        return ('<p class="hint tries">Try ' + " ".join(f'<button type="button" class="try">{esc(n)}</button>' for n in names) + "</p>")
 
     def home_page(self):
         cur = ""
@@ -3414,16 +3604,19 @@ class Site:
                '<p class="elsewhere">' + " and ".join(esc(st["name"]) for st in self.states) + " publish a record of every complaint. "
                '<a href="#states">Every other state has a page here too</a>.</p>') + "</section>",
             '<section class="sec" id="lookup"><h2>Find your insurer</h2>'
-            '<p class="sub">Pick your state, the type of insurance, then the company named on your policy or on the '
-            "adjuster's letter. The lookup covers the states that publish a record of every complaint. "
-            "In Texas the company is often a county mutual whose name differs from the brand on your card. "
-            "Where a company's policies are sold under a better-known name, the list shows it under that name too.</p>"
-            '<div class="controls"><div><label for="f-state">State</label><select id="f-state"></select></div>'
-            '<div><label for="f-line">Type of insurance</label><select id="f-line"></select></div>'
-            '<div><label for="f-insurer">Insurance company</label><select id="f-insurer"></select></div></div>'
-            '<div class="card" id="result" aria-live="polite"><p class="kicker" id="r-kicker"></p><h3 id="r-name"></h3>'
+            '<p class="sub">Type the name on your insurance card or on the adjuster\'s letter. The search covers '
+            + " and ".join(esc(st["name"]) for st in self.states) + ", the states that publish a record of every complaint. "
+            "In Texas the company on your policy is often a county mutual whose name differs from the brand on your card. "
+            "Searching the brand finds both.</p>"
+            '<div class="finder"><label for="q">Insurance company</label>'
+            '<div class="combo"><input type="text" id="q" role="combobox" aria-autocomplete="list" aria-expanded="false" '
+            'aria-controls="q-list" aria-describedby="q-status" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" disabled>'
+            '<ul id="q-list" role="listbox" aria-label="Matching insurers" hidden></ul></div>'
+            '<p class="hint" id="q-wait">The search needs JavaScript. Every insurer is also listed on each state\'s pages, below.</p>'
+            f'{self.search_tries()}<p class="hint" id="q-status" role="status"></p></div>'
+            '<div class="card" id="result" aria-live="polite" hidden><p class="kicker" id="r-kicker"></p><h3 id="r-name"></h3>'
             '<p class="lead" id="r-lead"></p><div class="meters" id="r-meters"></div><p class="note" id="r-note"></p>'
-            '<p class="more" id="r-more"></p></div>'
+            '<div id="r-probs"></div><div class="cta" id="r-more"></div></div>'
             f'<script id="lookup-data" type="application/json">{self.lookup_data()}</script>{self.home_families(cur)}</section>',
         ]
         if not self.preview:
@@ -3442,7 +3635,9 @@ class Site:
                 tiles.append(f'<a class="tile" href="{self.rel(cur, self.p_line(st, ln))}">{inner}</a>' if not self.preview
                              else f'<div class="tile">{inner}</div>')
         body.append('<section class="sec"><h2>By state and type of insurance</h2><p class="sub">Each page covers every insurer with enough complaints to count, '
-                    'broken out by problem and type of claim.</p><div class="tiles">' + "".join(tiles) + "</div></section>")
+                    'broken out by problem and type of claim.</p><div class="tiles">' + "".join(tiles) + "</div>"
+                    + (f'<p class="note">{APART} ' + self.a(cur, "method/", "Why") + ".</p>" if len(self.states) > 1 and not self.preview
+                       else f'<p class="note">{APART}</p>' if len(self.states) > 1 else "") + "</section>")
         rows = self.topic_rows(cur, st0, ln0, {t: ln0["topics"][t] for t in HOME_TOPICS if t in ln0["topics"]})
         body.append('<section class="sec"><h2>What you complained about matters</h2>'
                     f'<p class="sub">{esc(st0["name"])} {ln0["adj"]} complaints against all insurers, by problem and type of claim. A complaint can fall in more than one group.</p>'
@@ -3480,7 +3675,7 @@ class Site:
             if lead_to:
                 body.append(lead_to)
         if self.preview:
-            body.append('<section class="sec" id="file"><h2>File yours</h2>' + STEPS + BUILDER + "</section>")
+            body.append('<section class="sec" id="file"><h2>File yours</h2>' + STEPS + BUILDER + self.writer_data(cur) + "</section>")
         else:
             body.append('<section class="sec"><h2>File yours</h2><p class="sub">Filing with your state insurance department costs nothing. '
                         "The department forwards your complaint to the company and reviews its response.</p>"
@@ -3514,7 +3709,20 @@ class Site:
                    "url": f"{SITE_URL}/", "description": about, "inLanguage": "en-US"}
         org_ld = {"@context": "https://schema.org", "@type": "Organization", "name": SITE_NAME, "url": f"{SITE_URL}/",
                   "logo": f"{SITE_URL}/apple-touch-icon.png", "email": CONTACT_EMAIL, "description": about}
-        self.emit(cur, title, desc, "\n".join(body), ld=[site_ld, org_ld])
+        self.emit(cur, title, desc, "\n".join(body), ld=[site_ld, org_ld],
+                  scripts=("search.js", "writer.js") if self.preview else ("search.js",))
+
+    def writer_data(self, cur):
+        """What the complaint writer needs beside its form: every state by name; each other state's department, its
+        complaint page, the state's page here and its name in a sentence; and, for each problem, its name and the
+        points to include, which become the list of what to have ready."""
+        def block(ident, data):
+            return f'<script id="{ident}" type="application/json">' + json.dumps(data, separators=(",", ":")).replace("</", "<\\/") + "</script>"
+        depts = {} if self.preview else {
+            e["name"]: [e["regulator"], e["file_url"], self.rel(cur, e["slug"] + "/"), directory.place(e)]
+            for e in directory.DIRECTORY.values() if not self.on_site(e)}
+        return (block("lb-states", [e["name"] for e in directory.DIRECTORY.values()]) + block("lb-depts", depts)
+                + block("lb-topics", {t: [label, list(TIPS[t])] for t, (label, _) in TOPICS.items()}))
 
     def file_page(self):
         cur = "file-a-complaint/"
@@ -3523,9 +3731,6 @@ class Site:
         where += ("<li><b>Every other state:</b> choose your state in the summary builder above and it names your insurance "
                   "department's complaint page. " + self.a(cur, "states/", "Each state's page") + " has the department's phone "
                   "lines too.</li>")
-        # For the builder: each other state's department, its complaint page, the state's page here, and its name in a sentence.
-        depts = json.dumps({e["name"]: [e["regulator"], e["file_url"], self.rel(cur, e["slug"] + "/"), directory.place(e)]
-                            for e in directory.DIRECTORY.values() if not self.on_site(e)}).replace("</", "<\\/")
         guias = " · ".join(f'<a href="{self.rel(cur, self.p_guia(st))}" hreflang="es">{esc(st["name"])}</a>'
                            for st in self.states if self.p_guia(st))
         spanish = f'<p lang="es">Guías en español para presentar una queja: {guias}.</p>' if guias else ""
@@ -3534,8 +3739,9 @@ class Site:
             '<p class="lead">Every state has an insurance department that takes complaints about claims. Filing costs nothing. '
             "The department forwards your complaint to the company and reviews its response.</p></section>",
             '<section class="sec"><h2>Three steps</h2>' + STEPS + "</section>",
-            '<section class="sec"><h2>Write your summary</h2><p class="sub">Answer what you can. The summary updates as you type, and you can edit it after you paste it.</p>'
-            + BUILDER + f'<script id="lb-depts" type="application/json">{depts}</script></section>',
+            '<section class="sec" id="write"><h2>Write your summary</h2><p class="sub">Answer what you can. The summary updates as you type. '
+            "You can change its wording, copy it or print it.</p>"
+            + BUILDER + self.writer_data(cur) + "</section>",
             f'<section class="sec"><h2>Where to file</h2><div class="prose"><ul>{where}</ul>{spanish}</div></section>',
         ]
         for st in self.states:      # a state with a claim deadline check: one way to it, between the builder and where to file
@@ -3546,7 +3752,14 @@ class Site:
                 body.insert(-1, lead_to)
         self.emit(cur, "File a complaint about an insurance company",
                   "A free builder that turns your claim details into a short complaint summary for your state insurance department, plus where to file.",
-                  "\n".join(body), [("File a complaint", cur)])
+                  "\n".join(body), [("File a complaint", cur)], scripts=("writer.js",), quiet=True)
+
+    def apart_text(self):
+        """Why one state's leading figure cannot be set against another's: each state records its own thing."""
+        each = "; ".join((f'{esc(st["name"])}\'s leading figure is the share of complaints that {st["primary_phrase"]}' if i == 0
+                          else f'{esc(st["name"])}\'s is the share that {st["primary_phrase"]}') for i, st in enumerate(self.states))
+        return (f"The states record different things. {each}. A figure from one state cannot be set against "
+                "a figure from another. Compare insurers within a state.")
 
     def method_page(self):
         cur = "method/"
@@ -3558,6 +3771,7 @@ class Site:
                  '<section class="sec"><h2>What the numbers can and cannot tell you</h2><div class="prose"><ul>'
                  "<li>A complaint that ended with payment does not prove the complaint caused the payment. Some of those claims would have been paid anyway.</li>"
                  "<li>Past outcomes do not predict the outcome of your complaint.</li>"
+                 + (f'<li id="states-apart">{self.apart_text()}</li>' if len(self.states) > 1 else "") +
                  "<li>Bigger companies draw more complaints. Compare percentages, not counts."
                  + "".join(f" For {esc(st['name'])} {' and '.join(ln['adj'] for ln in rated)} insurers, the pages also set confirmed "
                            "complaints against the number of policies." for st, rated in self.rated()) + "</li>"
@@ -3584,7 +3798,7 @@ class Site:
                      "<p>The underlying records belong to the state agencies named above as the sources.</p></div></section>")
         parts.append('<section class="sec"><h2>Updates and corrections</h2><div class="prose">'
                      "<p>The pages are rebuilt from the state files every week. If a figure here ever differs from a state's own file, the state's file is right. "
-                     f"To report an error, write to {MAIL}.</p>"
+                     f"To report an error, write to {MAIL}. " + self.a(cur, "corrections/", "Every correction is listed") + ".</p>"
                      "</div></section>")
         self.emit(cur, "How to read these numbers", "Definitions, sources, time window and limits for every figure on ComplaintOdds.",
                   "\n".join(parts), [("How to read this", cur)])
@@ -3659,6 +3873,15 @@ class Site:
                                  + f" {pc(ln['topics'][hi_t].rate(prim))} of {num(ln['topics'][hi_t].n)}, "
                                  + self.a(cur, self.p_topic(st, ln, lo_t), esc(topic_label(ln["key"], lo_t).lower()))
                                  + f" {pc(ln['topics'][lo_t].rate(prim))} of {num(ln['topics'][lo_t].n)}.")
+                # the two problems most people arrive with, side by side: a delay and a denial end very differently
+                pair = [t for t in ("claim-delay", "claim-denied") if t in ln["topics"] and ln["topics"][t].n >= CELL_MIN]
+                if len(pair) == 2:
+                    def named(t):
+                        words = esc(about(ln["key"], t))
+                        return self.a(cur, self.p_topic(st, ln, t), words) if t in ln["topic_pages"] else words
+                    delay, denial = (ln["topics"][t] for t in pair)
+                    items.append(f"A delay against a denial: complaints about {named(pair[0])}, {pc(delay.rate(prim))} of {num(delay.n)}; "
+                                 f"about {named(pair[1])}, {pc(denial.rate(prim))} of {num(denial.n)}.")
                 segs = sorted(ln["segments"].items(), key=lambda kv: -kv[1].n)[:2]
                 if len(segs) == 2:
                     items.append("; ".join(f"{esc(name)}: {pc(t.rate(prim))} of {num(t.n)}" for name, t in segs) + ".")
@@ -3728,13 +3951,82 @@ class Site:
                 "<li>For Texas auto and home insurers, the state's own yearly count of confirmed complaints is set against the count this site makes from the complaint records.</li>"
                 "<li>Anyone can repeat the counts. Each table of insurers can be downloaded as a file, and the state files they are "
                 f'counted from are linked under {self.a(cur, "method/", "How to read these numbers")}.</li>'
-                f"<li>If a figure here ever differs from a state's own file, the state's file is right. Write to {MAIL} and it will be corrected.</li>"
+                f"<li>If a figure here ever differs from a state's own file, the state's file is right. Write to {MAIL} and it will be corrected. "
+                f'{self.a(cur, "corrections/", "Every correction is listed")}.</li>'
                 "</ul></div></section>"
                 + self.paid_section() +
                 f'<section class="sec"><h2>Who runs this</h2><div class="prose"><p>{esc(WHO_RUNS)}</p>'
                 f"<p>Corrections, questions and press: {MAIL}</p></div></section>")
         self.emit(cur, "About", "ComplaintOdds shows how insurance complaints filed with state regulators ended, using the states' own records.",
                   body, [("About", cur)])
+
+    def corrections_page(self):
+        """What has been corrected, and how to report an error. The list is config.CORRECTIONS."""
+        cur = "corrections/"
+        if config.CORRECTIONS:
+            listed = "<ul>" + "".join(f"<li><b>{esc(day)}.</b> {esc(what)}</li>" for day, what in config.CORRECTIONS) + "</ul>"
+        else:
+            listed = "<p>No corrections so far.</p>"
+        body = ('<section class="head"><p class="kicker">Corrections</p><h1>What has been corrected</h1>'
+                '<p class="lead">When a figure or a statement on this site turns out to be wrong, it is corrected, and the correction is '
+                "listed here with the day and what changed.</p></section>"
+                f'<section class="sec"><h2>Corrections</h2><div class="prose">{listed}'
+                f"<p>This list was started on {esc(config.CORRECTIONS_SINCE)}. The site went up on {esc(config.SITE_SINCE)}.</p></div></section>"
+                '<section class="sec"><h2>What counts as a correction</h2><div class="prose"><ul>'
+                "<li>A figure that was counted wrongly.</li>"
+                "<li>A definition, or a statement about a state's records, rules or deadlines, that was wrong.</li>"
+                "<li>An insurer shown under a name, or among a group of companies, that it does not belong to.</li></ul>"
+                "<p>The weekly recount is not a correction. Every figure is counted again each week from the states' files, so figures "
+                "move as the states close more complaints. Clearer wording that changes no meaning is not listed either.</p>"
+                "</div></section>"
+                '<section class="sec"><h2>Report an error</h2><div class="prose">'
+                f"<p>Write to {MAIL}. Say which page and which figure, and what the state's own file shows if you have looked. "
+                "If a figure here differs from a state's file, the state's file is right.</p>"
+                f'<p>{self.a(cur, "method/", "How the figures are counted")} · {self.a(cur, "about/", "How the pages are checked")}</p>'
+                "</div></section>")
+        self.emit(cur, "Corrections", f"Every correction made to a figure or statement on {SITE_NAME}, and how to report an error.",
+                  body, [("Corrections", cur)])
+
+    def terms_page(self):
+        """The terms of use, in plain words. Written for this site, not taken from a template, and not reviewed by a lawyer."""
+        cur = "terms/"
+        ads = bool(self.adsense) and not self.preview
+        tools = " and ".join(["the complaint summary builder"] + [f"the {st['name']} claim deadline check" for st in self.states if self.p_deadline(st)])
+        body = ('<section class="head"><p class="kicker">Terms of use</p><h1>Terms of use</h1>'
+                f'<p class="lead">{SITE_NAME} is free to use. These are the terms, in plain words.</p></section>'
+                '<section class="sec"><h2>What this site is</h2><div class="prose">'
+                f"<p>{SITE_NAME} publishes counts made from public state insurance complaint records, and tools for people with an "
+                "insurance claim problem. It is independent. It is not a law firm, an insurer or a government agency.</p></div></section>"
+                '<section class="sec"><h2>Not legal advice</h2><div class="prose">'
+                "<p>Nothing on this site is legal advice, and using it does not make anyone your lawyer. "
+                f"{tools[0].upper() + tools[1:]} give general information. They are not a substitute for the advice of an attorney.</p>"
+                "</div></section>"
+                '<section class="sec"><h2>What the figures are, and are not</h2><div class="prose"><ul>'
+                "<li>The figures are counted from the files each state publishes. Where a state's file is wrong or incomplete, so is the count.</li>"
+                "<li>The figures change. Every page is counted again each week as the states close more complaints.</li>"
+                "<li>A complaint that ended with payment does not prove that the complaint caused the payment.</li>"
+                "<li>How past complaints ended does not predict how yours will end.</li>"
+                "<li>A company's figures describe the complaints filed against it. They are not a rating of the company, and this site "
+                "does not call any insurer good or bad.</li></ul></div></section>"
+                '<section class="sec"><h2>No promise that it is right</h2><div class="prose">'
+                "<p>The site is offered as it is. It can be wrong, out of date or unavailable, and no one promises otherwise. Before you "
+                "rely on a figure for a decision that matters, check it against the state's own file, which every page links to.</p>"
+                f'<p>Errors that are found are corrected and {self.a(cur, "corrections/", "listed")}.</p></div></section>'
+                '<section class="sec"><h2>Using what is here</h2><div class="prose"><ul>'
+                f'<li>The tables are free to reuse under the <a href="{LICENSE_URL}">{LICENSE_NAME}</a>. Say they came from '
+                f"{SITE_NAME} and link to the page.</li>"
+                "<li>The complaint records belong to the states that publish them.</li>"
+                "<li>Insurers are named only to say which company the records name. This site is not connected with any of them.</li>"
+                "</ul></div></section>"
+                + ('<section class="sec"><h2>Advertising and links</h2><div class="prose">'
+                   "<p>Some pages carry advertising, which Google chooses. An ad is not a recommendation by this site. A link to another "
+                   "site takes you to that site, which has its own terms and its own privacy policy.</p></div></section>" if ads else "")
+                + '<section class="sec"><h2>Your information</h2><div class="prose">'
+                f'<p>What this site does and does not record is set out on the {self.a(cur, "privacy/", "privacy page")}.</p></div></section>'
+                '<section class="sec"><h2>Changes and questions</h2><div class="prose">'
+                f"<p>These terms were last changed on {esc(config.TERMS_DATE)}. Questions: {MAIL}</p></div></section>")
+        self.emit(cur, "Terms of use", f"The terms of use for {SITE_NAME}, in plain words: what the figures are, what they are not, and how they may be reused.",
+                  body, [("Terms of use", cur)])
 
     def privacy_page(self):
         cur = "privacy/"
@@ -3743,7 +4035,8 @@ class Site:
         if counted:
             lead = (f"{SITE_NAME} does not ask for your name or your email, and nothing you type here is sent anywhere. "
                     "It counts visits with Google Analytics, which sets cookies in your browser."
-                    + (" The pages also carry Google's advertising code, and Google may use cookies for that too." if ads else ""))
+                    + (" The pages also carry Google's advertising code, and Google may use cookies for that too." if ads else "")
+                    + " The complaint summary builder and the claim deadline check load none of this.")
             desc = (f"{SITE_NAME} counts visits with Google Analytics, which uses cookies"
                     + (", and shows advertising through Google" if ads else "")
                     + ". Nothing you type is sent anywhere. The summary builder runs in your browser.")
@@ -3757,22 +4050,33 @@ class Site:
             desc = "ComplaintOdds sets no cookies and runs no tracking. The complaint summary builder runs in your browser."
         tools = "".join(f"<p>The {esc(st['name'])} claim deadline check works the same way. The dates you enter stay in your browser. If you ask it to pass them to the summary builder, that browser tab holds them until the builder opens, and they are not sent anywhere.</p>"
                         for st in self.states if self.p_deadline(st))
+        quiet = ("<p>Neither page loads a visit counter or advertising code. They are the two pages where people type about "
+                 "their own claim, so nothing on them reports to anyone.</p>" if counted or ads else "")
+        kept = ("<p>The builder can keep a draft on your device, and does so only if you tick the box that asks for it. The draft "
+                "stays in that browser until you untick the box or clear it. It is not sent anywhere. Leave the box unticked on a "
+                "shared computer.</p>"
+                "<p>A link to the builder from an insurer's page fills in the insurer's name. The name travels in the part of the "
+                "address after the # sign. A browser keeps that part to itself and does not send it to any site.</p>")
         body = ('<section class="head"><p class="kicker">Privacy</p><h1>What this site does with your information</h1>'
                 f'<p class="lead">{lead}</p></section>'
                 '<section class="sec"><h2>The summary builder</h2><div class="prose">'
                 "<p>The complaint summary builder runs entirely in your browser. What you type is not sent to this site or to anyone else. "
-                "It leaves your device only when you copy it and paste it somewhere yourself.</p>"
-                f"{tools}</div></section>")
+                "It leaves your device only when you copy it and paste it somewhere yourself, or print it.</p>"
+                f"{kept}{tools}{quiet}</div></section>")
         if counted:     # what is counted, what is not, and how a visitor can stay out of the count
             body += ('<section class="sec"><h2>Counting visits</h2><div class="prose">'
-                     "<p>This site uses Google Analytics to count visits. Each page loads a script from Google, and Google sets "
+                     "<p>This site uses Google Analytics to count visits. Each page, apart from the summary builder and the claim "
+                     "deadline check, loads a script from Google, and Google sets "
                      "cookies in your browser that tell one visit from the next. The counts show which pages were read, roughly "
                      "where in the world a visitor was, what kind of device and browser they used and which site sent them here. "
                      "They also show when a visitor reached the bottom of a page, followed a link to another site or downloaded "
                      "a table.</p>"
+                     "<p>A few actions are counted as well: that the insurer search on the home page was used, with the state and the "
+                     "type of insurance of the insurer chosen; that a search found nothing; and that the questions under "
+                     "&ldquo;Complaints like yours&rdquo; were used. What you typed in the search and what you answered are never "
+                     "part of the count.</p>"
                      "<p>Nothing you type on this site goes to Google Analytics. It is set not to record what happens in the "
-                     "forms. Where a link to the summary builder carries the name of an insurance company, that name is removed "
-                     "before the page address is recorded. The counts are not used to personalise advertising.</p>"
+                     "forms. The counts are not used to personalise advertising.</p>"
                      "<p>For a visitor whose device is set to a European time zone, the site tells Google Analytics not to set "
                      "those cookies. That takes in the European Economic Area, the United Kingdom and Switzerland. The page "
                      "reads the time zone in your browser to decide this, and that check sends nothing anywhere.</p>"
@@ -3780,7 +4084,8 @@ class Site:
                      f'<a href="{GOOGLE_ANALYTICS_OPTOUT}">Google\'s opt-out add-on for browsers</a>.</p></div></section>')
         if ads:         # what Google asks a site that shows its ads to tell visitors, in our own words
             body += ('<section class="sec"><h2>Advertising</h2><div class="prose">'
-                     "<p>This site uses Google AdSense to show advertising. To do that, each page loads a script from Google. "
+                     "<p>This site uses Google AdSense to show advertising. To do that, each page, apart from the summary builder "
+                     "and the claim deadline check, loads a script from Google. "
                      "Google and its partners may use cookies and similar technology to show and measure ads, including ads based "
                      "on your earlier visits to this and other sites.</p>"
                      f'<p>You can turn off personalised ads in <a href="{GOOGLE_AD_SETTINGS}">Google\'s Ads Settings</a>, and read '
@@ -3905,6 +4210,8 @@ class Site:
         self.data_page()
         self.findings_page()
         self.about_page()
+        self.corrections_page()
+        self.terms_page()
         self.privacy_page()
         self.not_found()
         # The sitemap gives each page the day its content last changed, not the day of this build. The content is the
