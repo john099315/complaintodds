@@ -1,0 +1,485 @@
+state,type_of_insurance,problem,complaints,outcome,complaints_with_outcome,share_percent,records_through
+Texas,Auto insurance,Lowball settlement offers,11914,Settled or more money paid or due,7735,64.9,2026-12-29
+Texas,Auto insurance,Lowball settlement offers,11914,Claim settled,3326,27.9,2026-12-29
+Texas,Auto insurance,Lowball settlement offers,11914,More money paid or due,4792,40.2,2026-12-29
+Texas,Auto insurance,Lowball settlement offers,11914,Refund or policy restored,18,0.2,2026-12-29
+Texas,Auto insurance,Lowball settlement offers,11914,Confirmed by the state,2534,21.3,2026-12-29
+Texas,Auto insurance,Claim delays,20638,Settled or more money paid or due,13954,67.6,2026-12-29
+Texas,Auto insurance,Claim delays,20638,Claim settled,6314,30.6,2026-12-29
+Texas,Auto insurance,Claim delays,20638,More money paid or due,8275,40.1,2026-12-29
+Texas,Auto insurance,Claim delays,20638,Refund or policy restored,45,0.2,2026-12-29
+Texas,Auto insurance,Claim delays,20638,Confirmed by the state,5412,26.2,2026-12-29
+Texas,Auto insurance,Denied claims,5142,Settled or more money paid or due,1018,19.8,2026-12-29
+Texas,Auto insurance,Denied claims,5142,Claim settled,413,8.0,2026-12-29
+Texas,Auto insurance,Denied claims,5142,More money paid or due,640,12.4,2026-12-29
+Texas,Auto insurance,Denied claims,5142,Refund or policy restored,49,1.0,2026-12-29
+Texas,Auto insurance,Denied claims,5142,Confirmed by the state,563,10.9,2026-12-29
+Texas,Auto insurance,Poor claim service,22512,Settled or more money paid or due,14001,62.2,2026-12-29
+Texas,Auto insurance,Poor claim service,22512,Claim settled,6296,28.0,2026-12-29
+Texas,Auto insurance,Poor claim service,22512,More money paid or due,8360,37.1,2026-12-29
+Texas,Auto insurance,Poor claim service,22512,Refund or policy restored,74,0.3,2026-12-29
+Texas,Auto insurance,Poor claim service,22512,Confirmed by the state,5873,26.1,2026-12-29
+Texas,Auto insurance,Adjuster handling,22031,Settled or more money paid or due,13664,62.0,2026-12-29
+Texas,Auto insurance,Adjuster handling,22031,Claim settled,6059,27.5,2026-12-29
+Texas,Auto insurance,Adjuster handling,22031,More money paid or due,8211,37.3,2026-12-29
+Texas,Auto insurance,Adjuster handling,22031,Refund or policy restored,86,0.4,2026-12-29
+Texas,Auto insurance,Adjuster handling,22031,Confirmed by the state,5371,24.4,2026-12-29
+Texas,Auto insurance,Disputes over fault,3421,Settled or more money paid or due,1338,39.1,2026-12-29
+Texas,Auto insurance,Disputes over fault,3421,Claim settled,471,13.8,2026-12-29
+Texas,Auto insurance,Disputes over fault,3421,More money paid or due,900,26.3,2026-12-29
+Texas,Auto insurance,Disputes over fault,3421,Refund or policy restored,9,0.3,2026-12-29
+Texas,Auto insurance,Disputes over fault,3421,Confirmed by the state,429,12.5,2026-12-29
+Texas,Auto insurance,Total loss,7797,Settled or more money paid or due,5787,74.2,2026-12-29
+Texas,Auto insurance,Total loss,7797,Claim settled,2831,36.3,2026-12-29
+Texas,Auto insurance,Total loss,7797,More money paid or due,3261,41.8,2026-12-29
+Texas,Auto insurance,Total loss,7797,Refund or policy restored,51,0.7,2026-12-29
+Texas,Auto insurance,Total loss,7797,Confirmed by the state,2102,27.0,2026-12-29
+Texas,Auto insurance,Actual cash value,2120,Settled or more money paid or due,1615,76.2,2026-12-29
+Texas,Auto insurance,Actual cash value,2120,Claim settled,718,33.9,2026-12-29
+Texas,Auto insurance,Actual cash value,2120,More money paid or due,971,45.8,2026-12-29
+Texas,Auto insurance,Actual cash value,2120,Refund or policy restored,4,0.2,2026-12-29
+Texas,Auto insurance,Actual cash value,2120,Confirmed by the state,513,24.2,2026-12-29
+Texas,Auto insurance,Diminished value,2103,Settled or more money paid or due,1316,62.6,2026-12-29
+Texas,Auto insurance,Diminished value,2103,Claim settled,459,21.8,2026-12-29
+Texas,Auto insurance,Diminished value,2103,More money paid or due,901,42.8,2026-12-29
+Texas,Auto insurance,Diminished value,2103,Refund or policy restored,0,0.0,2026-12-29
+Texas,Auto insurance,Diminished value,2103,Confirmed by the state,405,19.3,2026-12-29
+Texas,Auto insurance,Rental car and loss of use,5210,Settled or more money paid or due,3862,74.1,2026-12-29
+Texas,Auto insurance,Rental car and loss of use,5210,Claim settled,1648,31.6,2026-12-29
+Texas,Auto insurance,Rental car and loss of use,5210,More money paid or due,2444,46.9,2026-12-29
+Texas,Auto insurance,Rental car and loss of use,5210,Refund or policy restored,3,0.1,2026-12-29
+Texas,Auto insurance,Rental car and loss of use,5210,Confirmed by the state,1339,25.7,2026-12-29
+Texas,Auto insurance,Disputes over the damage,2669,Settled or more money paid or due,1467,55.0,2026-12-29
+Texas,Auto insurance,Disputes over the damage,2669,Claim settled,550,20.6,2026-12-29
+Texas,Auto insurance,Disputes over the damage,2669,More money paid or due,982,36.8,2026-12-29
+Texas,Auto insurance,Disputes over the damage,2669,Refund or policy restored,7,0.3,2026-12-29
+Texas,Auto insurance,Disputes over the damage,2669,Confirmed by the state,391,14.6,2026-12-29
+Texas,Auto insurance,Storage fees,1277,Settled or more money paid or due,901,70.6,2026-12-29
+Texas,Auto insurance,Storage fees,1277,Claim settled,374,29.3,2026-12-29
+Texas,Auto insurance,Storage fees,1277,More money paid or due,561,43.9,2026-12-29
+Texas,Auto insurance,Storage fees,1277,Refund or policy restored,2,0.2,2026-12-29
+Texas,Auto insurance,Storage fees,1277,Confirmed by the state,434,34.0,2026-12-29
+Texas,Auto insurance,Shared-fault deductions,972,Settled or more money paid or due,462,47.5,2026-12-29
+Texas,Auto insurance,Shared-fault deductions,972,Claim settled,176,18.1,2026-12-29
+Texas,Auto insurance,Shared-fault deductions,972,More money paid or due,300,30.9,2026-12-29
+Texas,Auto insurance,Shared-fault deductions,972,Refund or policy restored,1,0.1,2026-12-29
+Texas,Auto insurance,Shared-fault deductions,972,Confirmed by the state,185,19.0,2026-12-29
+Texas,Auto insurance,Aftermarket parts,864,Settled or more money paid or due,539,62.4,2026-12-29
+Texas,Auto insurance,Aftermarket parts,864,Claim settled,236,27.3,2026-12-29
+Texas,Auto insurance,Aftermarket parts,864,More money paid or due,325,37.6,2026-12-29
+Texas,Auto insurance,Aftermarket parts,864,Refund or policy restored,1,0.1,2026-12-29
+Texas,Auto insurance,Aftermarket parts,864,Confirmed by the state,170,19.7,2026-12-29
+Texas,Auto insurance,Body shop labor rates,306,Settled or more money paid or due,168,54.9,2026-12-29
+Texas,Auto insurance,Body shop labor rates,306,Claim settled,65,21.2,2026-12-29
+Texas,Auto insurance,Body shop labor rates,306,More money paid or due,113,36.9,2026-12-29
+Texas,Auto insurance,Body shop labor rates,306,Refund or policy restored,0,0.0,2026-12-29
+Texas,Auto insurance,Body shop labor rates,306,Confirmed by the state,61,19.9,2026-12-29
+Texas,Auto insurance,Choice of repair shop,831,Settled or more money paid or due,520,62.6,2026-12-29
+Texas,Auto insurance,Choice of repair shop,831,Claim settled,242,29.1,2026-12-29
+Texas,Auto insurance,Choice of repair shop,831,More money paid or due,294,35.4,2026-12-29
+Texas,Auto insurance,Choice of repair shop,831,Refund or policy restored,0,0.0,2026-12-29
+Texas,Auto insurance,Choice of repair shop,831,Confirmed by the state,140,16.8,2026-12-29
+Texas,Auto insurance,Insured driver not cooperating,2149,Settled or more money paid or due,964,44.9,2026-12-29
+Texas,Auto insurance,Insured driver not cooperating,2149,Claim settled,371,17.3,2026-12-29
+Texas,Auto insurance,Insured driver not cooperating,2149,More money paid or due,626,29.1,2026-12-29
+Texas,Auto insurance,Insured driver not cooperating,2149,Refund or policy restored,3,0.1,2026-12-29
+Texas,Auto insurance,Insured driver not cooperating,2149,Confirmed by the state,286,13.3,2026-12-29
+Texas,Auto insurance,Driver not covered,607,Settled or more money paid or due,87,14.3,2026-12-29
+Texas,Auto insurance,Driver not covered,607,Claim settled,29,4.8,2026-12-29
+Texas,Auto insurance,Driver not covered,607,More money paid or due,60,9.9,2026-12-29
+Texas,Auto insurance,Driver not covered,607,Refund or policy restored,9,1.5,2026-12-29
+Texas,Auto insurance,Driver not covered,607,Confirmed by the state,82,13.5,2026-12-29
+Texas,Auto insurance,Water damage,335,Settled or more money paid or due,130,38.8,2026-12-29
+Texas,Auto insurance,Water damage,335,Claim settled,70,20.9,2026-12-29
+Texas,Auto insurance,Water damage,335,More money paid or due,67,20.0,2026-12-29
+Texas,Auto insurance,Water damage,335,Refund or policy restored,0,0.0,2026-12-29
+Texas,Auto insurance,Water damage,335,Confirmed by the state,62,18.5,2026-12-29
+Texas,Auto insurance,Hail damage,935,Settled or more money paid or due,579,61.9,2026-12-29
+Texas,Auto insurance,Hail damage,935,Claim settled,293,31.3,2026-12-29
+Texas,Auto insurance,Hail damage,935,More money paid or due,322,34.4,2026-12-29
+Texas,Auto insurance,Hail damage,935,Refund or policy restored,11,1.2,2026-12-29
+Texas,Auto insurance,Hail damage,935,Confirmed by the state,223,23.9,2026-12-29
+Texas,Auto insurance,Deductibles,937,Settled or more money paid or due,548,58.5,2026-12-29
+Texas,Auto insurance,Deductibles,937,Claim settled,229,24.4,2026-12-29
+Texas,Auto insurance,Deductibles,937,More money paid or due,347,37.0,2026-12-29
+Texas,Auto insurance,Deductibles,937,Refund or policy restored,8,0.9,2026-12-29
+Texas,Auto insurance,Deductibles,937,Confirmed by the state,251,26.8,2026-12-29
+Texas,Auto insurance,Appraisal,779,Settled or more money paid or due,570,73.2,2026-12-29
+Texas,Auto insurance,Appraisal,779,Claim settled,242,31.1,2026-12-29
+Texas,Auto insurance,Appraisal,779,More money paid or due,354,45.4,2026-12-29
+Texas,Auto insurance,Appraisal,779,Refund or policy restored,2,0.3,2026-12-29
+Texas,Auto insurance,Appraisal,779,Confirmed by the state,196,25.2,2026-12-29
+Texas,Auto insurance,Policy service and delays,3492,Settled or more money paid or due,257,7.4,2026-12-29
+Texas,Auto insurance,Policy service and delays,3492,Claim settled,74,2.1,2026-12-29
+Texas,Auto insurance,Policy service and delays,3492,More money paid or due,185,5.3,2026-12-29
+Texas,Auto insurance,Policy service and delays,3492,Refund or policy restored,703,20.1,2026-12-29
+Texas,Auto insurance,Policy service and delays,3492,Confirmed by the state,887,25.4,2026-12-29
+Texas,Auto insurance,Premium refunds,2532,Settled or more money paid or due,213,8.4,2026-12-29
+Texas,Auto insurance,Premium refunds,2532,Claim settled,38,1.5,2026-12-29
+Texas,Auto insurance,Premium refunds,2532,More money paid or due,176,7.0,2026-12-29
+Texas,Auto insurance,Premium refunds,2532,Refund or policy restored,814,32.1,2026-12-29
+Texas,Auto insurance,Premium refunds,2532,Confirmed by the state,633,25.0,2026-12-29
+Texas,Auto insurance,Premiums and rates,2750,Settled or more money paid or due,104,3.8,2026-12-29
+Texas,Auto insurance,Premiums and rates,2750,Claim settled,32,1.2,2026-12-29
+Texas,Auto insurance,Premiums and rates,2750,More money paid or due,72,2.6,2026-12-29
+Texas,Auto insurance,Premiums and rates,2750,Refund or policy restored,284,10.3,2026-12-29
+Texas,Auto insurance,Premiums and rates,2750,Confirmed by the state,436,15.9,2026-12-29
+Texas,Auto insurance,Cancelled policies,1377,Settled or more money paid or due,89,6.5,2026-12-29
+Texas,Auto insurance,Cancelled policies,1377,Claim settled,34,2.5,2026-12-29
+Texas,Auto insurance,Cancelled policies,1377,More money paid or due,55,4.0,2026-12-29
+Texas,Auto insurance,Cancelled policies,1377,Refund or policy restored,257,18.7,2026-12-29
+Texas,Auto insurance,Cancelled policies,1377,Confirmed by the state,270,19.6,2026-12-29
+Texas,Auto insurance,Non-renewals,255,Settled or more money paid or due,15,5.9,2026-12-29
+Texas,Auto insurance,Non-renewals,255,Claim settled,3,1.2,2026-12-29
+Texas,Auto insurance,Non-renewals,255,More money paid or due,12,4.7,2026-12-29
+Texas,Auto insurance,Non-renewals,255,Refund or policy restored,46,18.0,2026-12-29
+Texas,Auto insurance,Non-renewals,255,Confirmed by the state,52,20.4,2026-12-29
+Texas,Home insurance,Lowball settlement offers,7503,Settled or more money paid or due,3811,50.8,2026-12-29
+Texas,Home insurance,Lowball settlement offers,7503,Claim settled,1358,18.1,2026-12-29
+Texas,Home insurance,Lowball settlement offers,7503,More money paid or due,2712,36.1,2026-12-29
+Texas,Home insurance,Lowball settlement offers,7503,Refund or policy restored,16,0.2,2026-12-29
+Texas,Home insurance,Lowball settlement offers,7503,Confirmed by the state,1597,21.3,2026-12-29
+Texas,Home insurance,Claim delays,8493,Settled or more money paid or due,5226,61.5,2026-12-29
+Texas,Home insurance,Claim delays,8493,Claim settled,1938,22.8,2026-12-29
+Texas,Home insurance,Claim delays,8493,More money paid or due,3681,43.3,2026-12-29
+Texas,Home insurance,Claim delays,8493,Refund or policy restored,15,0.2,2026-12-29
+Texas,Home insurance,Claim delays,8493,Confirmed by the state,2441,28.7,2026-12-29
+Texas,Home insurance,Denied claims,2790,Settled or more money paid or due,532,19.1,2026-12-29
+Texas,Home insurance,Denied claims,2790,Claim settled,219,7.8,2026-12-29
+Texas,Home insurance,Denied claims,2790,More money paid or due,354,12.7,2026-12-29
+Texas,Home insurance,Denied claims,2790,Refund or policy restored,18,0.6,2026-12-29
+Texas,Home insurance,Denied claims,2790,Confirmed by the state,349,12.5,2026-12-29
+Texas,Home insurance,Poor claim service,9712,Settled or more money paid or due,5168,53.2,2026-12-29
+Texas,Home insurance,Poor claim service,9712,Claim settled,1899,19.6,2026-12-29
+Texas,Home insurance,Poor claim service,9712,More money paid or due,3641,37.5,2026-12-29
+Texas,Home insurance,Poor claim service,9712,Refund or policy restored,34,0.4,2026-12-29
+Texas,Home insurance,Poor claim service,9712,Confirmed by the state,2522,26.0,2026-12-29
+Texas,Home insurance,Adjuster handling,9995,Settled or more money paid or due,5312,53.1,2026-12-29
+Texas,Home insurance,Adjuster handling,9995,Claim settled,1960,19.6,2026-12-29
+Texas,Home insurance,Adjuster handling,9995,More money paid or due,3740,37.4,2026-12-29
+Texas,Home insurance,Adjuster handling,9995,Refund or policy restored,49,0.5,2026-12-29
+Texas,Home insurance,Adjuster handling,9995,Confirmed by the state,2450,24.5,2026-12-29
+Texas,Home insurance,Actual cash value,930,Settled or more money paid or due,553,59.5,2026-12-29
+Texas,Home insurance,Actual cash value,930,Claim settled,242,26.0,2026-12-29
+Texas,Home insurance,Actual cash value,930,More money paid or due,366,39.4,2026-12-29
+Texas,Home insurance,Actual cash value,930,Refund or policy restored,3,0.3,2026-12-29
+Texas,Home insurance,Actual cash value,930,Confirmed by the state,299,32.2,2026-12-29
+Texas,Home insurance,Living expenses and loss of use,1474,Settled or more money paid or due,1029,69.8,2026-12-29
+Texas,Home insurance,Living expenses and loss of use,1474,Claim settled,286,19.4,2026-12-29
+Texas,Home insurance,Living expenses and loss of use,1474,More money paid or due,828,56.2,2026-12-29
+Texas,Home insurance,Living expenses and loss of use,1474,Refund or policy restored,2,0.1,2026-12-29
+Texas,Home insurance,Living expenses and loss of use,1474,Confirmed by the state,450,30.5,2026-12-29
+Texas,Home insurance,Disputes over the damage,2752,Settled or more money paid or due,1221,44.4,2026-12-29
+Texas,Home insurance,Disputes over the damage,2752,Claim settled,426,15.5,2026-12-29
+Texas,Home insurance,Disputes over the damage,2752,More money paid or due,886,32.2,2026-12-29
+Texas,Home insurance,Disputes over the damage,2752,Refund or policy restored,4,0.1,2026-12-29
+Texas,Home insurance,Disputes over the damage,2752,Confirmed by the state,610,22.2,2026-12-29
+Texas,Home insurance,Roof claims,7160,Settled or more money paid or due,3095,43.2,2026-12-29
+Texas,Home insurance,Roof claims,7160,Claim settled,1221,17.1,2026-12-29
+Texas,Home insurance,Roof claims,7160,More money paid or due,2112,29.5,2026-12-29
+Texas,Home insurance,Roof claims,7160,Refund or policy restored,122,1.7,2026-12-29
+Texas,Home insurance,Roof claims,7160,Confirmed by the state,1555,21.7,2026-12-29
+Texas,Home insurance,Water damage,5457,Settled or more money paid or due,2715,49.8,2026-12-29
+Texas,Home insurance,Water damage,5457,Claim settled,933,17.1,2026-12-29
+Texas,Home insurance,Water damage,5457,More money paid or due,1984,36.4,2026-12-29
+Texas,Home insurance,Water damage,5457,Refund or policy restored,16,0.3,2026-12-29
+Texas,Home insurance,Water damage,5457,Confirmed by the state,1201,22.0,2026-12-29
+Texas,Home insurance,Hail damage,5216,Settled or more money paid or due,2291,43.9,2026-12-29
+Texas,Home insurance,Hail damage,5216,Claim settled,929,17.8,2026-12-29
+Texas,Home insurance,Hail damage,5216,More money paid or due,1537,29.5,2026-12-29
+Texas,Home insurance,Hail damage,5216,Refund or policy restored,34,0.7,2026-12-29
+Texas,Home insurance,Hail damage,5216,Confirmed by the state,1116,21.4,2026-12-29
+Texas,Home insurance,Wind damage,2714,Settled or more money paid or due,1247,45.9,2026-12-29
+Texas,Home insurance,Wind damage,2714,Claim settled,454,16.7,2026-12-29
+Texas,Home insurance,Wind damage,2714,More money paid or due,894,32.9,2026-12-29
+Texas,Home insurance,Wind damage,2714,Refund or policy restored,22,0.8,2026-12-29
+Texas,Home insurance,Wind damage,2714,Confirmed by the state,671,24.7,2026-12-29
+Texas,Home insurance,Plumbing leaks,2246,Settled or more money paid or due,1110,49.4,2026-12-29
+Texas,Home insurance,Plumbing leaks,2246,Claim settled,365,16.3,2026-12-29
+Texas,Home insurance,Plumbing leaks,2246,More money paid or due,831,37.0,2026-12-29
+Texas,Home insurance,Plumbing leaks,2246,Refund or policy restored,7,0.3,2026-12-29
+Texas,Home insurance,Plumbing leaks,2246,Confirmed by the state,480,21.4,2026-12-29
+Texas,Home insurance,Deductibles,2053,Settled or more money paid or due,804,39.2,2026-12-29
+Texas,Home insurance,Deductibles,2053,Claim settled,312,15.2,2026-12-29
+Texas,Home insurance,Deductibles,2053,More money paid or due,558,27.2,2026-12-29
+Texas,Home insurance,Deductibles,2053,Refund or policy restored,8,0.4,2026-12-29
+Texas,Home insurance,Deductibles,2053,Confirmed by the state,452,22.0,2026-12-29
+Texas,Home insurance,Appraisal,1542,Settled or more money paid or due,927,60.1,2026-12-29
+Texas,Home insurance,Appraisal,1542,Claim settled,334,21.7,2026-12-29
+Texas,Home insurance,Appraisal,1542,More money paid or due,641,41.6,2026-12-29
+Texas,Home insurance,Appraisal,1542,Refund or policy restored,3,0.2,2026-12-29
+Texas,Home insurance,Appraisal,1542,Confirmed by the state,391,25.4,2026-12-29
+Texas,Home insurance,Depreciation,1378,Settled or more money paid or due,884,64.2,2026-12-29
+Texas,Home insurance,Depreciation,1378,Claim settled,355,25.8,2026-12-29
+Texas,Home insurance,Depreciation,1378,More money paid or due,608,44.1,2026-12-29
+Texas,Home insurance,Depreciation,1378,Refund or policy restored,4,0.3,2026-12-29
+Texas,Home insurance,Depreciation,1378,Confirmed by the state,446,32.4,2026-12-29
+Texas,Home insurance,Mold,995,Settled or more money paid or due,474,47.6,2026-12-29
+Texas,Home insurance,Mold,995,Claim settled,150,15.1,2026-12-29
+Texas,Home insurance,Mold,995,More money paid or due,361,36.3,2026-12-29
+Texas,Home insurance,Mold,995,Refund or policy restored,6,0.6,2026-12-29
+Texas,Home insurance,Mold,995,Confirmed by the state,206,20.7,2026-12-29
+Texas,Home insurance,Foundation damage,418,Settled or more money paid or due,131,31.3,2026-12-29
+Texas,Home insurance,Foundation damage,418,Claim settled,45,10.8,2026-12-29
+Texas,Home insurance,Foundation damage,418,More money paid or due,93,22.2,2026-12-29
+Texas,Home insurance,Foundation damage,418,Refund or policy restored,1,0.2,2026-12-29
+Texas,Home insurance,Foundation damage,418,Confirmed by the state,61,14.6,2026-12-29
+Texas,Home insurance,Contractor overhead and profit,452,Settled or more money paid or due,273,60.4,2026-12-29
+Texas,Home insurance,Contractor overhead and profit,452,Claim settled,92,20.4,2026-12-29
+Texas,Home insurance,Contractor overhead and profit,452,More money paid or due,198,43.8,2026-12-29
+Texas,Home insurance,Contractor overhead and profit,452,Refund or policy restored,0,0.0,2026-12-29
+Texas,Home insurance,Contractor overhead and profit,452,Confirmed by the state,92,20.4,2026-12-29
+Texas,Home insurance,Hurricane Beryl,649,Settled or more money paid or due,313,48.2,2026-12-29
+Texas,Home insurance,Hurricane Beryl,649,Claim settled,100,15.4,2026-12-29
+Texas,Home insurance,Hurricane Beryl,649,More money paid or due,235,36.2,2026-12-29
+Texas,Home insurance,Hurricane Beryl,649,Refund or policy restored,4,0.6,2026-12-29
+Texas,Home insurance,Hurricane Beryl,649,Confirmed by the state,142,21.9,2026-12-29
+Texas,Home insurance,Policy service and delays,1977,Settled or more money paid or due,131,6.6,2026-12-29
+Texas,Home insurance,Policy service and delays,1977,Claim settled,28,1.4,2026-12-29
+Texas,Home insurance,Policy service and delays,1977,More money paid or due,106,5.4,2026-12-29
+Texas,Home insurance,Policy service and delays,1977,Refund or policy restored,602,30.5,2026-12-29
+Texas,Home insurance,Policy service and delays,1977,Confirmed by the state,519,26.3,2026-12-29
+Texas,Home insurance,Premium refunds,1602,Settled or more money paid or due,104,6.5,2026-12-29
+Texas,Home insurance,Premium refunds,1602,Claim settled,8,0.5,2026-12-29
+Texas,Home insurance,Premium refunds,1602,More money paid or due,97,6.1,2026-12-29
+Texas,Home insurance,Premium refunds,1602,Refund or policy restored,721,45.0,2026-12-29
+Texas,Home insurance,Premium refunds,1602,Confirmed by the state,406,25.3,2026-12-29
+Texas,Home insurance,Premiums and rates,1459,Settled or more money paid or due,59,4.0,2026-12-29
+Texas,Home insurance,Premiums and rates,1459,Claim settled,11,0.8,2026-12-29
+Texas,Home insurance,Premiums and rates,1459,More money paid or due,51,3.5,2026-12-29
+Texas,Home insurance,Premiums and rates,1459,Refund or policy restored,154,10.6,2026-12-29
+Texas,Home insurance,Premiums and rates,1459,Confirmed by the state,200,13.7,2026-12-29
+Texas,Home insurance,Cancelled policies,830,Settled or more money paid or due,62,7.5,2026-12-29
+Texas,Home insurance,Cancelled policies,830,Claim settled,11,1.3,2026-12-29
+Texas,Home insurance,Cancelled policies,830,More money paid or due,52,6.3,2026-12-29
+Texas,Home insurance,Cancelled policies,830,Refund or policy restored,224,27.0,2026-12-29
+Texas,Home insurance,Cancelled policies,830,Confirmed by the state,164,19.8,2026-12-29
+Texas,Home insurance,Non-renewals,447,Settled or more money paid or due,37,8.3,2026-12-29
+Texas,Home insurance,Non-renewals,447,Claim settled,15,3.4,2026-12-29
+Texas,Home insurance,Non-renewals,447,More money paid or due,24,5.4,2026-12-29
+Texas,Home insurance,Non-renewals,447,Refund or policy restored,61,13.6,2026-12-29
+Texas,Home insurance,Non-renewals,447,Confirmed by the state,107,23.9,2026-12-29
+Texas,Health insurance,Low claim payments,3058,Settled or more money paid or due,1433,46.9,2026-12-29
+Texas,Health insurance,Low claim payments,3058,Claim settled,720,23.5,2026-12-29
+Texas,Health insurance,Low claim payments,3058,More money paid or due,884,28.9,2026-12-29
+Texas,Health insurance,Low claim payments,3058,Refund or policy restored,5,0.2,2026-12-29
+Texas,Health insurance,Low claim payments,3058,Confirmed by the state,1467,48.0,2026-12-29
+Texas,Health insurance,Claim delays,3470,Settled or more money paid or due,2107,60.7,2026-12-29
+Texas,Health insurance,Claim delays,3470,Claim settled,1159,33.4,2026-12-29
+Texas,Health insurance,Claim delays,3470,More money paid or due,1034,29.8,2026-12-29
+Texas,Health insurance,Claim delays,3470,Refund or policy restored,24,0.7,2026-12-29
+Texas,Health insurance,Claim delays,3470,Confirmed by the state,1936,55.8,2026-12-29
+Texas,Health insurance,Denied claims,5740,Settled or more money paid or due,2626,45.7,2026-12-29
+Texas,Health insurance,Denied claims,5740,Claim settled,1786,31.1,2026-12-29
+Texas,Health insurance,Denied claims,5740,More money paid or due,945,16.5,2026-12-29
+Texas,Health insurance,Denied claims,5740,Refund or policy restored,51,0.9,2026-12-29
+Texas,Health insurance,Denied claims,5740,Confirmed by the state,2392,41.7,2026-12-29
+Texas,Health insurance,Poor claim service,3718,Settled or more money paid or due,1916,51.5,2026-12-29
+Texas,Health insurance,Poor claim service,3718,Claim settled,1175,31.6,2026-12-29
+Texas,Health insurance,Poor claim service,3718,More money paid or due,813,21.9,2026-12-29
+Texas,Health insurance,Poor claim service,3718,Refund or policy restored,40,1.1,2026-12-29
+Texas,Health insurance,Poor claim service,3718,Confirmed by the state,1881,50.6,2026-12-29
+Texas,Health insurance,Deductibles,230,Settled or more money paid or due,75,32.6,2026-12-29
+Texas,Health insurance,Deductibles,230,Claim settled,52,22.6,2026-12-29
+Texas,Health insurance,Deductibles,230,More money paid or due,31,13.5,2026-12-29
+Texas,Health insurance,Deductibles,230,Refund or policy restored,3,1.3,2026-12-29
+Texas,Health insurance,Deductibles,230,Confirmed by the state,78,33.9,2026-12-29
+Texas,Health insurance,Medical necessity,921,Settled or more money paid or due,199,21.6,2026-12-29
+Texas,Health insurance,Medical necessity,921,Claim settled,122,13.2,2026-12-29
+Texas,Health insurance,Medical necessity,921,More money paid or due,92,10.0,2026-12-29
+Texas,Health insurance,Medical necessity,921,Refund or policy restored,0,0.0,2026-12-29
+Texas,Health insurance,Medical necessity,921,Confirmed by the state,196,21.3,2026-12-29
+Texas,Health insurance,Prior authorization,1494,Settled or more money paid or due,396,26.5,2026-12-29
+Texas,Health insurance,Prior authorization,1494,Claim settled,262,17.5,2026-12-29
+Texas,Health insurance,Prior authorization,1494,More money paid or due,162,10.8,2026-12-29
+Texas,Health insurance,Prior authorization,1494,Refund or policy restored,2,0.1,2026-12-29
+Texas,Health insurance,Prior authorization,1494,Confirmed by the state,518,34.7,2026-12-29
+Texas,Health insurance,Balance bills,680,Settled or more money paid or due,257,37.8,2026-12-29
+Texas,Health insurance,Balance bills,680,Claim settled,136,20.0,2026-12-29
+Texas,Health insurance,Balance bills,680,More money paid or due,150,22.1,2026-12-29
+Texas,Health insurance,Balance bills,680,Refund or policy restored,0,0.0,2026-12-29
+Texas,Health insurance,Balance bills,680,Confirmed by the state,194,28.5,2026-12-29
+Texas,Health insurance,Emergency care,1352,Settled or more money paid or due,682,50.4,2026-12-29
+Texas,Health insurance,Emergency care,1352,Claim settled,401,29.7,2026-12-29
+Texas,Health insurance,Emergency care,1352,More money paid or due,378,28.0,2026-12-29
+Texas,Health insurance,Emergency care,1352,Refund or policy restored,8,0.6,2026-12-29
+Texas,Health insurance,Emergency care,1352,Confirmed by the state,583,43.1,2026-12-29
+Texas,Health insurance,Cost sharing and out-of-pocket limits,965,Settled or more money paid or due,299,31.0,2026-12-29
+Texas,Health insurance,Cost sharing and out-of-pocket limits,965,Claim settled,176,18.2,2026-12-29
+Texas,Health insurance,Cost sharing and out-of-pocket limits,965,More money paid or due,148,15.3,2026-12-29
+Texas,Health insurance,Cost sharing and out-of-pocket limits,965,Refund or policy restored,7,0.7,2026-12-29
+Texas,Health insurance,Cost sharing and out-of-pocket limits,965,Confirmed by the state,306,31.7,2026-12-29
+Texas,Health insurance,Access to in-network care,794,Settled or more money paid or due,77,9.7,2026-12-29
+Texas,Health insurance,Access to in-network care,794,Claim settled,41,5.2,2026-12-29
+Texas,Health insurance,Access to in-network care,794,More money paid or due,37,4.7,2026-12-29
+Texas,Health insurance,Access to in-network care,794,Refund or policy restored,28,3.5,2026-12-29
+Texas,Health insurance,Access to in-network care,794,Confirmed by the state,237,29.8,2026-12-29
+Texas,Health insurance,Wrong provider listings,485,Settled or more money paid or due,80,16.5,2026-12-29
+Texas,Health insurance,Wrong provider listings,485,Claim settled,44,9.1,2026-12-29
+Texas,Health insurance,Wrong provider listings,485,More money paid or due,40,8.2,2026-12-29
+Texas,Health insurance,Wrong provider listings,485,Refund or policy restored,10,2.1,2026-12-29
+Texas,Health insurance,Wrong provider listings,485,Confirmed by the state,173,35.7,2026-12-29
+Texas,Health insurance,Prescription drugs and pharmacies,728,Settled or more money paid or due,74,10.2,2026-12-29
+Texas,Health insurance,Prescription drugs and pharmacies,728,Claim settled,41,5.6,2026-12-29
+Texas,Health insurance,Prescription drugs and pharmacies,728,More money paid or due,37,5.1,2026-12-29
+Texas,Health insurance,Prescription drugs and pharmacies,728,Refund or policy restored,12,1.6,2026-12-29
+Texas,Health insurance,Prescription drugs and pharmacies,728,Confirmed by the state,161,22.1,2026-12-29
+Texas,Health insurance,Ground ambulance,520,Settled or more money paid or due,319,61.3,2026-12-29
+Texas,Health insurance,Ground ambulance,520,Claim settled,176,33.8,2026-12-29
+Texas,Health insurance,Ground ambulance,520,More money paid or due,232,44.6,2026-12-29
+Texas,Health insurance,Ground ambulance,520,Refund or policy restored,1,0.2,2026-12-29
+Texas,Health insurance,Ground ambulance,520,Confirmed by the state,283,54.4,2026-12-29
+Texas,Health insurance,Air ambulance,194,Settled or more money paid or due,45,23.2,2026-12-29
+Texas,Health insurance,Air ambulance,194,Claim settled,33,17.0,2026-12-29
+Texas,Health insurance,Air ambulance,194,More money paid or due,16,8.2,2026-12-29
+Texas,Health insurance,Air ambulance,194,Refund or policy restored,0,0.0,2026-12-29
+Texas,Health insurance,Air ambulance,194,Confirmed by the state,37,19.1,2026-12-29
+Texas,Health insurance,Cancer care,469,Settled or more money paid or due,136,29.0,2026-12-29
+Texas,Health insurance,Cancer care,469,Claim settled,77,16.4,2026-12-29
+Texas,Health insurance,Cancer care,469,More money paid or due,66,14.1,2026-12-29
+Texas,Health insurance,Cancer care,469,Refund or policy restored,15,3.2,2026-12-29
+Texas,Health insurance,Cancer care,469,Confirmed by the state,161,34.3,2026-12-29
+Texas,Health insurance,Mental health care,328,Settled or more money paid or due,95,29.0,2026-12-29
+Texas,Health insurance,Mental health care,328,Claim settled,54,16.5,2026-12-29
+Texas,Health insurance,Mental health care,328,More money paid or due,45,13.7,2026-12-29
+Texas,Health insurance,Mental health care,328,Refund or policy restored,3,0.9,2026-12-29
+Texas,Health insurance,Mental health care,328,Confirmed by the state,103,31.4,2026-12-29
+Texas,Health insurance,Lab services,372,Settled or more money paid or due,129,34.7,2026-12-29
+Texas,Health insurance,Lab services,372,Claim settled,79,21.2,2026-12-29
+Texas,Health insurance,Lab services,372,More money paid or due,56,15.1,2026-12-29
+Texas,Health insurance,Lab services,372,Refund or policy restored,5,1.3,2026-12-29
+Texas,Health insurance,Lab services,372,Confirmed by the state,126,33.9,2026-12-29
+Texas,Health insurance,Policy service and delays,2192,Settled or more money paid or due,202,9.2,2026-12-29
+Texas,Health insurance,Policy service and delays,2192,Claim settled,76,3.5,2026-12-29
+Texas,Health insurance,Policy service and delays,2192,More money paid or due,128,5.8,2026-12-29
+Texas,Health insurance,Policy service and delays,2192,Refund or policy restored,255,11.6,2026-12-29
+Texas,Health insurance,Policy service and delays,2192,Confirmed by the state,706,32.2,2026-12-29
+Texas,Health insurance,Premium refunds,665,Settled or more money paid or due,107,16.1,2026-12-29
+Texas,Health insurance,Premium refunds,665,Claim settled,17,2.6,2026-12-29
+Texas,Health insurance,Premium refunds,665,More money paid or due,90,13.5,2026-12-29
+Texas,Health insurance,Premium refunds,665,Refund or policy restored,237,35.6,2026-12-29
+Texas,Health insurance,Premium refunds,665,Confirmed by the state,205,30.8,2026-12-29
+Texas,Health insurance,Premiums and rates,159,Settled or more money paid or due,2,1.3,2026-12-29
+Texas,Health insurance,Premiums and rates,159,Claim settled,1,0.6,2026-12-29
+Texas,Health insurance,Premiums and rates,159,More money paid or due,1,0.6,2026-12-29
+Texas,Health insurance,Premiums and rates,159,Refund or policy restored,7,4.4,2026-12-29
+Texas,Health insurance,Premiums and rates,159,Confirmed by the state,14,8.8,2026-12-29
+Texas,Health insurance,Cancelled policies,581,Settled or more money paid or due,72,12.4,2026-12-29
+Texas,Health insurance,Cancelled policies,581,Claim settled,30,5.2,2026-12-29
+Texas,Health insurance,Cancelled policies,581,More money paid or due,42,7.2,2026-12-29
+Texas,Health insurance,Cancelled policies,581,Refund or policy restored,157,27.0,2026-12-29
+Texas,Health insurance,Cancelled policies,581,Confirmed by the state,156,26.9,2026-12-29
+Texas,Life insurance and annuities,Lowball settlement offers,154,Settled or more money paid or due,55,35.7,2026-12-29
+Texas,Life insurance and annuities,Lowball settlement offers,154,Claim settled,26,16.9,2026-12-29
+Texas,Life insurance and annuities,Lowball settlement offers,154,More money paid or due,34,22.1,2026-12-29
+Texas,Life insurance and annuities,Lowball settlement offers,154,Refund or policy restored,5,3.2,2026-12-29
+Texas,Life insurance and annuities,Lowball settlement offers,154,Confirmed by the state,41,26.6,2026-12-29
+Texas,Life insurance and annuities,Claim delays,753,Settled or more money paid or due,466,61.9,2026-12-29
+Texas,Life insurance and annuities,Claim delays,753,Claim settled,345,45.8,2026-12-29
+Texas,Life insurance and annuities,Claim delays,753,More money paid or due,131,17.4,2026-12-29
+Texas,Life insurance and annuities,Claim delays,753,Refund or policy restored,48,6.4,2026-12-29
+Texas,Life insurance and annuities,Claim delays,753,Confirmed by the state,246,32.7,2026-12-29
+Texas,Life insurance and annuities,Denied claims,222,Settled or more money paid or due,55,24.8,2026-12-29
+Texas,Life insurance and annuities,Denied claims,222,Claim settled,35,15.8,2026-12-29
+Texas,Life insurance and annuities,Denied claims,222,More money paid or due,21,9.5,2026-12-29
+Texas,Life insurance and annuities,Denied claims,222,Refund or policy restored,14,6.3,2026-12-29
+Texas,Life insurance and annuities,Denied claims,222,Confirmed by the state,21,9.5,2026-12-29
+Texas,Life insurance and annuities,Poor claim service,571,Settled or more money paid or due,336,58.8,2026-12-29
+Texas,Life insurance and annuities,Poor claim service,571,Claim settled,243,42.6,2026-12-29
+Texas,Life insurance and annuities,Poor claim service,571,More money paid or due,102,17.9,2026-12-29
+Texas,Life insurance and annuities,Poor claim service,571,Refund or policy restored,29,5.1,2026-12-29
+Texas,Life insurance and annuities,Poor claim service,571,Confirmed by the state,205,35.9,2026-12-29
+Texas,Life insurance and annuities,Cash value,723,Settled or more money paid or due,70,9.7,2026-12-29
+Texas,Life insurance and annuities,Cash value,723,Claim settled,26,3.6,2026-12-29
+Texas,Life insurance and annuities,Cash value,723,More money paid or due,46,6.4,2026-12-29
+Texas,Life insurance and annuities,Cash value,723,Refund or policy restored,194,26.8,2026-12-29
+Texas,Life insurance and annuities,Cash value,723,Confirmed by the state,202,27.9,2026-12-29
+Texas,Life insurance and annuities,Policy service and delays,2123,Settled or more money paid or due,186,8.8,2026-12-29
+Texas,Life insurance and annuities,Policy service and delays,2123,Claim settled,69,3.3,2026-12-29
+Texas,Life insurance and annuities,Policy service and delays,2123,More money paid or due,119,5.6,2026-12-29
+Texas,Life insurance and annuities,Policy service and delays,2123,Refund or policy restored,426,20.1,2026-12-29
+Texas,Life insurance and annuities,Policy service and delays,2123,Confirmed by the state,630,29.7,2026-12-29
+Texas,Life insurance and annuities,Premium refunds,736,Settled or more money paid or due,59,8.0,2026-12-29
+Texas,Life insurance and annuities,Premium refunds,736,Claim settled,7,1.0,2026-12-29
+Texas,Life insurance and annuities,Premium refunds,736,More money paid or due,52,7.1,2026-12-29
+Texas,Life insurance and annuities,Premium refunds,736,Refund or policy restored,246,33.4,2026-12-29
+Texas,Life insurance and annuities,Premium refunds,736,Confirmed by the state,159,21.6,2026-12-29
+Texas,Life insurance and annuities,Cancelled policies,368,Settled or more money paid or due,20,5.4,2026-12-29
+Texas,Life insurance and annuities,Cancelled policies,368,Claim settled,10,2.7,2026-12-29
+Texas,Life insurance and annuities,Cancelled policies,368,More money paid or due,10,2.7,2026-12-29
+Texas,Life insurance and annuities,Cancelled policies,368,Refund or policy restored,85,23.1,2026-12-29
+Texas,Life insurance and annuities,Cancelled policies,368,Confirmed by the state,88,23.9,2026-12-29
+Texas,Life insurance and annuities,Misrepresentation of the policy,163,Settled or more money paid or due,9,5.5,2026-12-29
+Texas,Life insurance and annuities,Misrepresentation of the policy,163,Claim settled,4,2.5,2026-12-29
+Texas,Life insurance and annuities,Misrepresentation of the policy,163,More money paid or due,5,3.1,2026-12-29
+Texas,Life insurance and annuities,Misrepresentation of the policy,163,Refund or policy restored,19,11.7,2026-12-29
+Texas,Life insurance and annuities,Misrepresentation of the policy,163,Confirmed by the state,13,8.0,2026-12-29
+Connecticut,Auto insurance,Lowball settlement offers,1705,Money recovered,294,17.2,2026-12-29
+Connecticut,Auto insurance,Lowball settlement offers,1705,Found justified,230,13.5,2026-12-29
+Connecticut,Auto insurance,Lowball settlement offers,1705,"Company overturned, share of all complaints",4,0.2,2026-12-29
+Connecticut,Auto insurance,Claim delays,1570,Money recovered,317,20.2,2026-12-29
+Connecticut,Auto insurance,Claim delays,1570,Found justified,407,25.9,2026-12-29
+Connecticut,Auto insurance,Claim delays,1570,"Company overturned, share of all complaints",10,0.6,2026-12-29
+Connecticut,Auto insurance,Denied claims,1056,Money recovered,88,8.3,2026-12-29
+Connecticut,Auto insurance,Denied claims,1056,Found justified,140,13.3,2026-12-29
+Connecticut,Auto insurance,Denied claims,1056,"Company overturned, share of all complaints",12,1.1,2026-12-29
+Connecticut,Auto insurance,Adjuster handling,1151,Money recovered,184,16.0,2026-12-29
+Connecticut,Auto insurance,Adjuster handling,1151,Found justified,278,24.2,2026-12-29
+Connecticut,Auto insurance,Adjuster handling,1151,"Company overturned, share of all complaints",13,1.1,2026-12-29
+Connecticut,Auto insurance,Actual cash value,399,Money recovered,61,15.3,2026-12-29
+Connecticut,Auto insurance,Actual cash value,399,Found justified,37,9.3,2026-12-29
+Connecticut,Auto insurance,Actual cash value,399,"Company overturned, share of all complaints",1,0.3,2026-12-29
+Connecticut,Auto insurance,Diminished value,248,Money recovered,24,9.7,2026-12-29
+Connecticut,Auto insurance,Diminished value,248,Found justified,18,7.3,2026-12-29
+Connecticut,Auto insurance,Diminished value,248,"Company overturned, share of all complaints",1,0.4,2026-12-29
+Connecticut,Auto insurance,Rental car and loss of use,364,Money recovered,79,21.7,2026-12-29
+Connecticut,Auto insurance,Rental car and loss of use,364,Found justified,67,18.4,2026-12-29
+Connecticut,Auto insurance,Rental car and loss of use,364,"Company overturned, share of all complaints",1,0.3,2026-12-29
+Connecticut,Auto insurance,Storage fees,120,Money recovered,30,25.0,2026-12-29
+Connecticut,Auto insurance,Storage fees,120,Found justified,25,20.8,2026-12-29
+Connecticut,Auto insurance,Storage fees,120,"Company overturned, share of all complaints",2,1.7,2026-12-29
+Connecticut,Auto insurance,Shared-fault deductions,183,Money recovered,23,12.6,2026-12-29
+Connecticut,Auto insurance,Shared-fault deductions,183,Found justified,22,12.0,2026-12-29
+Connecticut,Auto insurance,Shared-fault deductions,183,"Company overturned, share of all complaints",5,2.7,2026-12-29
+Connecticut,Auto insurance,Aftermarket parts,135,Money recovered,21,15.6,2026-12-29
+Connecticut,Auto insurance,Aftermarket parts,135,Found justified,9,6.7,2026-12-29
+Connecticut,Auto insurance,Aftermarket parts,135,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,Body shop labor rates,209,Money recovered,29,13.9,2026-12-29
+Connecticut,Auto insurance,Body shop labor rates,209,Found justified,18,8.6,2026-12-29
+Connecticut,Auto insurance,Body shop labor rates,209,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Home insurance,Lowball settlement offers,932,Money recovered,156,16.7,2026-12-29
+Connecticut,Home insurance,Lowball settlement offers,932,Found justified,182,19.5,2026-12-29
+Connecticut,Home insurance,Lowball settlement offers,932,"Company overturned, share of all complaints",6,0.6,2026-12-29
+Connecticut,Home insurance,Claim delays,759,Money recovered,168,22.1,2026-12-29
+Connecticut,Home insurance,Claim delays,759,Found justified,247,32.5,2026-12-29
+Connecticut,Home insurance,Claim delays,759,"Company overturned, share of all complaints",6,0.8,2026-12-29
+Connecticut,Home insurance,Denied claims,898,Money recovered,39,4.3,2026-12-29
+Connecticut,Home insurance,Denied claims,898,Found justified,86,9.6,2026-12-29
+Connecticut,Home insurance,Denied claims,898,"Company overturned, share of all complaints",5,0.6,2026-12-29
+Connecticut,Home insurance,Adjuster handling,508,Money recovered,86,16.9,2026-12-29
+Connecticut,Home insurance,Adjuster handling,508,Found justified,152,29.9,2026-12-29
+Connecticut,Home insurance,Adjuster handling,508,"Company overturned, share of all complaints",4,0.8,2026-12-29
+Connecticut,Health insurance,Low claim payments,559,Money recovered,197,35.2,2026-12-29
+Connecticut,Health insurance,Low claim payments,559,Found justified,4,0.7,2026-12-29
+Connecticut,Health insurance,Low claim payments,559,"Company overturned, share of all complaints",14,2.5,2026-12-29
+Connecticut,Health insurance,Claim delays,493,Money recovered,238,48.3,2026-12-29
+Connecticut,Health insurance,Claim delays,493,Found justified,41,8.3,2026-12-29
+Connecticut,Health insurance,Claim delays,493,"Company overturned, share of all complaints",55,11.2,2026-12-29
+Connecticut,Health insurance,Denied claims,907,Money recovered,357,39.4,2026-12-29
+Connecticut,Health insurance,Denied claims,907,Found justified,40,4.4,2026-12-29
+Connecticut,Health insurance,Denied claims,907,"Company overturned, share of all complaints",81,8.9,2026-12-29
+Connecticut,Health insurance,Medical necessity,1484,Money recovered,23,1.5,2026-12-29
+Connecticut,Health insurance,Medical necessity,1484,Found justified,18,1.2,2026-12-29
+Connecticut,Health insurance,Medical necessity,1484,"Company overturned, share of all complaints",242,16.3,2026-12-29
+Connecticut,Health insurance,Prior authorization,77,Money recovered,29,37.7,2026-12-29
+Connecticut,Health insurance,Prior authorization,77,Found justified,9,11.7,2026-12-29
+Connecticut,Health insurance,Prior authorization,77,"Company overturned, share of all complaints",3,3.9,2026-12-29
+Connecticut,Health insurance,Balance bills,79,Money recovered,36,45.6,2026-12-29
+Connecticut,Health insurance,Balance bills,79,Found justified,1,1.3,2026-12-29
+Connecticut,Health insurance,Balance bills,79,"Company overturned, share of all complaints",8,10.1,2026-12-29
+Connecticut,Health insurance,Cost sharing and out-of-pocket limits,293,Money recovered,89,30.4,2026-12-29
+Connecticut,Health insurance,Cost sharing and out-of-pocket limits,293,Found justified,9,3.1,2026-12-29
+Connecticut,Health insurance,Cost sharing and out-of-pocket limits,293,"Company overturned, share of all complaints",39,13.3,2026-12-29
+Connecticut,Health insurance,Wrong provider listings,131,Money recovered,76,58.0,2026-12-29
+Connecticut,Health insurance,Wrong provider listings,131,Found justified,10,7.6,2026-12-29
+Connecticut,Health insurance,Wrong provider listings,131,"Company overturned, share of all complaints",26,19.8,2026-12-29

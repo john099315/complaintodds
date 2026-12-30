@@ -1,0 +1,33 @@
+State,Insurance,Company,Known as,Complaints,Money recovered: complaints,Money recovered: percent,Found justified: complaints,Found justified: percent,"Company overturned, share of all complaints: complaints","Company overturned, share of all complaints: percent",Upheld or overturned: complaints,"Company overturned, share of complaints upheld or overturned: percent",Recoveries,Dollars recovered,Median recovery,Median days to close,Closed from,Closed through,Source
+Connecticut,Home insurance,All home insurers,,3200,341,10.7,532,16.6,32,1.0,1638,2.0,341,5756578.13,7661.50,32,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,State Farm Fire & Casualty Company,,376,47,12.5,72,19.1,3,0.8,173,1.7,47,819208.83,13439.81,34,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,Travelers Personal Insurance Company,,235,21,8.9,42,17.9,1,0.4,123,0.8,21,267330.54,4300.00,34,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,American Strategic Insurance Corp.,Progressive Home,154,21,13.6,26,16.9,1,0.6,82,1.2,21,438851.10,9700.03,34.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,Homesite Insurance Company,,140,25,17.9,33,23.6,0,0.0,69,0.0,25,414782.77,10000.00,33,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,Century-National Insurance Company,,123,3,2.4,8,6.5,0,0.0,70,0.0,3,14286.56,3277.00,30,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,CSAA General Insurance Company,AAA,115,12,10.4,26,22.6,2,1.7,51,3.9,12,217805.28,10034.37,37,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,Liberty Mutual Personal Insurance Company,,93,8,8.6,11,11.8,1,1.1,47,2.1,8,35130.53,4180.75,28,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,Allstate Insurance Company,,86,10,11.6,14,16.3,0,0.0,43,0.0,10,70769.16,5690.19,29,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,Farmers Direct Property and Casualty Insurance Company,,60,6,10.0,10,16.7,1,1.7,27,3.7,6,26029.82,3879.72,31.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,Plymouth Rock Home Assurance Corporation,,59,12,20.3,10,16.9,0,0.0,35,0.0,12,205638.24,13144.30,35,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,Farmers Group Property and Casualty Insurance Company,,54,3,5.6,13,24.1,1,1.9,28,3.6,3,189299.07,15000.00,34.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,The Travelers Home and Marine Insurance Company,,54,6,11.1,7,13.0,0,0.0,24,0.0,6,22512.17,1911.88,27.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,Pacific Specialty Insurance Company,,51,5,9.8,10,19.6,1,2.0,30,3.3,5,582816.26,31749.28,40,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,Trumbull Insurance Company,The Hartford,51,9,17.6,14,27.5,1,2.0,21,4.8,9,60479.19,5418.17,31,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,New London County Mutual Insurance Company,,47,0,0.0,3,6.4,0,0.0,28,0.0,0,0.00,,35,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,The Hanover Insurance Company,,46,6,13.0,13,28.3,3,6.5,18,,6,100776.75,7882.14,34,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,Nationwide General Insurance Company,,45,3,6.7,11,24.4,0,0.0,20,0.0,3,86137.56,2173.26,32,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,Utica First Insurance Company,,41,1,2.4,3,7.3,1,2.4,28,3.6,1,3225.82,3225.82,32,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,Plymouth Rock Assurance Corporation,,39,3,7.7,1,2.6,0,0.0,18,,3,94352.00,14078.49,27,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,United Services Automobile Association,USAA,39,3,7.7,8,20.5,0,0.0,20,0.0,3,71575.06,17984.17,37,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,Merrimack Insurance Company,,38,2,5.3,3,7.9,0,0.0,21,0.0,2,157340.50,78670.25,43.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,The Standard Fire Insurance Company,Travelers,38,3,7.9,6,15.8,0,0.0,24,0.0,3,26330.64,6887.14,27,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,USAA Casualty Insurance Company,,37,12,32.4,13,35.1,0,0.0,12,,12,142148.47,11388.49,30,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,American Commerce Insurance Company,,36,4,11.1,2,5.6,0,0.0,21,0.0,4,85783.56,7243.42,27.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,Truck Insurance Exchange,Farmers Insurance,36,4,11.1,4,11.1,1,2.8,20,5.0,4,31931.19,8017.07,30,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,Farmers Property and Casualty Insurance Company,,34,5,14.7,9,26.5,2,5.9,16,,5,39290.68,7450.00,36,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,General Insurance Company of America,,34,3,8.8,3,8.8,0,0.0,19,,3,63643.09,22003.83,34,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,Utica Mutual Insurance Company,,34,2,5.9,4,11.8,1,2.9,14,,2,81910.25,40955.12,29,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,AmGUARD Insurance Company,,33,4,12.1,2,6.1,1,3.0,18,,4,60385.22,3579.18,28,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,Narragansett Bay Insurance Company,,31,4,12.9,7,22.6,0,0.0,16,,4,47398.44,11281.82,28,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Home insurance,USAA General Indemnity Company,,30,2,6.7,10,33.3,0,0.0,14,,2,61706.26,30853.13,34.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64

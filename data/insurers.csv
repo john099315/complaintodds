@@ -1,0 +1,1272 @@
+state,type_of_insurance,company,known_as,complaints,outcome,complaints_with_outcome,share_percent,records_through
+Texas,Auto insurance,Progressive County Mutual Insurance Company,,5578,Settled or more money paid or due,2430,43.6,2026-12-29
+Texas,Auto insurance,Progressive County Mutual Insurance Company,,5578,Claim settled,1178,21.1,2026-12-29
+Texas,Auto insurance,Progressive County Mutual Insurance Company,,5578,More money paid or due,1348,24.2,2026-12-29
+Texas,Auto insurance,Progressive County Mutual Insurance Company,,5578,Refund or policy restored,151,2.7,2026-12-29
+Texas,Auto insurance,Progressive County Mutual Insurance Company,,5578,Confirmed by the state,1225,22.0,2026-12-29
+Texas,Auto insurance,State Farm Mutual Automobile Insurance Company,,4352,Settled or more money paid or due,2184,50.2,2026-12-29
+Texas,Auto insurance,State Farm Mutual Automobile Insurance Company,,4352,Claim settled,777,17.9,2026-12-29
+Texas,Auto insurance,State Farm Mutual Automobile Insurance Company,,4352,More money paid or due,1471,33.8,2026-12-29
+Texas,Auto insurance,State Farm Mutual Automobile Insurance Company,,4352,Refund or policy restored,142,3.3,2026-12-29
+Texas,Auto insurance,State Farm Mutual Automobile Insurance Company,,4352,Confirmed by the state,814,18.7,2026-12-29
+Texas,Auto insurance,Redpoint County Mutual Insurance Company,,2793,Settled or more money paid or due,1449,51.9,2026-12-29
+Texas,Auto insurance,Redpoint County Mutual Insurance Company,,2793,Claim settled,674,24.1,2026-12-29
+Texas,Auto insurance,Redpoint County Mutual Insurance Company,,2793,More money paid or due,842,30.1,2026-12-29
+Texas,Auto insurance,Redpoint County Mutual Insurance Company,,2793,Refund or policy restored,63,2.3,2026-12-29
+Texas,Auto insurance,Redpoint County Mutual Insurance Company,,2793,Confirmed by the state,490,17.5,2026-12-29
+Texas,Auto insurance,Old American County Mutual Fire Insurance Company,,2209,Settled or more money paid or due,1224,55.4,2026-12-29
+Texas,Auto insurance,Old American County Mutual Fire Insurance Company,,2209,Claim settled,362,16.4,2026-12-29
+Texas,Auto insurance,Old American County Mutual Fire Insurance Company,,2209,More money paid or due,899,40.7,2026-12-29
+Texas,Auto insurance,Old American County Mutual Fire Insurance Company,,2209,Refund or policy restored,41,1.9,2026-12-29
+Texas,Auto insurance,Old American County Mutual Fire Insurance Company,,2209,Confirmed by the state,413,18.7,2026-12-29
+Texas,Auto insurance,Home State County Mutual Insurance Company,,1991,Settled or more money paid or due,1042,52.3,2026-12-29
+Texas,Auto insurance,Home State County Mutual Insurance Company,,1991,Claim settled,481,24.2,2026-12-29
+Texas,Auto insurance,Home State County Mutual Insurance Company,,1991,More money paid or due,602,30.2,2026-12-29
+Texas,Auto insurance,Home State County Mutual Insurance Company,,1991,Refund or policy restored,54,2.7,2026-12-29
+Texas,Auto insurance,Home State County Mutual Insurance Company,,1991,Confirmed by the state,328,16.5,2026-12-29
+Texas,Auto insurance,Allstate Fire and Casualty Insurance Company,,1929,Settled or more money paid or due,780,40.4,2026-12-29
+Texas,Auto insurance,Allstate Fire and Casualty Insurance Company,,1929,Claim settled,358,18.6,2026-12-29
+Texas,Auto insurance,Allstate Fire and Casualty Insurance Company,,1929,More money paid or due,463,24.0,2026-12-29
+Texas,Auto insurance,Allstate Fire and Casualty Insurance Company,,1929,Refund or policy restored,99,5.1,2026-12-29
+Texas,Auto insurance,Allstate Fire and Casualty Insurance Company,,1929,Confirmed by the state,341,17.7,2026-12-29
+Texas,Auto insurance,Loya Insurance Company,,1906,Settled or more money paid or due,1240,65.1,2026-12-29
+Texas,Auto insurance,Loya Insurance Company,,1906,Claim settled,619,32.5,2026-12-29
+Texas,Auto insurance,Loya Insurance Company,,1906,More money paid or due,686,36.0,2026-12-29
+Texas,Auto insurance,Loya Insurance Company,,1906,Refund or policy restored,22,1.2,2026-12-29
+Texas,Auto insurance,Loya Insurance Company,,1906,Confirmed by the state,640,33.6,2026-12-29
+Texas,Auto insurance,GEICO Texas County Mutual Insurance Company,,1380,Settled or more money paid or due,578,41.9,2026-12-29
+Texas,Auto insurance,GEICO Texas County Mutual Insurance Company,,1380,Claim settled,288,20.9,2026-12-29
+Texas,Auto insurance,GEICO Texas County Mutual Insurance Company,,1380,More money paid or due,327,23.7,2026-12-29
+Texas,Auto insurance,GEICO Texas County Mutual Insurance Company,,1380,Refund or policy restored,75,5.4,2026-12-29
+Texas,Auto insurance,GEICO Texas County Mutual Insurance Company,,1380,Confirmed by the state,332,24.1,2026-12-29
+Texas,Auto insurance,GEICO County Mutual Insurance Company,,1185,Settled or more money paid or due,519,43.8,2026-12-29
+Texas,Auto insurance,GEICO County Mutual Insurance Company,,1185,Claim settled,257,21.7,2026-12-29
+Texas,Auto insurance,GEICO County Mutual Insurance Company,,1185,More money paid or due,304,25.7,2026-12-29
+Texas,Auto insurance,GEICO County Mutual Insurance Company,,1185,Refund or policy restored,53,4.5,2026-12-29
+Texas,Auto insurance,GEICO County Mutual Insurance Company,,1185,Confirmed by the state,212,17.9,2026-12-29
+Texas,Auto insurance,Liberty County Mutual Insurance Company,,917,Settled or more money paid or due,375,40.9,2026-12-29
+Texas,Auto insurance,Liberty County Mutual Insurance Company,,917,Claim settled,192,20.9,2026-12-29
+Texas,Auto insurance,Liberty County Mutual Insurance Company,,917,More money paid or due,211,23.0,2026-12-29
+Texas,Auto insurance,Liberty County Mutual Insurance Company,,917,Refund or policy restored,42,4.6,2026-12-29
+Texas,Auto insurance,Liberty County Mutual Insurance Company,,917,Confirmed by the state,129,14.1,2026-12-29
+Texas,Auto insurance,USAA Casualty Insurance Company,,709,Settled or more money paid or due,374,52.8,2026-12-29
+Texas,Auto insurance,USAA Casualty Insurance Company,,709,Claim settled,190,26.8,2026-12-29
+Texas,Auto insurance,USAA Casualty Insurance Company,,709,More money paid or due,205,28.9,2026-12-29
+Texas,Auto insurance,USAA Casualty Insurance Company,,709,Refund or policy restored,8,1.1,2026-12-29
+Texas,Auto insurance,USAA Casualty Insurance Company,,709,Confirmed by the state,207,29.2,2026-12-29
+Texas,Auto insurance,First Chicago Insurance Company,,639,Settled or more money paid or due,382,59.8,2026-12-29
+Texas,Auto insurance,First Chicago Insurance Company,,639,Claim settled,192,30.0,2026-12-29
+Texas,Auto insurance,First Chicago Insurance Company,,639,More money paid or due,198,31.0,2026-12-29
+Texas,Auto insurance,First Chicago Insurance Company,,639,Refund or policy restored,8,1.3,2026-12-29
+Texas,Auto insurance,First Chicago Insurance Company,,639,Confirmed by the state,80,12.5,2026-12-29
+Texas,Auto insurance,Auto Club County Mutual Insurance Company,AAA Texas,624,Settled or more money paid or due,287,46.0,2026-12-29
+Texas,Auto insurance,Auto Club County Mutual Insurance Company,AAA Texas,624,Claim settled,135,21.6,2026-12-29
+Texas,Auto insurance,Auto Club County Mutual Insurance Company,AAA Texas,624,More money paid or due,168,26.9,2026-12-29
+Texas,Auto insurance,Auto Club County Mutual Insurance Company,AAA Texas,624,Refund or policy restored,62,9.9,2026-12-29
+Texas,Auto insurance,Auto Club County Mutual Insurance Company,AAA Texas,624,Confirmed by the state,182,29.2,2026-12-29
+Texas,Auto insurance,USAA General Indemnity Company,,562,Settled or more money paid or due,273,48.6,2026-12-29
+Texas,Auto insurance,USAA General Indemnity Company,,562,Claim settled,135,24.0,2026-12-29
+Texas,Auto insurance,USAA General Indemnity Company,,562,More money paid or due,160,28.5,2026-12-29
+Texas,Auto insurance,USAA General Indemnity Company,,562,Refund or policy restored,16,2.8,2026-12-29
+Texas,Auto insurance,USAA General Indemnity Company,,562,Confirmed by the state,171,30.4,2026-12-29
+Texas,Auto insurance,United Services Automobile Association,USAA,555,Settled or more money paid or due,290,52.3,2026-12-29
+Texas,Auto insurance,United Services Automobile Association,USAA,555,Claim settled,153,27.6,2026-12-29
+Texas,Auto insurance,United Services Automobile Association,USAA,555,More money paid or due,151,27.2,2026-12-29
+Texas,Auto insurance,United Services Automobile Association,USAA,555,Refund or policy restored,8,1.4,2026-12-29
+Texas,Auto insurance,United Services Automobile Association,USAA,555,Confirmed by the state,155,27.9,2026-12-29
+Texas,Auto insurance,Infinity County Mutual Insurance Company,,539,Settled or more money paid or due,286,53.1,2026-12-29
+Texas,Auto insurance,Infinity County Mutual Insurance Company,,539,Claim settled,150,27.8,2026-12-29
+Texas,Auto insurance,Infinity County Mutual Insurance Company,,539,More money paid or due,153,28.4,2026-12-29
+Texas,Auto insurance,Infinity County Mutual Insurance Company,,539,Refund or policy restored,4,0.7,2026-12-29
+Texas,Auto insurance,Infinity County Mutual Insurance Company,,539,Confirmed by the state,93,17.3,2026-12-29
+Texas,Auto insurance,"Tesla Property & Casualty, Inc.",,524,Settled or more money paid or due,412,78.6,2026-12-29
+Texas,Auto insurance,"Tesla Property & Casualty, Inc.",,524,Claim settled,120,22.9,2026-12-29
+Texas,Auto insurance,"Tesla Property & Casualty, Inc.",,524,More money paid or due,304,58.0,2026-12-29
+Texas,Auto insurance,"Tesla Property & Casualty, Inc.",,524,Refund or policy restored,5,1.0,2026-12-29
+Texas,Auto insurance,"Tesla Property & Casualty, Inc.",,524,Confirmed by the state,378,72.1,2026-12-29
+Texas,Auto insurance,Falcon Insurance Company,,460,Settled or more money paid or due,234,50.9,2026-12-29
+Texas,Auto insurance,Falcon Insurance Company,,460,Claim settled,105,22.8,2026-12-29
+Texas,Auto insurance,Falcon Insurance Company,,460,More money paid or due,139,30.2,2026-12-29
+Texas,Auto insurance,Falcon Insurance Company,,460,Refund or policy restored,3,0.7,2026-12-29
+Texas,Auto insurance,Falcon Insurance Company,,460,Confirmed by the state,40,8.7,2026-12-29
+Texas,Auto insurance,Garrison Property and Casualty Insurance Company,USAA,449,Settled or more money paid or due,236,52.6,2026-12-29
+Texas,Auto insurance,Garrison Property and Casualty Insurance Company,USAA,449,Claim settled,112,24.9,2026-12-29
+Texas,Auto insurance,Garrison Property and Casualty Insurance Company,USAA,449,More money paid or due,143,31.8,2026-12-29
+Texas,Auto insurance,Garrison Property and Casualty Insurance Company,USAA,449,Refund or policy restored,6,1.3,2026-12-29
+Texas,Auto insurance,Garrison Property and Casualty Insurance Company,USAA,449,Confirmed by the state,146,32.5,2026-12-29
+Texas,Auto insurance,Allstate North American Insurance Company,,435,Settled or more money paid or due,145,33.3,2026-12-29
+Texas,Auto insurance,Allstate North American Insurance Company,,435,Claim settled,53,12.2,2026-12-29
+Texas,Auto insurance,Allstate North American Insurance Company,,435,More money paid or due,98,22.5,2026-12-29
+Texas,Auto insurance,Allstate North American Insurance Company,,435,Refund or policy restored,28,6.4,2026-12-29
+Texas,Auto insurance,Allstate North American Insurance Company,,435,Confirmed by the state,81,18.6,2026-12-29
+Texas,Auto insurance,Farmers Texas County Mutual Insurance Company,,416,Settled or more money paid or due,173,41.6,2026-12-29
+Texas,Auto insurance,Farmers Texas County Mutual Insurance Company,,416,Claim settled,68,16.3,2026-12-29
+Texas,Auto insurance,Farmers Texas County Mutual Insurance Company,,416,More money paid or due,112,26.9,2026-12-29
+Texas,Auto insurance,Farmers Texas County Mutual Insurance Company,,416,Refund or policy restored,31,7.5,2026-12-29
+Texas,Auto insurance,Farmers Texas County Mutual Insurance Company,,416,Confirmed by the state,86,20.7,2026-12-29
+Texas,Auto insurance,Foremost County Mutual Insurance Company,,397,Settled or more money paid or due,147,37.0,2026-12-29
+Texas,Auto insurance,Foremost County Mutual Insurance Company,,397,Claim settled,54,13.6,2026-12-29
+Texas,Auto insurance,Foremost County Mutual Insurance Company,,397,More money paid or due,99,24.9,2026-12-29
+Texas,Auto insurance,Foremost County Mutual Insurance Company,,397,Refund or policy restored,32,8.1,2026-12-29
+Texas,Auto insurance,Foremost County Mutual Insurance Company,,397,Confirmed by the state,101,25.4,2026-12-29
+Texas,Auto insurance,United Security Insurance Company,,381,Settled or more money paid or due,203,53.3,2026-12-29
+Texas,Auto insurance,United Security Insurance Company,,381,Claim settled,92,24.1,2026-12-29
+Texas,Auto insurance,United Security Insurance Company,,381,More money paid or due,120,31.5,2026-12-29
+Texas,Auto insurance,United Security Insurance Company,,381,Refund or policy restored,8,2.1,2026-12-29
+Texas,Auto insurance,United Security Insurance Company,,381,Confirmed by the state,60,15.7,2026-12-29
+Texas,Auto insurance,Allstate County Mutual Insurance Company,,363,Settled or more money paid or due,186,51.2,2026-12-29
+Texas,Auto insurance,Allstate County Mutual Insurance Company,,363,Claim settled,66,18.2,2026-12-29
+Texas,Auto insurance,Allstate County Mutual Insurance Company,,363,More money paid or due,125,34.4,2026-12-29
+Texas,Auto insurance,Allstate County Mutual Insurance Company,,363,Refund or policy restored,7,1.9,2026-12-29
+Texas,Auto insurance,Allstate County Mutual Insurance Company,,363,Confirmed by the state,85,23.4,2026-12-29
+Texas,Auto insurance,American Access Casualty Company,,348,Settled or more money paid or due,190,54.6,2026-12-29
+Texas,Auto insurance,American Access Casualty Company,,348,Claim settled,101,29.0,2026-12-29
+Texas,Auto insurance,American Access Casualty Company,,348,More money paid or due,93,26.7,2026-12-29
+Texas,Auto insurance,American Access Casualty Company,,348,Refund or policy restored,6,1.7,2026-12-29
+Texas,Auto insurance,American Access Casualty Company,,348,Confirmed by the state,46,13.2,2026-12-29
+Texas,Auto insurance,Consumers County Mutual Insurance Company,,327,Settled or more money paid or due,133,40.7,2026-12-29
+Texas,Auto insurance,Consumers County Mutual Insurance Company,,327,Claim settled,63,19.3,2026-12-29
+Texas,Auto insurance,Consumers County Mutual Insurance Company,,327,More money paid or due,74,22.6,2026-12-29
+Texas,Auto insurance,Consumers County Mutual Insurance Company,,327,Refund or policy restored,29,8.9,2026-12-29
+Texas,Auto insurance,Consumers County Mutual Insurance Company,,327,Confirmed by the state,77,23.5,2026-12-29
+Texas,Auto insurance,GoAuto Insurance Company,,317,Settled or more money paid or due,160,50.5,2026-12-29
+Texas,Auto insurance,GoAuto Insurance Company,,317,Claim settled,75,23.7,2026-12-29
+Texas,Auto insurance,GoAuto Insurance Company,,317,More money paid or due,95,30.0,2026-12-29
+Texas,Auto insurance,GoAuto Insurance Company,,317,Refund or policy restored,11,3.5,2026-12-29
+Texas,Auto insurance,GoAuto Insurance Company,,317,Confirmed by the state,93,29.3,2026-12-29
+Texas,Auto insurance,State Farm County Mutual Insurance Company of Texas,,302,Settled or more money paid or due,141,46.7,2026-12-29
+Texas,Auto insurance,State Farm County Mutual Insurance Company of Texas,,302,Claim settled,51,16.9,2026-12-29
+Texas,Auto insurance,State Farm County Mutual Insurance Company of Texas,,302,More money paid or due,92,30.5,2026-12-29
+Texas,Auto insurance,State Farm County Mutual Insurance Company of Texas,,302,Refund or policy restored,10,3.3,2026-12-29
+Texas,Auto insurance,State Farm County Mutual Insurance Company of Texas,,302,Confirmed by the state,60,19.9,2026-12-29
+Texas,Auto insurance,Texas Farm Bureau Mutual Insurance Company,,273,Settled or more money paid or due,114,41.8,2026-12-29
+Texas,Auto insurance,Texas Farm Bureau Mutual Insurance Company,,273,Claim settled,57,20.9,2026-12-29
+Texas,Auto insurance,Texas Farm Bureau Mutual Insurance Company,,273,More money paid or due,61,22.3,2026-12-29
+Texas,Auto insurance,Texas Farm Bureau Mutual Insurance Company,,273,Refund or policy restored,7,2.6,2026-12-29
+Texas,Auto insurance,Texas Farm Bureau Mutual Insurance Company,,273,Confirmed by the state,45,16.5,2026-12-29
+Texas,Auto insurance,Alinsco Insurance Company,,260,Settled or more money paid or due,146,56.2,2026-12-29
+Texas,Auto insurance,Alinsco Insurance Company,,260,Claim settled,48,18.5,2026-12-29
+Texas,Auto insurance,Alinsco Insurance Company,,260,More money paid or due,107,41.2,2026-12-29
+Texas,Auto insurance,Alinsco Insurance Company,,260,Refund or policy restored,6,2.3,2026-12-29
+Texas,Auto insurance,Alinsco Insurance Company,,260,Confirmed by the state,25,9.6,2026-12-29
+Texas,Auto insurance,"MGA Insurance Company, Inc.",GAINSCO,220,Settled or more money paid or due,116,52.7,2026-12-29
+Texas,Auto insurance,"MGA Insurance Company, Inc.",GAINSCO,220,Claim settled,64,29.1,2026-12-29
+Texas,Auto insurance,"MGA Insurance Company, Inc.",GAINSCO,220,More money paid or due,57,25.9,2026-12-29
+Texas,Auto insurance,"MGA Insurance Company, Inc.",GAINSCO,220,Refund or policy restored,7,3.2,2026-12-29
+Texas,Auto insurance,"MGA Insurance Company, Inc.",GAINSCO,220,Confirmed by the state,46,20.9,2026-12-29
+Texas,Auto insurance,Mid-Century Insurance Company of Texas,Farmers Insurance,218,Settled or more money paid or due,65,29.8,2026-12-29
+Texas,Auto insurance,Mid-Century Insurance Company of Texas,Farmers Insurance,218,Claim settled,22,10.1,2026-12-29
+Texas,Auto insurance,Mid-Century Insurance Company of Texas,Farmers Insurance,218,More money paid or due,45,20.6,2026-12-29
+Texas,Auto insurance,Mid-Century Insurance Company of Texas,Farmers Insurance,218,Refund or policy restored,25,11.5,2026-12-29
+Texas,Auto insurance,Mid-Century Insurance Company of Texas,Farmers Insurance,218,Confirmed by the state,50,22.9,2026-12-29
+Texas,Auto insurance,Vision Insurance Company,,171,Settled or more money paid or due,110,64.3,2026-12-29
+Texas,Auto insurance,Vision Insurance Company,,171,Claim settled,56,32.7,2026-12-29
+Texas,Auto insurance,Vision Insurance Company,,171,More money paid or due,67,39.2,2026-12-29
+Texas,Auto insurance,Vision Insurance Company,,171,Refund or policy restored,2,1.2,2026-12-29
+Texas,Auto insurance,Vision Insurance Company,,171,Confirmed by the state,67,39.2,2026-12-29
+Texas,Auto insurance,Peachtree Casualty Insurance Company,,147,Settled or more money paid or due,109,74.1,2026-12-29
+Texas,Auto insurance,Peachtree Casualty Insurance Company,,147,Claim settled,48,32.7,2026-12-29
+Texas,Auto insurance,Peachtree Casualty Insurance Company,,147,More money paid or due,63,42.9,2026-12-29
+Texas,Auto insurance,Peachtree Casualty Insurance Company,,147,Refund or policy restored,4,2.7,2026-12-29
+Texas,Auto insurance,Peachtree Casualty Insurance Company,,147,Confirmed by the state,82,55.8,2026-12-29
+Texas,Auto insurance,Anchor General Insurance Company,,135,Settled or more money paid or due,85,63.0,2026-12-29
+Texas,Auto insurance,Anchor General Insurance Company,,135,Claim settled,47,34.8,2026-12-29
+Texas,Auto insurance,Anchor General Insurance Company,,135,More money paid or due,42,31.1,2026-12-29
+Texas,Auto insurance,Anchor General Insurance Company,,135,Refund or policy restored,0,0.0,2026-12-29
+Texas,Auto insurance,Anchor General Insurance Company,,135,Confirmed by the state,39,28.9,2026-12-29
+Texas,Auto insurance,Texas Farm Bureau Underwriters,,125,Settled or more money paid or due,58,46.4,2026-12-29
+Texas,Auto insurance,Texas Farm Bureau Underwriters,,125,Claim settled,28,22.4,2026-12-29
+Texas,Auto insurance,Texas Farm Bureau Underwriters,,125,More money paid or due,32,25.6,2026-12-29
+Texas,Auto insurance,Texas Farm Bureau Underwriters,,125,Refund or policy restored,3,2.4,2026-12-29
+Texas,Auto insurance,Texas Farm Bureau Underwriters,,125,Confirmed by the state,20,16.0,2026-12-29
+Texas,Auto insurance,Government Employees Insurance Company,GEICO,124,Settled or more money paid or due,57,46.0,2026-12-29
+Texas,Auto insurance,Government Employees Insurance Company,GEICO,124,Claim settled,32,25.8,2026-12-29
+Texas,Auto insurance,Government Employees Insurance Company,GEICO,124,More money paid or due,27,21.8,2026-12-29
+Texas,Auto insurance,Government Employees Insurance Company,GEICO,124,Refund or policy restored,3,2.4,2026-12-29
+Texas,Auto insurance,Government Employees Insurance Company,GEICO,124,Confirmed by the state,31,25.0,2026-12-29
+Texas,Auto insurance,Dairyland County Mutual Insurance Company of Texas,,123,Settled or more money paid or due,58,47.2,2026-12-29
+Texas,Auto insurance,Dairyland County Mutual Insurance Company of Texas,,123,Claim settled,38,30.9,2026-12-29
+Texas,Auto insurance,Dairyland County Mutual Insurance Company of Texas,,123,More money paid or due,24,19.5,2026-12-29
+Texas,Auto insurance,Dairyland County Mutual Insurance Company of Texas,,123,Refund or policy restored,3,2.4,2026-12-29
+Texas,Auto insurance,Dairyland County Mutual Insurance Company of Texas,,123,Confirmed by the state,13,10.6,2026-12-29
+Texas,Auto insurance,Ace American Insurance Company,,108,Settled or more money paid or due,68,63.0,2026-12-29
+Texas,Auto insurance,Ace American Insurance Company,,108,Claim settled,21,19.4,2026-12-29
+Texas,Auto insurance,Ace American Insurance Company,,108,More money paid or due,48,44.4,2026-12-29
+Texas,Auto insurance,Ace American Insurance Company,,108,Refund or policy restored,0,0.0,2026-12-29
+Texas,Auto insurance,Ace American Insurance Company,,108,Confirmed by the state,24,22.2,2026-12-29
+Texas,Auto insurance,Clearcover Insurance Company,,98,Settled or more money paid or due,45,45.9,2026-12-29
+Texas,Auto insurance,Clearcover Insurance Company,,98,Claim settled,20,20.4,2026-12-29
+Texas,Auto insurance,Clearcover Insurance Company,,98,More money paid or due,29,29.6,2026-12-29
+Texas,Auto insurance,Clearcover Insurance Company,,98,Refund or policy restored,6,6.1,2026-12-29
+Texas,Auto insurance,Clearcover Insurance Company,,98,Confirmed by the state,12,12.2,2026-12-29
+Texas,Auto insurance,Farmers Property and Casualty Insurance Company,,98,Settled or more money paid or due,32,32.7,2026-12-29
+Texas,Auto insurance,Farmers Property and Casualty Insurance Company,,98,Claim settled,11,11.2,2026-12-29
+Texas,Auto insurance,Farmers Property and Casualty Insurance Company,,98,More money paid or due,21,21.4,2026-12-29
+Texas,Auto insurance,Farmers Property and Casualty Insurance Company,,98,Refund or policy restored,12,12.2,2026-12-29
+Texas,Auto insurance,Farmers Property and Casualty Insurance Company,,98,Confirmed by the state,22,22.4,2026-12-29
+Texas,Auto insurance,Gateway Insurance Company,,98,Settled or more money paid or due,70,71.4,2026-12-29
+Texas,Auto insurance,Gateway Insurance Company,,98,Claim settled,27,27.6,2026-12-29
+Texas,Auto insurance,Gateway Insurance Company,,98,More money paid or due,46,46.9,2026-12-29
+Texas,Auto insurance,Gateway Insurance Company,,98,Refund or policy restored,1,1.0,2026-12-29
+Texas,Auto insurance,Gateway Insurance Company,,98,Confirmed by the state,15,15.3,2026-12-29
+Texas,Auto insurance,Elephant Insurance Company,,97,Settled or more money paid or due,41,42.3,2026-12-29
+Texas,Auto insurance,Elephant Insurance Company,,97,Claim settled,23,23.7,2026-12-29
+Texas,Auto insurance,Elephant Insurance Company,,97,More money paid or due,19,19.6,2026-12-29
+Texas,Auto insurance,Elephant Insurance Company,,97,Refund or policy restored,2,2.1,2026-12-29
+Texas,Auto insurance,Elephant Insurance Company,,97,Confirmed by the state,4,4.1,2026-12-29
+Texas,Auto insurance,Allstate Indemnity Company,,95,Settled or more money paid or due,51,53.7,2026-12-29
+Texas,Auto insurance,Allstate Indemnity Company,,95,Claim settled,22,23.2,2026-12-29
+Texas,Auto insurance,Allstate Indemnity Company,,95,More money paid or due,30,31.6,2026-12-29
+Texas,Auto insurance,Allstate Indemnity Company,,95,Refund or policy restored,2,2.1,2026-12-29
+Texas,Auto insurance,Allstate Indemnity Company,,95,Confirmed by the state,18,18.9,2026-12-29
+Texas,Auto insurance,Mercury County Mutual Insurance Company,,90,Settled or more money paid or due,56,62.2,2026-12-29
+Texas,Auto insurance,Mercury County Mutual Insurance Company,,90,Claim settled,16,17.8,2026-12-29
+Texas,Auto insurance,Mercury County Mutual Insurance Company,,90,More money paid or due,41,45.6,2026-12-29
+Texas,Auto insurance,Mercury County Mutual Insurance Company,,90,Refund or policy restored,4,4.4,2026-12-29
+Texas,Auto insurance,Mercury County Mutual Insurance Company,,90,Confirmed by the state,16,17.8,2026-12-29
+Texas,Auto insurance,Liberty Mutual Fire Insurance Company,,86,Settled or more money paid or due,59,68.6,2026-12-29
+Texas,Auto insurance,Liberty Mutual Fire Insurance Company,,86,Claim settled,28,32.6,2026-12-29
+Texas,Auto insurance,Liberty Mutual Fire Insurance Company,,86,More money paid or due,34,39.5,2026-12-29
+Texas,Auto insurance,Liberty Mutual Fire Insurance Company,,86,Refund or policy restored,0,0.0,2026-12-29
+Texas,Auto insurance,Liberty Mutual Fire Insurance Company,,86,Confirmed by the state,11,12.8,2026-12-29
+Texas,Auto insurance,Amica Mutual Insurance Company,,82,Settled or more money paid or due,52,63.4,2026-12-29
+Texas,Auto insurance,Amica Mutual Insurance Company,,82,Claim settled,27,32.9,2026-12-29
+Texas,Auto insurance,Amica Mutual Insurance Company,,82,More money paid or due,27,32.9,2026-12-29
+Texas,Auto insurance,Amica Mutual Insurance Company,,82,Refund or policy restored,3,3.7,2026-12-29
+Texas,Auto insurance,Amica Mutual Insurance Company,,82,Confirmed by the state,18,22.0,2026-12-29
+Texas,Auto insurance,Esurance Insurance Company,,80,Settled or more money paid or due,47,58.8,2026-12-29
+Texas,Auto insurance,Esurance Insurance Company,,80,Claim settled,21,26.2,2026-12-29
+Texas,Auto insurance,Esurance Insurance Company,,80,More money paid or due,31,38.8,2026-12-29
+Texas,Auto insurance,Esurance Insurance Company,,80,Refund or policy restored,1,1.2,2026-12-29
+Texas,Auto insurance,Esurance Insurance Company,,80,Confirmed by the state,15,18.8,2026-12-29
+Texas,Auto insurance,Knightbrook Insurance Company,,80,Settled or more money paid or due,58,72.5,2026-12-29
+Texas,Auto insurance,Knightbrook Insurance Company,,80,Claim settled,25,31.2,2026-12-29
+Texas,Auto insurance,Knightbrook Insurance Company,,80,More money paid or due,33,41.2,2026-12-29
+Texas,Auto insurance,Knightbrook Insurance Company,,80,Refund or policy restored,1,1.2,2026-12-29
+Texas,Auto insurance,Knightbrook Insurance Company,,80,Confirmed by the state,10,12.5,2026-12-29
+Texas,Auto insurance,Germania Select Insurance Company,,79,Settled or more money paid or due,38,48.1,2026-12-29
+Texas,Auto insurance,Germania Select Insurance Company,,79,Claim settled,20,25.3,2026-12-29
+Texas,Auto insurance,Germania Select Insurance Company,,79,More money paid or due,18,22.8,2026-12-29
+Texas,Auto insurance,Germania Select Insurance Company,,79,Refund or policy restored,2,2.5,2026-12-29
+Texas,Auto insurance,Germania Select Insurance Company,,79,Confirmed by the state,4,5.1,2026-12-29
+Texas,Auto insurance,Colonial County Mutual Insurance Company,,79,Settled or more money paid or due,23,29.1,2026-12-29
+Texas,Auto insurance,Colonial County Mutual Insurance Company,,79,Claim settled,17,21.5,2026-12-29
+Texas,Auto insurance,Colonial County Mutual Insurance Company,,79,More money paid or due,8,10.1,2026-12-29
+Texas,Auto insurance,Colonial County Mutual Insurance Company,,79,Refund or policy restored,5,6.3,2026-12-29
+Texas,Auto insurance,Colonial County Mutual Insurance Company,,79,Confirmed by the state,10,12.7,2026-12-29
+Texas,Auto insurance,"First Acceptance Insurance Company, Inc.",,73,Settled or more money paid or due,40,54.8,2026-12-29
+Texas,Auto insurance,"First Acceptance Insurance Company, Inc.",,73,Claim settled,17,23.3,2026-12-29
+Texas,Auto insurance,"First Acceptance Insurance Company, Inc.",,73,More money paid or due,25,34.2,2026-12-29
+Texas,Auto insurance,"First Acceptance Insurance Company, Inc.",,73,Refund or policy restored,0,0.0,2026-12-29
+Texas,Auto insurance,"First Acceptance Insurance Company, Inc.",,73,Confirmed by the state,22,30.1,2026-12-29
+Texas,Auto insurance,Trumbull Insurance Company,,71,Settled or more money paid or due,29,40.8,2026-12-29
+Texas,Auto insurance,Trumbull Insurance Company,,71,Claim settled,6,8.5,2026-12-29
+Texas,Auto insurance,Trumbull Insurance Company,,71,More money paid or due,23,32.4,2026-12-29
+Texas,Auto insurance,Trumbull Insurance Company,,71,Refund or policy restored,6,8.5,2026-12-29
+Texas,Auto insurance,Trumbull Insurance Company,,71,Confirmed by the state,16,22.5,2026-12-29
+Texas,Auto insurance,Berkshire Hathaway Direct Insurance Company,,69,Settled or more money paid or due,30,43.5,2026-12-29
+Texas,Auto insurance,Berkshire Hathaway Direct Insurance Company,,69,Claim settled,14,20.3,2026-12-29
+Texas,Auto insurance,Berkshire Hathaway Direct Insurance Company,,69,More money paid or due,19,27.5,2026-12-29
+Texas,Auto insurance,Berkshire Hathaway Direct Insurance Company,,69,Refund or policy restored,8,11.6,2026-12-29
+Texas,Auto insurance,Berkshire Hathaway Direct Insurance Company,,69,Confirmed by the state,20,29.0,2026-12-29
+Texas,Auto insurance,Old Republic Insurance Company,,67,Settled or more money paid or due,38,56.7,2026-12-29
+Texas,Auto insurance,Old Republic Insurance Company,,67,Claim settled,14,20.9,2026-12-29
+Texas,Auto insurance,Old Republic Insurance Company,,67,More money paid or due,25,37.3,2026-12-29
+Texas,Auto insurance,Old Republic Insurance Company,,67,Refund or policy restored,0,0.0,2026-12-29
+Texas,Auto insurance,Old Republic Insurance Company,,67,Confirmed by the state,15,22.4,2026-12-29
+Texas,Auto insurance,American Family Connect Property and Casualty Insurance Company,,61,Settled or more money paid or due,20,32.8,2026-12-29
+Texas,Auto insurance,American Family Connect Property and Casualty Insurance Company,,61,Claim settled,8,13.1,2026-12-29
+Texas,Auto insurance,American Family Connect Property and Casualty Insurance Company,,61,More money paid or due,13,21.3,2026-12-29
+Texas,Auto insurance,American Family Connect Property and Casualty Insurance Company,,61,Refund or policy restored,4,6.6,2026-12-29
+Texas,Auto insurance,American Family Connect Property and Casualty Insurance Company,,61,Confirmed by the state,12,19.7,2026-12-29
+Texas,Auto insurance,Safeway Insurance Company,,58,Settled or more money paid or due,31,53.4,2026-12-29
+Texas,Auto insurance,Safeway Insurance Company,,58,Claim settled,10,17.2,2026-12-29
+Texas,Auto insurance,Safeway Insurance Company,,58,More money paid or due,23,39.7,2026-12-29
+Texas,Auto insurance,Safeway Insurance Company,,58,Refund or policy restored,0,0.0,2026-12-29
+Texas,Auto insurance,Safeway Insurance Company,,58,Confirmed by the state,4,6.9,2026-12-29
+Texas,Auto insurance,Zurich American Insurance Company,,55,Settled or more money paid or due,31,56.4,2026-12-29
+Texas,Auto insurance,Zurich American Insurance Company,,55,Claim settled,10,18.2,2026-12-29
+Texas,Auto insurance,Zurich American Insurance Company,,55,More money paid or due,21,38.2,2026-12-29
+Texas,Auto insurance,Zurich American Insurance Company,,55,Refund or policy restored,0,0.0,2026-12-29
+Texas,Auto insurance,Zurich American Insurance Company,,55,Confirmed by the state,13,23.6,2026-12-29
+Texas,Auto insurance,Texas Farmers Insurance Company,,54,Settled or more money paid or due,17,31.5,2026-12-29
+Texas,Auto insurance,Texas Farmers Insurance Company,,54,Claim settled,7,13.0,2026-12-29
+Texas,Auto insurance,Texas Farmers Insurance Company,,54,More money paid or due,11,20.4,2026-12-29
+Texas,Auto insurance,Texas Farmers Insurance Company,,54,Refund or policy restored,2,3.7,2026-12-29
+Texas,Auto insurance,Texas Farmers Insurance Company,,54,Confirmed by the state,8,14.8,2026-12-29
+Texas,Auto insurance,Trisura Specialty Insurance Company,,53,Settled or more money paid or due,17,32.1,2026-12-29
+Texas,Auto insurance,Trisura Specialty Insurance Company,,53,Claim settled,4,7.5,2026-12-29
+Texas,Auto insurance,Trisura Specialty Insurance Company,,53,More money paid or due,13,24.5,2026-12-29
+Texas,Auto insurance,Trisura Specialty Insurance Company,,53,Refund or policy restored,1,1.9,2026-12-29
+Texas,Auto insurance,Trisura Specialty Insurance Company,,53,Confirmed by the state,7,13.2,2026-12-29
+Texas,Auto insurance,Encompass Independent Insurance Company,,52,Settled or more money paid or due,24,46.2,2026-12-29
+Texas,Auto insurance,Encompass Independent Insurance Company,,52,Claim settled,12,23.1,2026-12-29
+Texas,Auto insurance,Encompass Independent Insurance Company,,52,More money paid or due,12,23.1,2026-12-29
+Texas,Auto insurance,Encompass Independent Insurance Company,,52,Refund or policy restored,4,7.7,2026-12-29
+Texas,Auto insurance,Encompass Independent Insurance Company,,52,Confirmed by the state,8,15.4,2026-12-29
+Texas,Auto insurance,"National Union Fire Insurance Company of Pittsburgh, Pa.",,50,Settled or more money paid or due,36,72.0,2026-12-29
+Texas,Auto insurance,"National Union Fire Insurance Company of Pittsburgh, Pa.",,50,Claim settled,16,32.0,2026-12-29
+Texas,Auto insurance,"National Union Fire Insurance Company of Pittsburgh, Pa.",,50,More money paid or due,22,44.0,2026-12-29
+Texas,Auto insurance,"National Union Fire Insurance Company of Pittsburgh, Pa.",,50,Refund or policy restored,0,0.0,2026-12-29
+Texas,Auto insurance,"National Union Fire Insurance Company of Pittsburgh, Pa.",,50,Confirmed by the state,12,24.0,2026-12-29
+Texas,Auto insurance,Texas Farm Bureau Casualty Insurance Company,,50,Settled or more money paid or due,20,40.0,2026-12-29
+Texas,Auto insurance,Texas Farm Bureau Casualty Insurance Company,,50,Claim settled,14,28.0,2026-12-29
+Texas,Auto insurance,Texas Farm Bureau Casualty Insurance Company,,50,More money paid or due,8,16.0,2026-12-29
+Texas,Auto insurance,Texas Farm Bureau Casualty Insurance Company,,50,Refund or policy restored,0,0.0,2026-12-29
+Texas,Auto insurance,Texas Farm Bureau Casualty Insurance Company,,50,Confirmed by the state,8,16.0,2026-12-29
+Texas,Auto insurance,United Financial Casualty Company,,50,Settled or more money paid or due,22,44.0,2026-12-29
+Texas,Auto insurance,United Financial Casualty Company,,50,Claim settled,9,18.0,2026-12-29
+Texas,Auto insurance,United Financial Casualty Company,,50,More money paid or due,13,26.0,2026-12-29
+Texas,Auto insurance,United Financial Casualty Company,,50,Refund or policy restored,1,2.0,2026-12-29
+Texas,Auto insurance,United Financial Casualty Company,,50,Confirmed by the state,10,20.0,2026-12-29
+Texas,Auto insurance,Integon Indemnity Corporation,,46,Settled or more money paid or due,23,50.0,2026-12-29
+Texas,Auto insurance,Integon Indemnity Corporation,,46,Claim settled,11,23.9,2026-12-29
+Texas,Auto insurance,Integon Indemnity Corporation,,46,More money paid or due,13,28.3,2026-12-29
+Texas,Auto insurance,Integon Indemnity Corporation,,46,Refund or policy restored,2,4.3,2026-12-29
+Texas,Auto insurance,Integon Indemnity Corporation,,46,Confirmed by the state,8,17.4,2026-12-29
+Texas,Auto insurance,Hallmark County Mutual Insurance Company,,43,Settled or more money paid or due,25,58.1,2026-12-29
+Texas,Auto insurance,Hallmark County Mutual Insurance Company,,43,Claim settled,12,27.9,2026-12-29
+Texas,Auto insurance,Hallmark County Mutual Insurance Company,,43,More money paid or due,13,30.2,2026-12-29
+Texas,Auto insurance,Hallmark County Mutual Insurance Company,,43,Refund or policy restored,1,2.3,2026-12-29
+Texas,Auto insurance,Hallmark County Mutual Insurance Company,,43,Confirmed by the state,12,27.9,2026-12-29
+Texas,Auto insurance,GEICO Indemnity Company,,43,Settled or more money paid or due,21,48.8,2026-12-29
+Texas,Auto insurance,GEICO Indemnity Company,,43,Claim settled,11,25.6,2026-12-29
+Texas,Auto insurance,GEICO Indemnity Company,,43,More money paid or due,10,23.3,2026-12-29
+Texas,Auto insurance,GEICO Indemnity Company,,43,Refund or policy restored,0,0.0,2026-12-29
+Texas,Auto insurance,GEICO Indemnity Company,,43,Confirmed by the state,11,25.6,2026-12-29
+Texas,Auto insurance,Allstate Insurance Company,,42,Settled or more money paid or due,18,42.9,2026-12-29
+Texas,Auto insurance,Allstate Insurance Company,,42,Claim settled,6,14.3,2026-12-29
+Texas,Auto insurance,Allstate Insurance Company,,42,More money paid or due,13,31.0,2026-12-29
+Texas,Auto insurance,Allstate Insurance Company,,42,Refund or policy restored,3,7.1,2026-12-29
+Texas,Auto insurance,Allstate Insurance Company,,42,Confirmed by the state,10,23.8,2026-12-29
+Texas,Auto insurance,GEICO Advantage Insurance Company,,41,Settled or more money paid or due,17,41.5,2026-12-29
+Texas,Auto insurance,GEICO Advantage Insurance Company,,41,Claim settled,9,22.0,2026-12-29
+Texas,Auto insurance,GEICO Advantage Insurance Company,,41,More money paid or due,9,22.0,2026-12-29
+Texas,Auto insurance,GEICO Advantage Insurance Company,,41,Refund or policy restored,2,4.9,2026-12-29
+Texas,Auto insurance,GEICO Advantage Insurance Company,,41,Confirmed by the state,9,22.0,2026-12-29
+Texas,Home insurance,State Farm Lloyds,,2606,Settled or more money paid or due,1149,44.1,2026-12-29
+Texas,Home insurance,State Farm Lloyds,,2606,Claim settled,427,16.4,2026-12-29
+Texas,Home insurance,State Farm Lloyds,,2606,More money paid or due,790,30.3,2026-12-29
+Texas,Home insurance,State Farm Lloyds,,2606,Refund or policy restored,89,3.4,2026-12-29
+Texas,Home insurance,State Farm Lloyds,,2606,Confirmed by the state,626,24.0,2026-12-29
+Texas,Home insurance,Allstate Vehicle and Property Insurance Company,,2403,Settled or more money paid or due,919,38.2,2026-12-29
+Texas,Home insurance,Allstate Vehicle and Property Insurance Company,,2403,Claim settled,353,14.7,2026-12-29
+Texas,Home insurance,Allstate Vehicle and Property Insurance Company,,2403,More money paid or due,633,26.3,2026-12-29
+Texas,Home insurance,Allstate Vehicle and Property Insurance Company,,2403,Refund or policy restored,87,3.6,2026-12-29
+Texas,Home insurance,Allstate Vehicle and Property Insurance Company,,2403,Confirmed by the state,505,21.0,2026-12-29
+Texas,Home insurance,"American Risk Insurance Company, Inc.",,629,Settled or more money paid or due,342,54.4,2026-12-29
+Texas,Home insurance,"American Risk Insurance Company, Inc.",,629,Claim settled,98,15.6,2026-12-29
+Texas,Home insurance,"American Risk Insurance Company, Inc.",,629,More money paid or due,257,40.9,2026-12-29
+Texas,Home insurance,"American Risk Insurance Company, Inc.",,629,Refund or policy restored,18,2.9,2026-12-29
+Texas,Home insurance,"American Risk Insurance Company, Inc.",,629,Confirmed by the state,177,28.1,2026-12-29
+Texas,Home insurance,Travelers Personal Insurance Company,,616,Settled or more money paid or due,252,40.9,2026-12-29
+Texas,Home insurance,Travelers Personal Insurance Company,,616,Claim settled,105,17.0,2026-12-29
+Texas,Home insurance,Travelers Personal Insurance Company,,616,More money paid or due,164,26.6,2026-12-29
+Texas,Home insurance,Travelers Personal Insurance Company,,616,Refund or policy restored,32,5.2,2026-12-29
+Texas,Home insurance,Travelers Personal Insurance Company,,616,Confirmed by the state,120,19.5,2026-12-29
+Texas,Home insurance,Homesite Insurance Company,,581,Settled or more money paid or due,234,40.3,2026-12-29
+Texas,Home insurance,Homesite Insurance Company,,581,Claim settled,87,15.0,2026-12-29
+Texas,Home insurance,Homesite Insurance Company,,581,More money paid or due,169,29.1,2026-12-29
+Texas,Home insurance,Homesite Insurance Company,,581,Refund or policy restored,47,8.1,2026-12-29
+Texas,Home insurance,Homesite Insurance Company,,581,Confirmed by the state,163,28.1,2026-12-29
+Texas,Home insurance,American Economy Insurance Company,,484,Settled or more money paid or due,195,40.3,2026-12-29
+Texas,Home insurance,American Economy Insurance Company,,484,Claim settled,73,15.1,2026-12-29
+Texas,Home insurance,American Economy Insurance Company,,484,More money paid or due,148,30.6,2026-12-29
+Texas,Home insurance,American Economy Insurance Company,,484,Refund or policy restored,27,5.6,2026-12-29
+Texas,Home insurance,American Economy Insurance Company,,484,Confirmed by the state,86,17.8,2026-12-29
+Texas,Home insurance,Texas Farmers Insurance Company,,396,Settled or more money paid or due,87,22.0,2026-12-29
+Texas,Home insurance,Texas Farmers Insurance Company,,396,Claim settled,36,9.1,2026-12-29
+Texas,Home insurance,Texas Farmers Insurance Company,,396,More money paid or due,57,14.4,2026-12-29
+Texas,Home insurance,Texas Farmers Insurance Company,,396,Refund or policy restored,24,6.1,2026-12-29
+Texas,Home insurance,Texas Farmers Insurance Company,,396,Confirmed by the state,65,16.4,2026-12-29
+Texas,Home insurance,ASI Lloyds,,388,Settled or more money paid or due,153,39.4,2026-12-29
+Texas,Home insurance,ASI Lloyds,,388,Claim settled,64,16.5,2026-12-29
+Texas,Home insurance,ASI Lloyds,,388,More money paid or due,103,26.5,2026-12-29
+Texas,Home insurance,ASI Lloyds,,388,Refund or policy restored,24,6.2,2026-12-29
+Texas,Home insurance,ASI Lloyds,,388,Confirmed by the state,89,22.9,2026-12-29
+Texas,Home insurance,SureChoice Underwriters Reciprocal Exchange,,317,Settled or more money paid or due,113,35.6,2026-12-29
+Texas,Home insurance,SureChoice Underwriters Reciprocal Exchange,,317,Claim settled,32,10.1,2026-12-29
+Texas,Home insurance,SureChoice Underwriters Reciprocal Exchange,,317,More money paid or due,89,28.1,2026-12-29
+Texas,Home insurance,SureChoice Underwriters Reciprocal Exchange,,317,Refund or policy restored,37,11.7,2026-12-29
+Texas,Home insurance,SureChoice Underwriters Reciprocal Exchange,,317,Confirmed by the state,68,21.5,2026-12-29
+Texas,Home insurance,Auto Club Indemnity Company,AAA Texas,311,Settled or more money paid or due,94,30.2,2026-12-29
+Texas,Home insurance,Auto Club Indemnity Company,AAA Texas,311,Claim settled,36,11.6,2026-12-29
+Texas,Home insurance,Auto Club Indemnity Company,AAA Texas,311,More money paid or due,65,20.9,2026-12-29
+Texas,Home insurance,Auto Club Indemnity Company,AAA Texas,311,Refund or policy restored,57,18.3,2026-12-29
+Texas,Home insurance,Auto Club Indemnity Company,AAA Texas,311,Confirmed by the state,90,28.9,2026-12-29
+Texas,Home insurance,Safeco Insurance Company of Indiana,,310,Settled or more money paid or due,108,34.8,2026-12-29
+Texas,Home insurance,Safeco Insurance Company of Indiana,,310,Claim settled,43,13.9,2026-12-29
+Texas,Home insurance,Safeco Insurance Company of Indiana,,310,More money paid or due,72,23.2,2026-12-29
+Texas,Home insurance,Safeco Insurance Company of Indiana,,310,Refund or policy restored,10,3.2,2026-12-29
+Texas,Home insurance,Safeco Insurance Company of Indiana,,310,Confirmed by the state,51,16.5,2026-12-29
+Texas,Home insurance,Liberty Mutual Personal Insurance Company,,304,Settled or more money paid or due,133,43.8,2026-12-29
+Texas,Home insurance,Liberty Mutual Personal Insurance Company,,304,Claim settled,60,19.7,2026-12-29
+Texas,Home insurance,Liberty Mutual Personal Insurance Company,,304,More money paid or due,83,27.3,2026-12-29
+Texas,Home insurance,Liberty Mutual Personal Insurance Company,,304,Refund or policy restored,8,2.6,2026-12-29
+Texas,Home insurance,Liberty Mutual Personal Insurance Company,,304,Confirmed by the state,48,15.8,2026-12-29
+Texas,Home insurance,USAA General Indemnity Company,,289,Settled or more money paid or due,123,42.6,2026-12-29
+Texas,Home insurance,USAA General Indemnity Company,,289,Claim settled,52,18.0,2026-12-29
+Texas,Home insurance,USAA General Indemnity Company,,289,More money paid or due,79,27.3,2026-12-29
+Texas,Home insurance,USAA General Indemnity Company,,289,Refund or policy restored,8,2.8,2026-12-29
+Texas,Home insurance,USAA General Indemnity Company,,289,Confirmed by the state,80,27.7,2026-12-29
+Texas,Home insurance,American Mercury Lloyd's Insurance Company,,287,Settled or more money paid or due,93,32.4,2026-12-29
+Texas,Home insurance,American Mercury Lloyd's Insurance Company,,287,Claim settled,34,11.8,2026-12-29
+Texas,Home insurance,American Mercury Lloyd's Insurance Company,,287,More money paid or due,66,23.0,2026-12-29
+Texas,Home insurance,American Mercury Lloyd's Insurance Company,,287,Refund or policy restored,18,6.3,2026-12-29
+Texas,Home insurance,American Mercury Lloyd's Insurance Company,,287,Confirmed by the state,38,13.2,2026-12-29
+Texas,Home insurance,Mid-Century Insurance Company of Texas,Farmers Insurance,280,Settled or more money paid or due,60,21.4,2026-12-29
+Texas,Home insurance,Mid-Century Insurance Company of Texas,Farmers Insurance,280,Claim settled,22,7.9,2026-12-29
+Texas,Home insurance,Mid-Century Insurance Company of Texas,Farmers Insurance,280,More money paid or due,40,14.3,2026-12-29
+Texas,Home insurance,Mid-Century Insurance Company of Texas,Farmers Insurance,280,Refund or policy restored,22,7.9,2026-12-29
+Texas,Home insurance,Mid-Century Insurance Company of Texas,Farmers Insurance,280,Confirmed by the state,64,22.9,2026-12-29
+Texas,Home insurance,USAA Casualty Insurance Company,,280,Settled or more money paid or due,122,43.6,2026-12-29
+Texas,Home insurance,USAA Casualty Insurance Company,,280,Claim settled,47,16.8,2026-12-29
+Texas,Home insurance,USAA Casualty Insurance Company,,280,More money paid or due,82,29.3,2026-12-29
+Texas,Home insurance,USAA Casualty Insurance Company,,280,Refund or policy restored,15,5.4,2026-12-29
+Texas,Home insurance,USAA Casualty Insurance Company,,280,Confirmed by the state,85,30.4,2026-12-29
+Texas,Home insurance,United Services Automobile Association,USAA,277,Settled or more money paid or due,121,43.7,2026-12-29
+Texas,Home insurance,United Services Automobile Association,USAA,277,Claim settled,45,16.2,2026-12-29
+Texas,Home insurance,United Services Automobile Association,USAA,277,More money paid or due,82,29.6,2026-12-29
+Texas,Home insurance,United Services Automobile Association,USAA,277,Refund or policy restored,8,2.9,2026-12-29
+Texas,Home insurance,United Services Automobile Association,USAA,277,Confirmed by the state,78,28.2,2026-12-29
+Texas,Home insurance,American Bankers Insurance Company of Florida,,259,Settled or more money paid or due,142,54.8,2026-12-29
+Texas,Home insurance,American Bankers Insurance Company of Florida,,259,Claim settled,47,18.1,2026-12-29
+Texas,Home insurance,American Bankers Insurance Company of Florida,,259,More money paid or due,110,42.5,2026-12-29
+Texas,Home insurance,American Bankers Insurance Company of Florida,,259,Refund or policy restored,6,2.3,2026-12-29
+Texas,Home insurance,American Bankers Insurance Company of Florida,,259,Confirmed by the state,86,33.2,2026-12-29
+Texas,Home insurance,Allstate Indemnity Company,,257,Settled or more money paid or due,81,31.5,2026-12-29
+Texas,Home insurance,Allstate Indemnity Company,,257,Claim settled,34,13.2,2026-12-29
+Texas,Home insurance,Allstate Indemnity Company,,257,More money paid or due,55,21.4,2026-12-29
+Texas,Home insurance,Allstate Indemnity Company,,257,Refund or policy restored,23,8.9,2026-12-29
+Texas,Home insurance,Allstate Indemnity Company,,257,Confirmed by the state,66,25.7,2026-12-29
+Texas,Home insurance,Allstate Texas Lloyd's,,246,Settled or more money paid or due,101,41.1,2026-12-29
+Texas,Home insurance,Allstate Texas Lloyd's,,246,Claim settled,44,17.9,2026-12-29
+Texas,Home insurance,Allstate Texas Lloyd's,,246,More money paid or due,70,28.5,2026-12-29
+Texas,Home insurance,Allstate Texas Lloyd's,,246,Refund or policy restored,2,0.8,2026-12-29
+Texas,Home insurance,Allstate Texas Lloyd's,,246,Confirmed by the state,45,18.3,2026-12-29
+Texas,Home insurance,Texas Windstorm Insurance Association,,221,Settled or more money paid or due,94,42.5,2026-12-29
+Texas,Home insurance,Texas Windstorm Insurance Association,,221,Claim settled,20,9.0,2026-12-29
+Texas,Home insurance,Texas Windstorm Insurance Association,,221,More money paid or due,79,35.7,2026-12-29
+Texas,Home insurance,Texas Windstorm Insurance Association,,221,Refund or policy restored,14,6.3,2026-12-29
+Texas,Home insurance,Texas Windstorm Insurance Association,,221,Confirmed by the state,23,10.4,2026-12-29
+Texas,Home insurance,Nationwide Mutual Insurance Company,,214,Settled or more money paid or due,92,43.0,2026-12-29
+Texas,Home insurance,Nationwide Mutual Insurance Company,,214,Claim settled,38,17.8,2026-12-29
+Texas,Home insurance,Nationwide Mutual Insurance Company,,214,More money paid or due,64,29.9,2026-12-29
+Texas,Home insurance,Nationwide Mutual Insurance Company,,214,Refund or policy restored,4,1.9,2026-12-29
+Texas,Home insurance,Nationwide Mutual Insurance Company,,214,Confirmed by the state,51,23.8,2026-12-29
+Texas,Home insurance,Garrison Property and Casualty Insurance Company,USAA,210,Settled or more money paid or due,91,43.3,2026-12-29
+Texas,Home insurance,Garrison Property and Casualty Insurance Company,USAA,210,Claim settled,31,14.8,2026-12-29
+Texas,Home insurance,Garrison Property and Casualty Insurance Company,USAA,210,More money paid or due,66,31.4,2026-12-29
+Texas,Home insurance,Garrison Property and Casualty Insurance Company,USAA,210,Refund or policy restored,8,3.8,2026-12-29
+Texas,Home insurance,Garrison Property and Casualty Insurance Company,USAA,210,Confirmed by the state,58,27.6,2026-12-29
+Texas,Home insurance,Homeowners of America Insurance Company,,201,Settled or more money paid or due,75,37.3,2026-12-29
+Texas,Home insurance,Homeowners of America Insurance Company,,201,Claim settled,18,9.0,2026-12-29
+Texas,Home insurance,Homeowners of America Insurance Company,,201,More money paid or due,60,29.9,2026-12-29
+Texas,Home insurance,Homeowners of America Insurance Company,,201,Refund or policy restored,12,6.0,2026-12-29
+Texas,Home insurance,Homeowners of America Insurance Company,,201,Confirmed by the state,36,17.9,2026-12-29
+Texas,Home insurance,Lemonade Insurance Company,,195,Settled or more money paid or due,84,43.1,2026-12-29
+Texas,Home insurance,Lemonade Insurance Company,,195,Claim settled,23,11.8,2026-12-29
+Texas,Home insurance,Lemonade Insurance Company,,195,More money paid or due,65,33.3,2026-12-29
+Texas,Home insurance,Lemonade Insurance Company,,195,Refund or policy restored,12,6.2,2026-12-29
+Texas,Home insurance,Lemonade Insurance Company,,195,Confirmed by the state,67,34.4,2026-12-29
+Texas,Home insurance,Ranchers and Farmers Mutual Insurance Company,,193,Settled or more money paid or due,102,52.8,2026-12-29
+Texas,Home insurance,Ranchers and Farmers Mutual Insurance Company,,193,Claim settled,34,17.6,2026-12-29
+Texas,Home insurance,Ranchers and Farmers Mutual Insurance Company,,193,More money paid or due,78,40.4,2026-12-29
+Texas,Home insurance,Ranchers and Farmers Mutual Insurance Company,,193,Refund or policy restored,7,3.6,2026-12-29
+Texas,Home insurance,Ranchers and Farmers Mutual Insurance Company,,193,Confirmed by the state,81,42.0,2026-12-29
+Texas,Home insurance,Germania Farm Mutual Insurance Association,,193,Settled or more money paid or due,69,35.8,2026-12-29
+Texas,Home insurance,Germania Farm Mutual Insurance Association,,193,Claim settled,20,10.4,2026-12-29
+Texas,Home insurance,Germania Farm Mutual Insurance Association,,193,More money paid or due,53,27.5,2026-12-29
+Texas,Home insurance,Germania Farm Mutual Insurance Association,,193,Refund or policy restored,8,4.1,2026-12-29
+Texas,Home insurance,Germania Farm Mutual Insurance Association,,193,Confirmed by the state,26,13.5,2026-12-29
+Texas,Home insurance,Meridian Security Insurance Company,,184,Settled or more money paid or due,83,45.1,2026-12-29
+Texas,Home insurance,Meridian Security Insurance Company,,184,Claim settled,39,21.2,2026-12-29
+Texas,Home insurance,Meridian Security Insurance Company,,184,More money paid or due,57,31.0,2026-12-29
+Texas,Home insurance,Meridian Security Insurance Company,,184,Refund or policy restored,8,4.3,2026-12-29
+Texas,Home insurance,Meridian Security Insurance Company,,184,Confirmed by the state,20,10.9,2026-12-29
+Texas,Home insurance,Allstate Fire and Casualty Insurance Company,,172,Settled or more money paid or due,59,34.3,2026-12-29
+Texas,Home insurance,Allstate Fire and Casualty Insurance Company,,172,Claim settled,34,19.8,2026-12-29
+Texas,Home insurance,Allstate Fire and Casualty Insurance Company,,172,More money paid or due,30,17.4,2026-12-29
+Texas,Home insurance,Allstate Fire and Casualty Insurance Company,,172,Refund or policy restored,9,5.2,2026-12-29
+Texas,Home insurance,Allstate Fire and Casualty Insurance Company,,172,Confirmed by the state,28,16.3,2026-12-29
+Texas,Home insurance,Liberty Insurance Corporation,,157,Settled or more money paid or due,46,29.3,2026-12-29
+Texas,Home insurance,Liberty Insurance Corporation,,157,Claim settled,18,11.5,2026-12-29
+Texas,Home insurance,Liberty Insurance Corporation,,157,More money paid or due,33,21.0,2026-12-29
+Texas,Home insurance,Liberty Insurance Corporation,,157,Refund or policy restored,5,3.2,2026-12-29
+Texas,Home insurance,Liberty Insurance Corporation,,157,Confirmed by the state,15,9.6,2026-12-29
+Texas,Home insurance,Praetorian Insurance Company,,144,Settled or more money paid or due,101,70.1,2026-12-29
+Texas,Home insurance,Praetorian Insurance Company,,144,Claim settled,31,21.5,2026-12-29
+Texas,Home insurance,Praetorian Insurance Company,,144,More money paid or due,75,52.1,2026-12-29
+Texas,Home insurance,Praetorian Insurance Company,,144,Refund or policy restored,4,2.8,2026-12-29
+Texas,Home insurance,Praetorian Insurance Company,,144,Confirmed by the state,46,31.9,2026-12-29
+Texas,Home insurance,Spinnaker Insurance Company,,121,Settled or more money paid or due,66,54.5,2026-12-29
+Texas,Home insurance,Spinnaker Insurance Company,,121,Claim settled,23,19.0,2026-12-29
+Texas,Home insurance,Spinnaker Insurance Company,,121,More money paid or due,44,36.4,2026-12-29
+Texas,Home insurance,Spinnaker Insurance Company,,121,Refund or policy restored,11,9.1,2026-12-29
+Texas,Home insurance,Spinnaker Insurance Company,,121,Confirmed by the state,45,37.2,2026-12-29
+Texas,Home insurance,Occidental Fire & Casualty Company of North Carolina,,113,Settled or more money paid or due,28,24.8,2026-12-29
+Texas,Home insurance,Occidental Fire & Casualty Company of North Carolina,,113,Claim settled,11,9.7,2026-12-29
+Texas,Home insurance,Occidental Fire & Casualty Company of North Carolina,,113,More money paid or due,18,15.9,2026-12-29
+Texas,Home insurance,Occidental Fire & Casualty Company of North Carolina,,113,Refund or policy restored,15,13.3,2026-12-29
+Texas,Home insurance,Occidental Fire & Casualty Company of North Carolina,,113,Confirmed by the state,15,13.3,2026-12-29
+Texas,Home insurance,Texas Farm Bureau Mutual Insurance Company,,112,Settled or more money paid or due,45,40.2,2026-12-29
+Texas,Home insurance,Texas Farm Bureau Mutual Insurance Company,,112,Claim settled,12,10.7,2026-12-29
+Texas,Home insurance,Texas Farm Bureau Mutual Insurance Company,,112,More money paid or due,38,33.9,2026-12-29
+Texas,Home insurance,Texas Farm Bureau Mutual Insurance Company,,112,Refund or policy restored,5,4.5,2026-12-29
+Texas,Home insurance,Texas Farm Bureau Mutual Insurance Company,,112,Confirmed by the state,29,25.9,2026-12-29
+Texas,Home insurance,Texas Fair Plan Association,,104,Settled or more money paid or due,30,28.8,2026-12-29
+Texas,Home insurance,Texas Fair Plan Association,,104,Claim settled,7,6.7,2026-12-29
+Texas,Home insurance,Texas Fair Plan Association,,104,More money paid or due,25,24.0,2026-12-29
+Texas,Home insurance,Texas Fair Plan Association,,104,Refund or policy restored,8,7.7,2026-12-29
+Texas,Home insurance,Texas Fair Plan Association,,104,Confirmed by the state,14,13.5,2026-12-29
+Texas,Home insurance,American Modern Property and Casualty Insurance Company,,101,Settled or more money paid or due,43,42.6,2026-12-29
+Texas,Home insurance,American Modern Property and Casualty Insurance Company,,101,Claim settled,23,22.8,2026-12-29
+Texas,Home insurance,American Modern Property and Casualty Insurance Company,,101,More money paid or due,27,26.7,2026-12-29
+Texas,Home insurance,American Modern Property and Casualty Insurance Company,,101,Refund or policy restored,10,9.9,2026-12-29
+Texas,Home insurance,American Modern Property and Casualty Insurance Company,,101,Confirmed by the state,17,16.8,2026-12-29
+Texas,Home insurance,Triassic Insurance Company,,92,Settled or more money paid or due,41,44.6,2026-12-29
+Texas,Home insurance,Triassic Insurance Company,,92,Claim settled,15,16.3,2026-12-29
+Texas,Home insurance,Triassic Insurance Company,,92,More money paid or due,30,32.6,2026-12-29
+Texas,Home insurance,Triassic Insurance Company,,92,Refund or policy restored,1,1.1,2026-12-29
+Texas,Home insurance,Triassic Insurance Company,,92,Confirmed by the state,27,29.3,2026-12-29
+Texas,Home insurance,Allstate North American Insurance Company,,91,Settled or more money paid or due,16,17.6,2026-12-29
+Texas,Home insurance,Allstate North American Insurance Company,,91,Claim settled,4,4.4,2026-12-29
+Texas,Home insurance,Allstate North American Insurance Company,,91,More money paid or due,12,13.2,2026-12-29
+Texas,Home insurance,Allstate North American Insurance Company,,91,Refund or policy restored,9,9.9,2026-12-29
+Texas,Home insurance,Allstate North American Insurance Company,,91,Confirmed by the state,16,17.6,2026-12-29
+Texas,Home insurance,Branch Insurance Exchange,,85,Settled or more money paid or due,33,38.8,2026-12-29
+Texas,Home insurance,Branch Insurance Exchange,,85,Claim settled,17,20.0,2026-12-29
+Texas,Home insurance,Branch Insurance Exchange,,85,More money paid or due,21,24.7,2026-12-29
+Texas,Home insurance,Branch Insurance Exchange,,85,Refund or policy restored,11,12.9,2026-12-29
+Texas,Home insurance,Branch Insurance Exchange,,85,Confirmed by the state,8,9.4,2026-12-29
+Texas,Home insurance,Elevate Reciprocal Exchange,,83,Settled or more money paid or due,35,42.2,2026-12-29
+Texas,Home insurance,Elevate Reciprocal Exchange,,83,Claim settled,13,15.7,2026-12-29
+Texas,Home insurance,Elevate Reciprocal Exchange,,83,More money paid or due,25,30.1,2026-12-29
+Texas,Home insurance,Elevate Reciprocal Exchange,,83,Refund or policy restored,8,9.6,2026-12-29
+Texas,Home insurance,Elevate Reciprocal Exchange,,83,Confirmed by the state,18,21.7,2026-12-29
+Texas,Home insurance,Integon National Insurance Company,,81,Settled or more money paid or due,27,33.3,2026-12-29
+Texas,Home insurance,Integon National Insurance Company,,81,Claim settled,13,16.0,2026-12-29
+Texas,Home insurance,Integon National Insurance Company,,81,More money paid or due,16,19.8,2026-12-29
+Texas,Home insurance,Integon National Insurance Company,,81,Refund or policy restored,6,7.4,2026-12-29
+Texas,Home insurance,Integon National Insurance Company,,81,Confirmed by the state,9,11.1,2026-12-29
+Texas,Home insurance,Foremost Lloyds of Texas,,80,Settled or more money paid or due,16,20.0,2026-12-29
+Texas,Home insurance,Foremost Lloyds of Texas,,80,Claim settled,5,6.2,2026-12-29
+Texas,Home insurance,Foremost Lloyds of Texas,,80,More money paid or due,12,15.0,2026-12-29
+Texas,Home insurance,Foremost Lloyds of Texas,,80,Refund or policy restored,5,6.2,2026-12-29
+Texas,Home insurance,Foremost Lloyds of Texas,,80,Confirmed by the state,16,20.0,2026-12-29
+Texas,Home insurance,State Farm Fire and Casualty Company,,79,Settled or more money paid or due,25,31.6,2026-12-29
+Texas,Home insurance,State Farm Fire and Casualty Company,,79,Claim settled,8,10.1,2026-12-29
+Texas,Home insurance,State Farm Fire and Casualty Company,,79,More money paid or due,19,24.1,2026-12-29
+Texas,Home insurance,State Farm Fire and Casualty Company,,79,Refund or policy restored,4,5.1,2026-12-29
+Texas,Home insurance,State Farm Fire and Casualty Company,,79,Confirmed by the state,20,25.3,2026-12-29
+Texas,Home insurance,AmGUARD Insurance Company,,78,Settled or more money paid or due,38,48.7,2026-12-29
+Texas,Home insurance,AmGUARD Insurance Company,,78,Claim settled,17,21.8,2026-12-29
+Texas,Home insurance,AmGUARD Insurance Company,,78,More money paid or due,24,30.8,2026-12-29
+Texas,Home insurance,AmGUARD Insurance Company,,78,Refund or policy restored,3,3.8,2026-12-29
+Texas,Home insurance,AmGUARD Insurance Company,,78,Confirmed by the state,5,6.4,2026-12-29
+Texas,Home insurance,"Underwriters at Lloyd's, London",,76,Settled or more money paid or due,19,25.0,2026-12-29
+Texas,Home insurance,"Underwriters at Lloyd's, London",,76,Claim settled,4,5.3,2026-12-29
+Texas,Home insurance,"Underwriters at Lloyd's, London",,76,More money paid or due,15,19.7,2026-12-29
+Texas,Home insurance,"Underwriters at Lloyd's, London",,76,Refund or policy restored,14,18.4,2026-12-29
+Texas,Home insurance,"Underwriters at Lloyd's, London",,76,Confirmed by the state,9,11.8,2026-12-29
+Texas,Home insurance,Foremost County Mutual Insurance Company,,75,Settled or more money paid or due,18,24.0,2026-12-29
+Texas,Home insurance,Foremost County Mutual Insurance Company,,75,Claim settled,7,9.3,2026-12-29
+Texas,Home insurance,Foremost County Mutual Insurance Company,,75,More money paid or due,13,17.3,2026-12-29
+Texas,Home insurance,Foremost County Mutual Insurance Company,,75,Refund or policy restored,5,6.7,2026-12-29
+Texas,Home insurance,Foremost County Mutual Insurance Company,,75,Confirmed by the state,13,17.3,2026-12-29
+Texas,Home insurance,The Woodlands Insurance Company,,74,Settled or more money paid or due,29,39.2,2026-12-29
+Texas,Home insurance,The Woodlands Insurance Company,,74,Claim settled,5,6.8,2026-12-29
+Texas,Home insurance,The Woodlands Insurance Company,,74,More money paid or due,24,32.4,2026-12-29
+Texas,Home insurance,The Woodlands Insurance Company,,74,Refund or policy restored,5,6.8,2026-12-29
+Texas,Home insurance,The Woodlands Insurance Company,,74,Confirmed by the state,8,10.8,2026-12-29
+Texas,Home insurance,Allied Trust Insurance Company,,73,Settled or more money paid or due,26,35.6,2026-12-29
+Texas,Home insurance,Allied Trust Insurance Company,,73,Claim settled,0,0.0,2026-12-29
+Texas,Home insurance,Allied Trust Insurance Company,,73,More money paid or due,26,35.6,2026-12-29
+Texas,Home insurance,Allied Trust Insurance Company,,73,Refund or policy restored,4,5.5,2026-12-29
+Texas,Home insurance,Allied Trust Insurance Company,,73,Confirmed by the state,7,9.6,2026-12-29
+Texas,Home insurance,Hochheim Prairie Farm Mutual Insurance Association,,69,Settled or more money paid or due,18,26.1,2026-12-29
+Texas,Home insurance,Hochheim Prairie Farm Mutual Insurance Association,,69,Claim settled,11,15.9,2026-12-29
+Texas,Home insurance,Hochheim Prairie Farm Mutual Insurance Association,,69,More money paid or due,9,13.0,2026-12-29
+Texas,Home insurance,Hochheim Prairie Farm Mutual Insurance Association,,69,Refund or policy restored,1,1.4,2026-12-29
+Texas,Home insurance,Hochheim Prairie Farm Mutual Insurance Association,,69,Confirmed by the state,1,1.4,2026-12-29
+Texas,Home insurance,The Travelers Home and Marine Insurance Company,,66,Settled or more money paid or due,22,33.3,2026-12-29
+Texas,Home insurance,The Travelers Home and Marine Insurance Company,,66,Claim settled,7,10.6,2026-12-29
+Texas,Home insurance,The Travelers Home and Marine Insurance Company,,66,More money paid or due,16,24.2,2026-12-29
+Texas,Home insurance,The Travelers Home and Marine Insurance Company,,66,Refund or policy restored,3,4.5,2026-12-29
+Texas,Home insurance,The Travelers Home and Marine Insurance Company,,66,Confirmed by the state,10,15.2,2026-12-29
+Texas,Home insurance,Benchmark Insurance Company,,65,Settled or more money paid or due,28,43.1,2026-12-29
+Texas,Home insurance,Benchmark Insurance Company,,65,Claim settled,11,16.9,2026-12-29
+Texas,Home insurance,Benchmark Insurance Company,,65,More money paid or due,19,29.2,2026-12-29
+Texas,Home insurance,Benchmark Insurance Company,,65,Refund or policy restored,7,10.8,2026-12-29
+Texas,Home insurance,Benchmark Insurance Company,,65,Confirmed by the state,8,12.3,2026-12-29
+Texas,Home insurance,American Mercury Insurance Company,,63,Settled or more money paid or due,25,39.7,2026-12-29
+Texas,Home insurance,American Mercury Insurance Company,,63,Claim settled,11,17.5,2026-12-29
+Texas,Home insurance,American Mercury Insurance Company,,63,More money paid or due,16,25.4,2026-12-29
+Texas,Home insurance,American Mercury Insurance Company,,63,Refund or policy restored,2,3.2,2026-12-29
+Texas,Home insurance,American Mercury Insurance Company,,63,Confirmed by the state,16,25.4,2026-12-29
+Texas,Home insurance,Texas Farm Bureau Underwriters,,62,Settled or more money paid or due,22,35.5,2026-12-29
+Texas,Home insurance,Texas Farm Bureau Underwriters,,62,Claim settled,11,17.7,2026-12-29
+Texas,Home insurance,Texas Farm Bureau Underwriters,,62,More money paid or due,11,17.7,2026-12-29
+Texas,Home insurance,Texas Farm Bureau Underwriters,,62,Refund or policy restored,6,9.7,2026-12-29
+Texas,Home insurance,Texas Farm Bureau Underwriters,,62,Confirmed by the state,8,12.9,2026-12-29
+Texas,Home insurance,Southern Vanguard Insurance Company,,61,Settled or more money paid or due,16,26.2,2026-12-29
+Texas,Home insurance,Southern Vanguard Insurance Company,,61,Claim settled,8,13.1,2026-12-29
+Texas,Home insurance,Southern Vanguard Insurance Company,,61,More money paid or due,8,13.1,2026-12-29
+Texas,Home insurance,Southern Vanguard Insurance Company,,61,Refund or policy restored,6,9.8,2026-12-29
+Texas,Home insurance,Southern Vanguard Insurance Company,,61,Confirmed by the state,7,11.5,2026-12-29
+Texas,Home insurance,Palomar Specialty Insurance Company,,60,Settled or more money paid or due,24,40.0,2026-12-29
+Texas,Home insurance,Palomar Specialty Insurance Company,,60,Claim settled,5,8.3,2026-12-29
+Texas,Home insurance,Palomar Specialty Insurance Company,,60,More money paid or due,21,35.0,2026-12-29
+Texas,Home insurance,Palomar Specialty Insurance Company,,60,Refund or policy restored,0,0.0,2026-12-29
+Texas,Home insurance,Palomar Specialty Insurance Company,,60,Confirmed by the state,7,11.7,2026-12-29
+Texas,Home insurance,Encompass Independent Insurance Company,,54,Settled or more money paid or due,22,40.7,2026-12-29
+Texas,Home insurance,Encompass Independent Insurance Company,,54,Claim settled,11,20.4,2026-12-29
+Texas,Home insurance,Encompass Independent Insurance Company,,54,More money paid or due,12,22.2,2026-12-29
+Texas,Home insurance,Encompass Independent Insurance Company,,54,Refund or policy restored,5,9.3,2026-12-29
+Texas,Home insurance,Encompass Independent Insurance Company,,54,Confirmed by the state,15,27.8,2026-12-29
+Texas,Home insurance,Liberty Mutual Insurance Company,,51,Settled or more money paid or due,20,39.2,2026-12-29
+Texas,Home insurance,Liberty Mutual Insurance Company,,51,Claim settled,9,17.6,2026-12-29
+Texas,Home insurance,Liberty Mutual Insurance Company,,51,More money paid or due,12,23.5,2026-12-29
+Texas,Home insurance,Liberty Mutual Insurance Company,,51,Refund or policy restored,2,3.9,2026-12-29
+Texas,Home insurance,Liberty Mutual Insurance Company,,51,Confirmed by the state,8,15.7,2026-12-29
+Texas,Home insurance,National Summit Insurance Company,,49,Settled or more money paid or due,13,26.5,2026-12-29
+Texas,Home insurance,National Summit Insurance Company,,49,Claim settled,5,10.2,2026-12-29
+Texas,Home insurance,National Summit Insurance Company,,49,More money paid or due,9,18.4,2026-12-29
+Texas,Home insurance,National Summit Insurance Company,,49,Refund or policy restored,5,10.2,2026-12-29
+Texas,Home insurance,National Summit Insurance Company,,49,Confirmed by the state,14,28.6,2026-12-29
+Texas,Home insurance,Economy Preferred Insurance Company,,49,Settled or more money paid or due,13,26.5,2026-12-29
+Texas,Home insurance,Economy Preferred Insurance Company,,49,Claim settled,4,8.2,2026-12-29
+Texas,Home insurance,Economy Preferred Insurance Company,,49,More money paid or due,9,18.4,2026-12-29
+Texas,Home insurance,Economy Preferred Insurance Company,,49,Refund or policy restored,9,18.4,2026-12-29
+Texas,Home insurance,Economy Preferred Insurance Company,,49,Confirmed by the state,14,28.6,2026-12-29
+Texas,Home insurance,United Property & Casualty Insurance Company,,49,Settled or more money paid or due,14,28.6,2026-12-29
+Texas,Home insurance,United Property & Casualty Insurance Company,,49,Claim settled,3,6.1,2026-12-29
+Texas,Home insurance,United Property & Casualty Insurance Company,,49,More money paid or due,12,24.5,2026-12-29
+Texas,Home insurance,United Property & Casualty Insurance Company,,49,Refund or policy restored,1,2.0,2026-12-29
+Texas,Home insurance,United Property & Casualty Insurance Company,,49,Confirmed by the state,8,16.3,2026-12-29
+Texas,Home insurance,Hartford Insurance Company of the Southeast,,48,Settled or more money paid or due,17,35.4,2026-12-29
+Texas,Home insurance,Hartford Insurance Company of the Southeast,,48,Claim settled,5,10.4,2026-12-29
+Texas,Home insurance,Hartford Insurance Company of the Southeast,,48,More money paid or due,13,27.1,2026-12-29
+Texas,Home insurance,Hartford Insurance Company of the Southeast,,48,Refund or policy restored,5,10.4,2026-12-29
+Texas,Home insurance,Hartford Insurance Company of the Southeast,,48,Confirmed by the state,11,22.9,2026-12-29
+Texas,Home insurance,"Foremost Insurance Company Grand Rapids, Michigan",,48,Settled or more money paid or due,13,27.1,2026-12-29
+Texas,Home insurance,"Foremost Insurance Company Grand Rapids, Michigan",,48,Claim settled,5,10.4,2026-12-29
+Texas,Home insurance,"Foremost Insurance Company Grand Rapids, Michigan",,48,More money paid or due,8,16.7,2026-12-29
+Texas,Home insurance,"Foremost Insurance Company Grand Rapids, Michigan",,48,Refund or policy restored,5,10.4,2026-12-29
+Texas,Home insurance,"Foremost Insurance Company Grand Rapids, Michigan",,48,Confirmed by the state,5,10.4,2026-12-29
+Texas,Home insurance,Aegis Security Insurance Company,,46,Settled or more money paid or due,16,34.8,2026-12-29
+Texas,Home insurance,Aegis Security Insurance Company,,46,Claim settled,5,10.9,2026-12-29
+Texas,Home insurance,Aegis Security Insurance Company,,46,More money paid or due,11,23.9,2026-12-29
+Texas,Home insurance,Aegis Security Insurance Company,,46,Refund or policy restored,5,10.9,2026-12-29
+Texas,Home insurance,Aegis Security Insurance Company,,46,Confirmed by the state,4,8.7,2026-12-29
+Texas,Home insurance,Aventus Insurance Company,,45,Settled or more money paid or due,16,35.6,2026-12-29
+Texas,Home insurance,Aventus Insurance Company,,45,Claim settled,4,8.9,2026-12-29
+Texas,Home insurance,Aventus Insurance Company,,45,More money paid or due,13,28.9,2026-12-29
+Texas,Home insurance,Aventus Insurance Company,,45,Refund or policy restored,2,4.4,2026-12-29
+Texas,Home insurance,Aventus Insurance Company,,45,Confirmed by the state,5,11.1,2026-12-29
+Texas,Home insurance,Incline Casualty Company,,44,Settled or more money paid or due,18,40.9,2026-12-29
+Texas,Home insurance,Incline Casualty Company,,44,Claim settled,5,11.4,2026-12-29
+Texas,Home insurance,Incline Casualty Company,,44,More money paid or due,16,36.4,2026-12-29
+Texas,Home insurance,Incline Casualty Company,,44,Refund or policy restored,2,4.5,2026-12-29
+Texas,Home insurance,Incline Casualty Company,,44,Confirmed by the state,4,9.1,2026-12-29
+Texas,Home insurance,Amica Mutual Insurance Company,,41,Settled or more money paid or due,10,24.4,2026-12-29
+Texas,Home insurance,Amica Mutual Insurance Company,,41,Claim settled,1,2.4,2026-12-29
+Texas,Home insurance,Amica Mutual Insurance Company,,41,More money paid or due,9,22.0,2026-12-29
+Texas,Home insurance,Amica Mutual Insurance Company,,41,Refund or policy restored,4,9.8,2026-12-29
+Texas,Home insurance,Amica Mutual Insurance Company,,41,Confirmed by the state,9,22.0,2026-12-29
+Texas,Home insurance,Farmers Lloyds Insurance Company of Texas,,41,Settled or more money paid or due,5,12.2,2026-12-29
+Texas,Home insurance,Farmers Lloyds Insurance Company of Texas,,41,Claim settled,2,4.9,2026-12-29
+Texas,Home insurance,Farmers Lloyds Insurance Company of Texas,,41,More money paid or due,4,9.8,2026-12-29
+Texas,Home insurance,Farmers Lloyds Insurance Company of Texas,,41,Refund or policy restored,7,17.1,2026-12-29
+Texas,Home insurance,Farmers Lloyds Insurance Company of Texas,,41,Confirmed by the state,14,34.1,2026-12-29
+Texas,Home insurance,Homesite Lloyd's of Texas,,40,Settled or more money paid or due,15,37.5,2026-12-29
+Texas,Home insurance,Homesite Lloyd's of Texas,,40,Claim settled,6,15.0,2026-12-29
+Texas,Home insurance,Homesite Lloyd's of Texas,,40,More money paid or due,11,27.5,2026-12-29
+Texas,Home insurance,Homesite Lloyd's of Texas,,40,Refund or policy restored,7,17.5,2026-12-29
+Texas,Home insurance,Homesite Lloyd's of Texas,,40,Confirmed by the state,12,30.0,2026-12-29
+Texas,Home insurance,Agricultural Workers Mutual Auto Insurance Company,,40,Settled or more money paid or due,23,57.5,2026-12-29
+Texas,Home insurance,Agricultural Workers Mutual Auto Insurance Company,,40,Claim settled,4,10.0,2026-12-29
+Texas,Home insurance,Agricultural Workers Mutual Auto Insurance Company,,40,More money paid or due,19,47.5,2026-12-29
+Texas,Home insurance,Agricultural Workers Mutual Auto Insurance Company,,40,Refund or policy restored,4,10.0,2026-12-29
+Texas,Home insurance,Agricultural Workers Mutual Auto Insurance Company,,40,Confirmed by the state,10,25.0,2026-12-29
+Texas,Home insurance,Auto Club County Mutual Insurance Company,AAA Texas,40,Settled or more money paid or due,10,25.0,2026-12-29
+Texas,Home insurance,Auto Club County Mutual Insurance Company,AAA Texas,40,Claim settled,5,12.5,2026-12-29
+Texas,Home insurance,Auto Club County Mutual Insurance Company,AAA Texas,40,More money paid or due,5,12.5,2026-12-29
+Texas,Home insurance,Auto Club County Mutual Insurance Company,AAA Texas,40,Refund or policy restored,12,30.0,2026-12-29
+Texas,Home insurance,Auto Club County Mutual Insurance Company,AAA Texas,40,Confirmed by the state,16,40.0,2026-12-29
+Texas,Health insurance,"Health Care Service Corporation, a Mutual Legal Reserve Company",Blue Cross and Blue Shield of Texas,3523,Settled or more money paid or due,923,26.2,2026-12-29
+Texas,Health insurance,"Health Care Service Corporation, a Mutual Legal Reserve Company",Blue Cross and Blue Shield of Texas,3523,Claim settled,488,13.9,2026-12-29
+Texas,Health insurance,"Health Care Service Corporation, a Mutual Legal Reserve Company",Blue Cross and Blue Shield of Texas,3523,More money paid or due,499,14.2,2026-12-29
+Texas,Health insurance,"Health Care Service Corporation, a Mutual Legal Reserve Company",Blue Cross and Blue Shield of Texas,3523,Refund or policy restored,100,2.8,2026-12-29
+Texas,Health insurance,"Health Care Service Corporation, a Mutual Legal Reserve Company",Blue Cross and Blue Shield of Texas,3523,Confirmed by the state,1049,29.8,2026-12-29
+Texas,Health insurance,UnitedHealthcare Insurance Company,,1479,Settled or more money paid or due,457,30.9,2026-12-29
+Texas,Health insurance,UnitedHealthcare Insurance Company,,1479,Claim settled,274,18.5,2026-12-29
+Texas,Health insurance,UnitedHealthcare Insurance Company,,1479,More money paid or due,210,14.2,2026-12-29
+Texas,Health insurance,UnitedHealthcare Insurance Company,,1479,Refund or policy restored,13,0.9,2026-12-29
+Texas,Health insurance,UnitedHealthcare Insurance Company,,1479,Confirmed by the state,504,34.1,2026-12-29
+Texas,Health insurance,Celtic Insurance Company,Ambetter from Superior HealthPlan,1038,Settled or more money paid or due,555,53.5,2026-12-29
+Texas,Health insurance,Celtic Insurance Company,Ambetter from Superior HealthPlan,1038,Claim settled,166,16.0,2026-12-29
+Texas,Health insurance,Celtic Insurance Company,Ambetter from Superior HealthPlan,1038,More money paid or due,418,40.3,2026-12-29
+Texas,Health insurance,Celtic Insurance Company,Ambetter from Superior HealthPlan,1038,Refund or policy restored,33,3.2,2026-12-29
+Texas,Health insurance,Celtic Insurance Company,Ambetter from Superior HealthPlan,1038,Confirmed by the state,583,56.2,2026-12-29
+Texas,Health insurance,"UnitedHealthcare of Texas, Inc.",,920,Settled or more money paid or due,303,32.9,2026-12-29
+Texas,Health insurance,"UnitedHealthcare of Texas, Inc.",,920,Claim settled,206,22.4,2026-12-29
+Texas,Health insurance,"UnitedHealthcare of Texas, Inc.",,920,More money paid or due,138,15.0,2026-12-29
+Texas,Health insurance,"UnitedHealthcare of Texas, Inc.",,920,Refund or policy restored,31,3.4,2026-12-29
+Texas,Health insurance,"UnitedHealthcare of Texas, Inc.",,920,Confirmed by the state,360,39.1,2026-12-29
+Texas,Health insurance,Cigna Health and Life Insurance Company,,697,Settled or more money paid or due,406,58.2,2026-12-29
+Texas,Health insurance,Cigna Health and Life Insurance Company,,697,Claim settled,283,40.6,2026-12-29
+Texas,Health insurance,Cigna Health and Life Insurance Company,,697,More money paid or due,134,19.2,2026-12-29
+Texas,Health insurance,Cigna Health and Life Insurance Company,,697,Refund or policy restored,5,0.7,2026-12-29
+Texas,Health insurance,Cigna Health and Life Insurance Company,,697,Confirmed by the state,440,63.1,2026-12-29
+Texas,Health insurance,Aetna Life Insurance Company,,563,Settled or more money paid or due,206,36.6,2026-12-29
+Texas,Health insurance,Aetna Life Insurance Company,,563,Claim settled,103,18.3,2026-12-29
+Texas,Health insurance,Aetna Life Insurance Company,,563,More money paid or due,118,21.0,2026-12-29
+Texas,Health insurance,Aetna Life Insurance Company,,563,Refund or policy restored,2,0.4,2026-12-29
+Texas,Health insurance,Aetna Life Insurance Company,,563,Confirmed by the state,245,43.5,2026-12-29
+Texas,Health insurance,Oscar Insurance Company,,528,Settled or more money paid or due,245,46.4,2026-12-29
+Texas,Health insurance,Oscar Insurance Company,,528,Claim settled,123,23.3,2026-12-29
+Texas,Health insurance,Oscar Insurance Company,,528,More money paid or due,139,26.3,2026-12-29
+Texas,Health insurance,Oscar Insurance Company,,528,Refund or policy restored,2,0.4,2026-12-29
+Texas,Health insurance,Oscar Insurance Company,,528,Confirmed by the state,237,44.9,2026-12-29
+Texas,Health insurance,"Community Health Choice, Inc.",,478,Settled or more money paid or due,147,30.8,2026-12-29
+Texas,Health insurance,"Community Health Choice, Inc.",,478,Claim settled,90,18.8,2026-12-29
+Texas,Health insurance,"Community Health Choice, Inc.",,478,More money paid or due,66,13.8,2026-12-29
+Texas,Health insurance,"Community Health Choice, Inc.",,478,Refund or policy restored,18,3.8,2026-12-29
+Texas,Health insurance,"Community Health Choice, Inc.",,478,Confirmed by the state,158,33.1,2026-12-29
+Texas,Health insurance,"Superior HealthPlan, Inc.",,441,Settled or more money paid or due,172,39.0,2026-12-29
+Texas,Health insurance,"Superior HealthPlan, Inc.",,441,Claim settled,69,15.6,2026-12-29
+Texas,Health insurance,"Superior HealthPlan, Inc.",,441,More money paid or due,114,25.9,2026-12-29
+Texas,Health insurance,"Superior HealthPlan, Inc.",,441,Refund or policy restored,13,2.9,2026-12-29
+Texas,Health insurance,"Superior HealthPlan, Inc.",,441,Confirmed by the state,196,44.4,2026-12-29
+Texas,Health insurance,Scott and White Health Plan,Baylor Scott & White Health Plan,411,Settled or more money paid or due,100,24.3,2026-12-29
+Texas,Health insurance,Scott and White Health Plan,Baylor Scott & White Health Plan,411,Claim settled,43,10.5,2026-12-29
+Texas,Health insurance,Scott and White Health Plan,Baylor Scott & White Health Plan,411,More money paid or due,66,16.1,2026-12-29
+Texas,Health insurance,Scott and White Health Plan,Baylor Scott & White Health Plan,411,Refund or policy restored,5,1.2,2026-12-29
+Texas,Health insurance,Scott and White Health Plan,Baylor Scott & White Health Plan,411,Confirmed by the state,145,35.3,2026-12-29
+Texas,Health insurance,Aetna Health Inc.,,381,Settled or more money paid or due,198,52.0,2026-12-29
+Texas,Health insurance,Aetna Health Inc.,,381,Claim settled,117,30.7,2026-12-29
+Texas,Health insurance,Aetna Health Inc.,,381,More money paid or due,99,26.0,2026-12-29
+Texas,Health insurance,Aetna Health Inc.,,381,Refund or policy restored,7,1.8,2026-12-29
+Texas,Health insurance,Aetna Health Inc.,,381,Confirmed by the state,197,51.7,2026-12-29
+Texas,Health insurance,"Cigna HealthCare of Texas, Inc.",,359,Settled or more money paid or due,225,62.7,2026-12-29
+Texas,Health insurance,"Cigna HealthCare of Texas, Inc.",,359,Claim settled,187,52.1,2026-12-29
+Texas,Health insurance,"Cigna HealthCare of Texas, Inc.",,359,More money paid or due,46,12.8,2026-12-29
+Texas,Health insurance,"Cigna HealthCare of Texas, Inc.",,359,Refund or policy restored,2,0.6,2026-12-29
+Texas,Health insurance,"Cigna HealthCare of Texas, Inc.",,359,Confirmed by the state,234,65.2,2026-12-29
+Texas,Health insurance,Metropolitan Life Insurance Company,MetLife,319,Settled or more money paid or due,176,55.2,2026-12-29
+Texas,Health insurance,Metropolitan Life Insurance Company,MetLife,319,Claim settled,113,35.4,2026-12-29
+Texas,Health insurance,Metropolitan Life Insurance Company,MetLife,319,More money paid or due,80,25.1,2026-12-29
+Texas,Health insurance,Metropolitan Life Insurance Company,MetLife,319,Refund or policy restored,4,1.3,2026-12-29
+Texas,Health insurance,Metropolitan Life Insurance Company,MetLife,319,Confirmed by the state,147,46.1,2026-12-29
+Texas,Health insurance,"Molina Healthcare of Texas, Inc.",,258,Settled or more money paid or due,76,29.5,2026-12-29
+Texas,Health insurance,"Molina Healthcare of Texas, Inc.",,258,Claim settled,51,19.8,2026-12-29
+Texas,Health insurance,"Molina Healthcare of Texas, Inc.",,258,More money paid or due,27,10.5,2026-12-29
+Texas,Health insurance,"Molina Healthcare of Texas, Inc.",,258,Refund or policy restored,2,0.8,2026-12-29
+Texas,Health insurance,"Molina Healthcare of Texas, Inc.",,258,Confirmed by the state,77,29.8,2026-12-29
+Texas,Health insurance,Delta Dental Insurance Company,,175,Settled or more money paid or due,34,19.4,2026-12-29
+Texas,Health insurance,Delta Dental Insurance Company,,175,Claim settled,17,9.7,2026-12-29
+Texas,Health insurance,Delta Dental Insurance Company,,175,More money paid or due,17,9.7,2026-12-29
+Texas,Health insurance,Delta Dental Insurance Company,,175,Refund or policy restored,2,1.1,2026-12-29
+Texas,Health insurance,Delta Dental Insurance Company,,175,Confirmed by the state,32,18.3,2026-12-29
+Texas,Health insurance,Freedom Life Insurance Company of America,USHEALTH Group,160,Settled or more money paid or due,44,27.5,2026-12-29
+Texas,Health insurance,Freedom Life Insurance Company of America,USHEALTH Group,160,Claim settled,16,10.0,2026-12-29
+Texas,Health insurance,Freedom Life Insurance Company of America,USHEALTH Group,160,More money paid or due,29,18.1,2026-12-29
+Texas,Health insurance,Freedom Life Insurance Company of America,USHEALTH Group,160,Refund or policy restored,5,3.1,2026-12-29
+Texas,Health insurance,Freedom Life Insurance Company of America,USHEALTH Group,160,Confirmed by the state,33,20.6,2026-12-29
+Texas,Health insurance,Humana Insurance Company,,154,Settled or more money paid or due,75,48.7,2026-12-29
+Texas,Health insurance,Humana Insurance Company,,154,Claim settled,58,37.7,2026-12-29
+Texas,Health insurance,Humana Insurance Company,,154,More money paid or due,23,14.9,2026-12-29
+Texas,Health insurance,Humana Insurance Company,,154,Refund or policy restored,6,3.9,2026-12-29
+Texas,Health insurance,Humana Insurance Company,,154,Confirmed by the state,90,58.4,2026-12-29
+Texas,Health insurance,Curative Insurance Company,,153,Settled or more money paid or due,66,43.1,2026-12-29
+Texas,Health insurance,Curative Insurance Company,,153,Claim settled,47,30.7,2026-12-29
+Texas,Health insurance,Curative Insurance Company,,153,More money paid or due,28,18.3,2026-12-29
+Texas,Health insurance,Curative Insurance Company,,153,Refund or policy restored,0,0.0,2026-12-29
+Texas,Health insurance,Curative Insurance Company,,153,Confirmed by the state,99,64.7,2026-12-29
+Texas,Health insurance,The Guardian Life Insurance Company of America,,152,Settled or more money paid or due,49,32.2,2026-12-29
+Texas,Health insurance,The Guardian Life Insurance Company of America,,152,Claim settled,32,21.1,2026-12-29
+Texas,Health insurance,The Guardian Life Insurance Company of America,,152,More money paid or due,18,11.8,2026-12-29
+Texas,Health insurance,The Guardian Life Insurance Company of America,,152,Refund or policy restored,0,0.0,2026-12-29
+Texas,Health insurance,The Guardian Life Insurance Company of America,,152,Confirmed by the state,39,25.7,2026-12-29
+Texas,Health insurance,Wellpoint Insurance Company,,125,Settled or more money paid or due,25,20.0,2026-12-29
+Texas,Health insurance,Wellpoint Insurance Company,,125,Claim settled,16,12.8,2026-12-29
+Texas,Health insurance,Wellpoint Insurance Company,,125,More money paid or due,9,7.2,2026-12-29
+Texas,Health insurance,Wellpoint Insurance Company,,125,Refund or policy restored,4,3.2,2026-12-29
+Texas,Health insurance,Wellpoint Insurance Company,,125,Confirmed by the state,46,36.8,2026-12-29
+Texas,Health insurance,Golden Rule Insurance Company,UnitedHealthcare,115,Settled or more money paid or due,32,27.8,2026-12-29
+Texas,Health insurance,Golden Rule Insurance Company,UnitedHealthcare,115,Claim settled,17,14.8,2026-12-29
+Texas,Health insurance,Golden Rule Insurance Company,UnitedHealthcare,115,More money paid or due,17,14.8,2026-12-29
+Texas,Health insurance,Golden Rule Insurance Company,UnitedHealthcare,115,Refund or policy restored,8,7.0,2026-12-29
+Texas,Health insurance,Golden Rule Insurance Company,UnitedHealthcare,115,Confirmed by the state,26,22.6,2026-12-29
+Texas,Health insurance,Life Insurance Company of North America,New York Life Group Benefit Solutions,105,Settled or more money paid or due,27,25.7,2026-12-29
+Texas,Health insurance,Life Insurance Company of North America,New York Life Group Benefit Solutions,105,Claim settled,11,10.5,2026-12-29
+Texas,Health insurance,Life Insurance Company of North America,New York Life Group Benefit Solutions,105,More money paid or due,16,15.2,2026-12-29
+Texas,Health insurance,Life Insurance Company of North America,New York Life Group Benefit Solutions,105,Refund or policy restored,0,0.0,2026-12-29
+Texas,Health insurance,Life Insurance Company of North America,New York Life Group Benefit Solutions,105,Confirmed by the state,28,26.7,2026-12-29
+Texas,Health insurance,US Health and Life Insurance Company,,103,Settled or more money paid or due,26,25.2,2026-12-29
+Texas,Health insurance,US Health and Life Insurance Company,,103,Claim settled,17,16.5,2026-12-29
+Texas,Health insurance,US Health and Life Insurance Company,,103,More money paid or due,9,8.7,2026-12-29
+Texas,Health insurance,US Health and Life Insurance Company,,103,Refund or policy restored,8,7.8,2026-12-29
+Texas,Health insurance,US Health and Life Insurance Company,,103,Confirmed by the state,46,44.7,2026-12-29
+Texas,Health insurance,CHRISTUS Health Plan,,97,Settled or more money paid or due,25,25.8,2026-12-29
+Texas,Health insurance,CHRISTUS Health Plan,,97,Claim settled,14,14.4,2026-12-29
+Texas,Health insurance,CHRISTUS Health Plan,,97,More money paid or due,12,12.4,2026-12-29
+Texas,Health insurance,CHRISTUS Health Plan,,97,Refund or policy restored,4,4.1,2026-12-29
+Texas,Health insurance,CHRISTUS Health Plan,,97,Confirmed by the state,49,50.5,2026-12-29
+Texas,Health insurance,"Sendero Health Plans, Inc.",,97,Settled or more money paid or due,12,12.4,2026-12-29
+Texas,Health insurance,"Sendero Health Plans, Inc.",,97,Claim settled,4,4.1,2026-12-29
+Texas,Health insurance,"Sendero Health Plans, Inc.",,97,More money paid or due,8,8.2,2026-12-29
+Texas,Health insurance,"Sendero Health Plans, Inc.",,97,Refund or policy restored,9,9.3,2026-12-29
+Texas,Health insurance,"Sendero Health Plans, Inc.",,97,Confirmed by the state,62,63.9,2026-12-29
+Texas,Health insurance,Bright HealthCare Insurance Company of Texas,,93,Settled or more money paid or due,44,47.3,2026-12-29
+Texas,Health insurance,Bright HealthCare Insurance Company of Texas,,93,Claim settled,30,32.3,2026-12-29
+Texas,Health insurance,Bright HealthCare Insurance Company of Texas,,93,More money paid or due,19,20.4,2026-12-29
+Texas,Health insurance,Bright HealthCare Insurance Company of Texas,,93,Refund or policy restored,0,0.0,2026-12-29
+Texas,Health insurance,Bright HealthCare Insurance Company of Texas,,93,Confirmed by the state,46,49.5,2026-12-29
+Texas,Health insurance,Transamerica Life Insurance Company,,89,Settled or more money paid or due,49,55.1,2026-12-29
+Texas,Health insurance,Transamerica Life Insurance Company,,89,Claim settled,27,30.3,2026-12-29
+Texas,Health insurance,Transamerica Life Insurance Company,,89,More money paid or due,24,27.0,2026-12-29
+Texas,Health insurance,Transamerica Life Insurance Company,,89,Refund or policy restored,6,6.7,2026-12-29
+Texas,Health insurance,Transamerica Life Insurance Company,,89,Confirmed by the state,37,41.6,2026-12-29
+Texas,Health insurance,American Family Life Assurance Company of Columbus,Aflac,85,Settled or more money paid or due,43,50.6,2026-12-29
+Texas,Health insurance,American Family Life Assurance Company of Columbus,Aflac,85,Claim settled,29,34.1,2026-12-29
+Texas,Health insurance,American Family Life Assurance Company of Columbus,Aflac,85,More money paid or due,17,20.0,2026-12-29
+Texas,Health insurance,American Family Life Assurance Company of Columbus,Aflac,85,Refund or policy restored,9,10.6,2026-12-29
+Texas,Health insurance,American Family Life Assurance Company of Columbus,Aflac,85,Confirmed by the state,46,54.1,2026-12-29
+Texas,Health insurance,"Friday Health Insurance Company, Inc.",,84,Settled or more money paid or due,42,50.0,2026-12-29
+Texas,Health insurance,"Friday Health Insurance Company, Inc.",,84,Claim settled,8,9.5,2026-12-29
+Texas,Health insurance,"Friday Health Insurance Company, Inc.",,84,More money paid or due,35,41.7,2026-12-29
+Texas,Health insurance,"Friday Health Insurance Company, Inc.",,84,Refund or policy restored,3,3.6,2026-12-29
+Texas,Health insurance,"Friday Health Insurance Company, Inc.",,84,Confirmed by the state,38,45.2,2026-12-29
+Texas,Health insurance,Continental General Insurance Company,,77,Settled or more money paid or due,43,55.8,2026-12-29
+Texas,Health insurance,Continental General Insurance Company,,77,Claim settled,27,35.1,2026-12-29
+Texas,Health insurance,Continental General Insurance Company,,77,More money paid or due,18,23.4,2026-12-29
+Texas,Health insurance,Continental General Insurance Company,,77,Refund or policy restored,0,0.0,2026-12-29
+Texas,Health insurance,Continental General Insurance Company,,77,Confirmed by the state,25,32.5,2026-12-29
+Texas,Health insurance,Ameritas Life Insurance Corp.,,76,Settled or more money paid or due,29,38.2,2026-12-29
+Texas,Health insurance,Ameritas Life Insurance Corp.,,76,Claim settled,24,31.6,2026-12-29
+Texas,Health insurance,Ameritas Life Insurance Corp.,,76,More money paid or due,6,7.9,2026-12-29
+Texas,Health insurance,Ameritas Life Insurance Corp.,,76,Refund or policy restored,1,1.3,2026-12-29
+Texas,Health insurance,Ameritas Life Insurance Corp.,,76,Confirmed by the state,19,25.0,2026-12-29
+Texas,Health insurance,"Humana Health Plan of Texas, Inc.",,70,Settled or more money paid or due,17,24.3,2026-12-29
+Texas,Health insurance,"Humana Health Plan of Texas, Inc.",,70,Claim settled,10,14.3,2026-12-29
+Texas,Health insurance,"Humana Health Plan of Texas, Inc.",,70,More money paid or due,8,11.4,2026-12-29
+Texas,Health insurance,"Humana Health Plan of Texas, Inc.",,70,Refund or policy restored,0,0.0,2026-12-29
+Texas,Health insurance,"Humana Health Plan of Texas, Inc.",,70,Confirmed by the state,25,35.7,2026-12-29
+Texas,Health insurance,Hartford Life and Accident Insurance Company,,69,Settled or more money paid or due,22,31.9,2026-12-29
+Texas,Health insurance,Hartford Life and Accident Insurance Company,,69,Claim settled,14,20.3,2026-12-29
+Texas,Health insurance,Hartford Life and Accident Insurance Company,,69,More money paid or due,8,11.6,2026-12-29
+Texas,Health insurance,Hartford Life and Accident Insurance Company,,69,Refund or policy restored,2,2.9,2026-12-29
+Texas,Health insurance,Hartford Life and Accident Insurance Company,,69,Confirmed by the state,17,24.6,2026-12-29
+Texas,Health insurance,John Hancock Life Insurance Company (U.S.A.),,57,Settled or more money paid or due,20,35.1,2026-12-29
+Texas,Health insurance,John Hancock Life Insurance Company (U.S.A.),,57,Claim settled,9,15.8,2026-12-29
+Texas,Health insurance,John Hancock Life Insurance Company (U.S.A.),,57,More money paid or due,12,21.1,2026-12-29
+Texas,Health insurance,John Hancock Life Insurance Company (U.S.A.),,57,Refund or policy restored,4,7.0,2026-12-29
+Texas,Health insurance,John Hancock Life Insurance Company (U.S.A.),,57,Confirmed by the state,22,38.6,2026-12-29
+Texas,Health insurance,American Financial Security Life Insurance Company,,55,Settled or more money paid or due,16,29.1,2026-12-29
+Texas,Health insurance,American Financial Security Life Insurance Company,,55,Claim settled,9,16.4,2026-12-29
+Texas,Health insurance,American Financial Security Life Insurance Company,,55,More money paid or due,7,12.7,2026-12-29
+Texas,Health insurance,American Financial Security Life Insurance Company,,55,Refund or policy restored,10,18.2,2026-12-29
+Texas,Health insurance,American Financial Security Life Insurance Company,,55,Confirmed by the state,16,29.1,2026-12-29
+Texas,Health insurance,"Imperial Insurance Companies, Inc.",,50,Settled or more money paid or due,14,28.0,2026-12-29
+Texas,Health insurance,"Imperial Insurance Companies, Inc.",,50,Claim settled,9,18.0,2026-12-29
+Texas,Health insurance,"Imperial Insurance Companies, Inc.",,50,More money paid or due,5,10.0,2026-12-29
+Texas,Health insurance,"Imperial Insurance Companies, Inc.",,50,Refund or policy restored,1,2.0,2026-12-29
+Texas,Health insurance,"Imperial Insurance Companies, Inc.",,50,Confirmed by the state,27,54.0,2026-12-29
+Texas,Health insurance,The Lincoln National Life Insurance Company,,50,Settled or more money paid or due,13,26.0,2026-12-29
+Texas,Health insurance,The Lincoln National Life Insurance Company,,50,Claim settled,9,18.0,2026-12-29
+Texas,Health insurance,The Lincoln National Life Insurance Company,,50,More money paid or due,5,10.0,2026-12-29
+Texas,Health insurance,The Lincoln National Life Insurance Company,,50,Refund or policy restored,0,0.0,2026-12-29
+Texas,Health insurance,The Lincoln National Life Insurance Company,,50,Confirmed by the state,5,10.0,2026-12-29
+Texas,Health insurance,Mutual of Omaha Insurance Company,,47,Settled or more money paid or due,12,25.5,2026-12-29
+Texas,Health insurance,Mutual of Omaha Insurance Company,,47,Claim settled,9,19.1,2026-12-29
+Texas,Health insurance,Mutual of Omaha Insurance Company,,47,More money paid or due,3,6.4,2026-12-29
+Texas,Health insurance,Mutual of Omaha Insurance Company,,47,Refund or policy restored,2,4.3,2026-12-29
+Texas,Health insurance,Mutual of Omaha Insurance Company,,47,Confirmed by the state,8,17.0,2026-12-29
+Texas,Health insurance,ManhattanLife Insurance and Annuity Company,,44,Settled or more money paid or due,16,36.4,2026-12-29
+Texas,Health insurance,ManhattanLife Insurance and Annuity Company,,44,Claim settled,12,27.3,2026-12-29
+Texas,Health insurance,ManhattanLife Insurance and Annuity Company,,44,More money paid or due,4,9.1,2026-12-29
+Texas,Health insurance,ManhattanLife Insurance and Annuity Company,,44,Refund or policy restored,4,9.1,2026-12-29
+Texas,Health insurance,ManhattanLife Insurance and Annuity Company,,44,Confirmed by the state,15,34.1,2026-12-29
+Texas,Health insurance,Sun Life Assurance Company of Canada,,43,Settled or more money paid or due,19,44.2,2026-12-29
+Texas,Health insurance,Sun Life Assurance Company of Canada,,43,Claim settled,13,30.2,2026-12-29
+Texas,Health insurance,Sun Life Assurance Company of Canada,,43,More money paid or due,9,20.9,2026-12-29
+Texas,Health insurance,Sun Life Assurance Company of Canada,,43,Refund or policy restored,0,0.0,2026-12-29
+Texas,Health insurance,Sun Life Assurance Company of Canada,,43,Confirmed by the state,11,25.6,2026-12-29
+Texas,Life insurance and annuities,American General Life Insurance Company,Corebridge Financial,312,Settled or more money paid or due,64,20.5,2026-12-29
+Texas,Life insurance and annuities,American General Life Insurance Company,Corebridge Financial,312,Claim settled,46,14.7,2026-12-29
+Texas,Life insurance and annuities,American General Life Insurance Company,Corebridge Financial,312,More money paid or due,20,6.4,2026-12-29
+Texas,Life insurance and annuities,American General Life Insurance Company,Corebridge Financial,312,Refund or policy restored,44,14.1,2026-12-29
+Texas,Life insurance and annuities,American General Life Insurance Company,Corebridge Financial,312,Confirmed by the state,45,14.4,2026-12-29
+Texas,Life insurance and annuities,Transamerica Life Insurance Company,,238,Settled or more money paid or due,66,27.7,2026-12-29
+Texas,Life insurance and annuities,Transamerica Life Insurance Company,,238,Claim settled,42,17.6,2026-12-29
+Texas,Life insurance and annuities,Transamerica Life Insurance Company,,238,More money paid or due,26,10.9,2026-12-29
+Texas,Life insurance and annuities,Transamerica Life Insurance Company,,238,Refund or policy restored,48,20.2,2026-12-29
+Texas,Life insurance and annuities,Transamerica Life Insurance Company,,238,Confirmed by the state,89,37.4,2026-12-29
+Texas,Life insurance and annuities,American National Insurance Company,,199,Settled or more money paid or due,41,20.6,2026-12-29
+Texas,Life insurance and annuities,American National Insurance Company,,199,Claim settled,27,13.6,2026-12-29
+Texas,Life insurance and annuities,American National Insurance Company,,199,More money paid or due,14,7.0,2026-12-29
+Texas,Life insurance and annuities,American National Insurance Company,,199,Refund or policy restored,54,27.1,2026-12-29
+Texas,Life insurance and annuities,American National Insurance Company,,199,Confirmed by the state,87,43.7,2026-12-29
+Texas,Life insurance and annuities,Globe Life and Accident Insurance Company,,125,Settled or more money paid or due,26,20.8,2026-12-29
+Texas,Life insurance and annuities,Globe Life and Accident Insurance Company,,125,Claim settled,16,12.8,2026-12-29
+Texas,Life insurance and annuities,Globe Life and Accident Insurance Company,,125,More money paid or due,10,8.0,2026-12-29
+Texas,Life insurance and annuities,Globe Life and Accident Insurance Company,,125,Refund or policy restored,24,19.2,2026-12-29
+Texas,Life insurance and annuities,Globe Life and Accident Insurance Company,,125,Confirmed by the state,23,18.4,2026-12-29
+Texas,Life insurance and annuities,The Reliable Life Insurance Company,,113,Settled or more money paid or due,26,23.0,2026-12-29
+Texas,Life insurance and annuities,The Reliable Life Insurance Company,,113,Claim settled,7,6.2,2026-12-29
+Texas,Life insurance and annuities,The Reliable Life Insurance Company,,113,More money paid or due,20,17.7,2026-12-29
+Texas,Life insurance and annuities,The Reliable Life Insurance Company,,113,Refund or policy restored,11,9.7,2026-12-29
+Texas,Life insurance and annuities,The Reliable Life Insurance Company,,113,Confirmed by the state,22,19.5,2026-12-29
+Texas,Life insurance and annuities,Metropolitan Life Insurance Company,MetLife,110,Settled or more money paid or due,24,21.8,2026-12-29
+Texas,Life insurance and annuities,Metropolitan Life Insurance Company,MetLife,110,Claim settled,18,16.4,2026-12-29
+Texas,Life insurance and annuities,Metropolitan Life Insurance Company,MetLife,110,More money paid or due,7,6.4,2026-12-29
+Texas,Life insurance and annuities,Metropolitan Life Insurance Company,MetLife,110,Refund or policy restored,7,6.4,2026-12-29
+Texas,Life insurance and annuities,Metropolitan Life Insurance Company,MetLife,110,Confirmed by the state,30,27.3,2026-12-29
+Texas,Life insurance and annuities,CMFG Life Insurance Company,TruStage,86,Settled or more money paid or due,25,29.1,2026-12-29
+Texas,Life insurance and annuities,CMFG Life Insurance Company,TruStage,86,Claim settled,19,22.1,2026-12-29
+Texas,Life insurance and annuities,CMFG Life Insurance Company,TruStage,86,More money paid or due,6,7.0,2026-12-29
+Texas,Life insurance and annuities,CMFG Life Insurance Company,TruStage,86,Refund or policy restored,6,7.0,2026-12-29
+Texas,Life insurance and annuities,CMFG Life Insurance Company,TruStage,86,Confirmed by the state,40,46.5,2026-12-29
+Texas,Life insurance and annuities,American Income Life Insurance Company,,83,Settled or more money paid or due,16,19.3,2026-12-29
+Texas,Life insurance and annuities,American Income Life Insurance Company,,83,Claim settled,8,9.6,2026-12-29
+Texas,Life insurance and annuities,American Income Life Insurance Company,,83,More money paid or due,8,9.6,2026-12-29
+Texas,Life insurance and annuities,American Income Life Insurance Company,,83,Refund or policy restored,27,32.5,2026-12-29
+Texas,Life insurance and annuities,American Income Life Insurance Company,,83,Confirmed by the state,21,25.3,2026-12-29
+Texas,Life insurance and annuities,The Prudential Insurance Company of America,,76,Settled or more money paid or due,17,22.4,2026-12-29
+Texas,Life insurance and annuities,The Prudential Insurance Company of America,,76,Claim settled,13,17.1,2026-12-29
+Texas,Life insurance and annuities,The Prudential Insurance Company of America,,76,More money paid or due,5,6.6,2026-12-29
+Texas,Life insurance and annuities,The Prudential Insurance Company of America,,76,Refund or policy restored,9,11.8,2026-12-29
+Texas,Life insurance and annuities,The Prudential Insurance Company of America,,76,Confirmed by the state,25,32.9,2026-12-29
+Texas,Life insurance and annuities,United of Omaha Life Insurance Company,,71,Settled or more money paid or due,10,14.1,2026-12-29
+Texas,Life insurance and annuities,United of Omaha Life Insurance Company,,71,Claim settled,4,5.6,2026-12-29
+Texas,Life insurance and annuities,United of Omaha Life Insurance Company,,71,More money paid or due,6,8.5,2026-12-29
+Texas,Life insurance and annuities,United of Omaha Life Insurance Company,,71,Refund or policy restored,5,7.0,2026-12-29
+Texas,Life insurance and annuities,United of Omaha Life Insurance Company,,71,Confirmed by the state,10,14.1,2026-12-29
+Texas,Life insurance and annuities,Farmers New World Life Insurance Company,,70,Settled or more money paid or due,5,7.1,2026-12-29
+Texas,Life insurance and annuities,Farmers New World Life Insurance Company,,70,Claim settled,2,2.9,2026-12-29
+Texas,Life insurance and annuities,Farmers New World Life Insurance Company,,70,More money paid or due,3,4.3,2026-12-29
+Texas,Life insurance and annuities,Farmers New World Life Insurance Company,,70,Refund or policy restored,16,22.9,2026-12-29
+Texas,Life insurance and annuities,Farmers New World Life Insurance Company,,70,Confirmed by the state,21,30.0,2026-12-29
+Texas,Life insurance and annuities,State Farm Life Insurance Company,,68,Settled or more money paid or due,7,10.3,2026-12-29
+Texas,Life insurance and annuities,State Farm Life Insurance Company,,68,Claim settled,3,4.4,2026-12-29
+Texas,Life insurance and annuities,State Farm Life Insurance Company,,68,More money paid or due,4,5.9,2026-12-29
+Texas,Life insurance and annuities,State Farm Life Insurance Company,,68,Refund or policy restored,13,19.1,2026-12-29
+Texas,Life insurance and annuities,State Farm Life Insurance Company,,68,Confirmed by the state,13,19.1,2026-12-29
+Texas,Life insurance and annuities,Americo Financial Life and Annuity Insurance Company,,68,Settled or more money paid or due,12,17.6,2026-12-29
+Texas,Life insurance and annuities,Americo Financial Life and Annuity Insurance Company,,68,Claim settled,7,10.3,2026-12-29
+Texas,Life insurance and annuities,Americo Financial Life and Annuity Insurance Company,,68,More money paid or due,5,7.4,2026-12-29
+Texas,Life insurance and annuities,Americo Financial Life and Annuity Insurance Company,,68,Refund or policy restored,19,27.9,2026-12-29
+Texas,Life insurance and annuities,Americo Financial Life and Annuity Insurance Company,,68,Confirmed by the state,10,14.7,2026-12-29
+Texas,Life insurance and annuities,Jackson National Life Insurance Company,,66,Settled or more money paid or due,20,30.3,2026-12-29
+Texas,Life insurance and annuities,Jackson National Life Insurance Company,,66,Claim settled,14,21.2,2026-12-29
+Texas,Life insurance and annuities,Jackson National Life Insurance Company,,66,More money paid or due,6,9.1,2026-12-29
+Texas,Life insurance and annuities,Jackson National Life Insurance Company,,66,Refund or policy restored,6,9.1,2026-12-29
+Texas,Life insurance and annuities,Jackson National Life Insurance Company,,66,Confirmed by the state,15,22.7,2026-12-29
+Texas,Life insurance and annuities,American-Amicable Life Insurance Company of Texas,,65,Settled or more money paid or due,8,12.3,2026-12-29
+Texas,Life insurance and annuities,American-Amicable Life Insurance Company of Texas,,65,Claim settled,6,9.2,2026-12-29
+Texas,Life insurance and annuities,American-Amicable Life Insurance Company of Texas,,65,More money paid or due,2,3.1,2026-12-29
+Texas,Life insurance and annuities,American-Amicable Life Insurance Company of Texas,,65,Refund or policy restored,18,27.7,2026-12-29
+Texas,Life insurance and annuities,American-Amicable Life Insurance Company of Texas,,65,Confirmed by the state,10,15.4,2026-12-29
+Texas,Life insurance and annuities,Fidelity & Guaranty Life Insurance Company,,63,Settled or more money paid or due,5,7.9,2026-12-29
+Texas,Life insurance and annuities,Fidelity & Guaranty Life Insurance Company,,63,Claim settled,3,4.8,2026-12-29
+Texas,Life insurance and annuities,Fidelity & Guaranty Life Insurance Company,,63,More money paid or due,2,3.2,2026-12-29
+Texas,Life insurance and annuities,Fidelity & Guaranty Life Insurance Company,,63,Refund or policy restored,12,19.0,2026-12-29
+Texas,Life insurance and annuities,Fidelity & Guaranty Life Insurance Company,,63,Confirmed by the state,7,11.1,2026-12-29
+Texas,Life insurance and annuities,Life Insurance Company of the Southwest,,56,Settled or more money paid or due,2,3.6,2026-12-29
+Texas,Life insurance and annuities,Life Insurance Company of the Southwest,,56,Claim settled,1,1.8,2026-12-29
+Texas,Life insurance and annuities,Life Insurance Company of the Southwest,,56,More money paid or due,1,1.8,2026-12-29
+Texas,Life insurance and annuities,Life Insurance Company of the Southwest,,56,Refund or policy restored,9,16.1,2026-12-29
+Texas,Life insurance and annuities,Life Insurance Company of the Southwest,,56,Confirmed by the state,7,12.5,2026-12-29
+Texas,Life insurance and annuities,The Lincoln National Life Insurance Company,,55,Settled or more money paid or due,7,12.7,2026-12-29
+Texas,Life insurance and annuities,The Lincoln National Life Insurance Company,,55,Claim settled,4,7.3,2026-12-29
+Texas,Life insurance and annuities,The Lincoln National Life Insurance Company,,55,More money paid or due,3,5.5,2026-12-29
+Texas,Life insurance and annuities,The Lincoln National Life Insurance Company,,55,Refund or policy restored,4,7.3,2026-12-29
+Texas,Life insurance and annuities,The Lincoln National Life Insurance Company,,55,Confirmed by the state,18,32.7,2026-12-29
+Texas,Life insurance and annuities,Allianz Life Insurance Company of North America,,55,Settled or more money paid or due,10,18.2,2026-12-29
+Texas,Life insurance and annuities,Allianz Life Insurance Company of North America,,55,Claim settled,8,14.5,2026-12-29
+Texas,Life insurance and annuities,Allianz Life Insurance Company of North America,,55,More money paid or due,2,3.6,2026-12-29
+Texas,Life insurance and annuities,Allianz Life Insurance Company of North America,,55,Refund or policy restored,6,10.9,2026-12-29
+Texas,Life insurance and annuities,Allianz Life Insurance Company of North America,,55,Confirmed by the state,17,30.9,2026-12-29
+Texas,Life insurance and annuities,CICA Life Insurance Company of America,,49,Settled or more money paid or due,9,18.4,2026-12-29
+Texas,Life insurance and annuities,CICA Life Insurance Company of America,,49,Claim settled,3,6.1,2026-12-29
+Texas,Life insurance and annuities,CICA Life Insurance Company of America,,49,More money paid or due,6,12.2,2026-12-29
+Texas,Life insurance and annuities,CICA Life Insurance Company of America,,49,Refund or policy restored,20,40.8,2026-12-29
+Texas,Life insurance and annuities,CICA Life Insurance Company of America,,49,Confirmed by the state,31,63.3,2026-12-29
+Texas,Life insurance and annuities,Everlake Life Insurance Company,,46,Settled or more money paid or due,6,13.0,2026-12-29
+Texas,Life insurance and annuities,Everlake Life Insurance Company,,46,Claim settled,3,6.5,2026-12-29
+Texas,Life insurance and annuities,Everlake Life Insurance Company,,46,More money paid or due,3,6.5,2026-12-29
+Texas,Life insurance and annuities,Everlake Life Insurance Company,,46,Refund or policy restored,6,13.0,2026-12-29
+Texas,Life insurance and annuities,Everlake Life Insurance Company,,46,Confirmed by the state,11,23.9,2026-12-29
+Texas,Life insurance and annuities,New York Life Insurance Company,,44,Settled or more money paid or due,5,11.4,2026-12-29
+Texas,Life insurance and annuities,New York Life Insurance Company,,44,Claim settled,3,6.8,2026-12-29
+Texas,Life insurance and annuities,New York Life Insurance Company,,44,More money paid or due,2,4.5,2026-12-29
+Texas,Life insurance and annuities,New York Life Insurance Company,,44,Refund or policy restored,6,13.6,2026-12-29
+Texas,Life insurance and annuities,New York Life Insurance Company,,44,Confirmed by the state,5,11.4,2026-12-29
+Texas,Life insurance and annuities,Brighthouse Life Insurance Company,,40,Settled or more money paid or due,6,15.0,2026-12-29
+Texas,Life insurance and annuities,Brighthouse Life Insurance Company,,40,Claim settled,3,7.5,2026-12-29
+Texas,Life insurance and annuities,Brighthouse Life Insurance Company,,40,More money paid or due,3,7.5,2026-12-29
+Texas,Life insurance and annuities,Brighthouse Life Insurance Company,,40,Refund or policy restored,1,2.5,2026-12-29
+Texas,Life insurance and annuities,Brighthouse Life Insurance Company,,40,Confirmed by the state,13,32.5,2026-12-29
+Connecticut,Auto insurance,Progressive Direct Insurance Company,,726,Money recovered,53,7.3,2026-12-29
+Connecticut,Auto insurance,Progressive Direct Insurance Company,,726,Found justified,87,12.0,2026-12-29
+Connecticut,Auto insurance,Progressive Direct Insurance Company,,726,"Company overturned, share of all complaints",5,0.7,2026-12-29
+Connecticut,Auto insurance,State Farm Mutual Automobile Insurance Company,,654,Money recovered,81,12.4,2026-12-29
+Connecticut,Auto insurance,State Farm Mutual Automobile Insurance Company,,654,Found justified,121,18.5,2026-12-29
+Connecticut,Auto insurance,State Farm Mutual Automobile Insurance Company,,654,"Company overturned, share of all complaints",4,0.6,2026-12-29
+Connecticut,Auto insurance,Progressive Casualty Insurance Company,,453,Money recovered,44,9.7,2026-12-29
+Connecticut,Auto insurance,Progressive Casualty Insurance Company,,453,Found justified,55,12.1,2026-12-29
+Connecticut,Auto insurance,Progressive Casualty Insurance Company,,453,"Company overturned, share of all complaints",4,0.9,2026-12-29
+Connecticut,Auto insurance,Allstate Fire and Casualty Insurance Company,,395,Money recovered,53,13.4,2026-12-29
+Connecticut,Auto insurance,Allstate Fire and Casualty Insurance Company,,395,Found justified,62,15.7,2026-12-29
+Connecticut,Auto insurance,Allstate Fire and Casualty Insurance Company,,395,"Company overturned, share of all complaints",6,1.5,2026-12-29
+Connecticut,Auto insurance,GEICO General Insurance Company,,242,Money recovered,41,16.9,2026-12-29
+Connecticut,Auto insurance,GEICO General Insurance Company,,242,Found justified,28,11.6,2026-12-29
+Connecticut,Auto insurance,GEICO General Insurance Company,,242,"Company overturned, share of all complaints",3,1.2,2026-12-29
+Connecticut,Auto insurance,The Standard Fire Insurance Company,Travelers,189,Money recovered,23,12.2,2026-12-29
+Connecticut,Auto insurance,The Standard Fire Insurance Company,Travelers,189,Found justified,30,15.9,2026-12-29
+Connecticut,Auto insurance,The Standard Fire Insurance Company,Travelers,189,"Company overturned, share of all complaints",1,0.5,2026-12-29
+Connecticut,Auto insurance,Liberty Mutual Personal Insurance Company,,180,Money recovered,20,11.1,2026-12-29
+Connecticut,Auto insurance,Liberty Mutual Personal Insurance Company,,180,Found justified,27,15.0,2026-12-29
+Connecticut,Auto insurance,Liberty Mutual Personal Insurance Company,,180,"Company overturned, share of all complaints",1,0.6,2026-12-29
+Connecticut,Auto insurance,Trumbull Insurance Company,The Hartford,141,Money recovered,15,10.6,2026-12-29
+Connecticut,Auto insurance,Trumbull Insurance Company,The Hartford,141,Found justified,19,13.5,2026-12-29
+Connecticut,Auto insurance,Trumbull Insurance Company,The Hartford,141,"Company overturned, share of all complaints",1,0.7,2026-12-29
+Connecticut,Auto insurance,State Farm Fire & Casualty Company,,128,Money recovered,9,7.0,2026-12-29
+Connecticut,Auto insurance,State Farm Fire & Casualty Company,,128,Found justified,19,14.8,2026-12-29
+Connecticut,Auto insurance,State Farm Fire & Casualty Company,,128,"Company overturned, share of all complaints",1,0.8,2026-12-29
+Connecticut,Auto insurance,USAA General Indemnity Company,,111,Money recovered,26,23.4,2026-12-29
+Connecticut,Auto insurance,USAA General Indemnity Company,,111,Found justified,34,30.6,2026-12-29
+Connecticut,Auto insurance,USAA General Indemnity Company,,111,"Company overturned, share of all complaints",2,1.8,2026-12-29
+Connecticut,Auto insurance,GEICO Indemnity Company,,109,Money recovered,15,13.8,2026-12-29
+Connecticut,Auto insurance,GEICO Indemnity Company,,109,Found justified,12,11.0,2026-12-29
+Connecticut,Auto insurance,GEICO Indemnity Company,,109,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,GEICO Secure Insurance Company,,106,Money recovered,13,12.3,2026-12-29
+Connecticut,Auto insurance,GEICO Secure Insurance Company,,106,Found justified,6,5.7,2026-12-29
+Connecticut,Auto insurance,GEICO Secure Insurance Company,,106,"Company overturned, share of all complaints",3,2.8,2026-12-29
+Connecticut,Auto insurance,USAA Casualty Insurance Company,,106,Money recovered,28,26.4,2026-12-29
+Connecticut,Auto insurance,USAA Casualty Insurance Company,,106,Found justified,31,29.2,2026-12-29
+Connecticut,Auto insurance,USAA Casualty Insurance Company,,106,"Company overturned, share of all complaints",1,0.9,2026-12-29
+Connecticut,Auto insurance,SAFECO Insurance Company of Illinois,,104,Money recovered,22,21.2,2026-12-29
+Connecticut,Auto insurance,SAFECO Insurance Company of Illinois,,104,Found justified,8,7.7,2026-12-29
+Connecticut,Auto insurance,SAFECO Insurance Company of Illinois,,104,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,Motor Club Insurance Company,,103,Money recovered,23,22.3,2026-12-29
+Connecticut,Auto insurance,Motor Club Insurance Company,,103,Found justified,35,34.0,2026-12-29
+Connecticut,Auto insurance,Motor Club Insurance Company,,103,"Company overturned, share of all complaints",4,3.9,2026-12-29
+Connecticut,Auto insurance,New South Insurance Company,,96,Money recovered,14,14.6,2026-12-29
+Connecticut,Auto insurance,New South Insurance Company,,96,Found justified,14,14.6,2026-12-29
+Connecticut,Auto insurance,New South Insurance Company,,96,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,LM General Insurance Company,Liberty Mutual,93,Money recovered,13,14.0,2026-12-29
+Connecticut,Auto insurance,LM General Insurance Company,Liberty Mutual,93,Found justified,12,12.9,2026-12-29
+Connecticut,Auto insurance,LM General Insurance Company,Liberty Mutual,93,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,United Services Automobile Association,USAA,93,Money recovered,15,16.1,2026-12-29
+Connecticut,Auto insurance,United Services Automobile Association,USAA,93,Found justified,18,19.4,2026-12-29
+Connecticut,Auto insurance,United Services Automobile Association,USAA,93,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,CSAA Affinity Insurance Company,AAA,91,Money recovered,13,14.3,2026-12-29
+Connecticut,Auto insurance,CSAA Affinity Insurance Company,AAA,91,Found justified,9,9.9,2026-12-29
+Connecticut,Auto insurance,CSAA Affinity Insurance Company,AAA,91,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,Amica Mutual Insurance Company,,78,Money recovered,8,10.3,2026-12-29
+Connecticut,Auto insurance,Amica Mutual Insurance Company,,78,Found justified,5,6.4,2026-12-29
+Connecticut,Auto insurance,Amica Mutual Insurance Company,,78,"Company overturned, share of all complaints",1,1.3,2026-12-29
+Connecticut,Auto insurance,Garrison Property and Casualty Insurance Company,USAA,62,Money recovered,10,16.1,2026-12-29
+Connecticut,Auto insurance,Garrison Property and Casualty Insurance Company,USAA,62,Found justified,17,27.4,2026-12-29
+Connecticut,Auto insurance,Garrison Property and Casualty Insurance Company,USAA,62,"Company overturned, share of all complaints",2,3.2,2026-12-29
+Connecticut,Auto insurance,Century-National Insurance Company,,60,Money recovered,10,16.7,2026-12-29
+Connecticut,Auto insurance,Century-National Insurance Company,,60,Found justified,10,16.7,2026-12-29
+Connecticut,Auto insurance,Century-National Insurance Company,,60,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,Farmers Group Property and Casualty Insurance Company,,60,Money recovered,11,18.3,2026-12-29
+Connecticut,Auto insurance,Farmers Group Property and Casualty Insurance Company,,60,Found justified,12,20.0,2026-12-29
+Connecticut,Auto insurance,Farmers Group Property and Casualty Insurance Company,,60,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,Allstate Insurance Company,,58,Money recovered,9,15.5,2026-12-29
+Connecticut,Auto insurance,Allstate Insurance Company,,58,Found justified,12,20.7,2026-12-29
+Connecticut,Auto insurance,Allstate Insurance Company,,58,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,Covenant Insurance Company,,58,Money recovered,12,20.7,2026-12-29
+Connecticut,Auto insurance,Covenant Insurance Company,,58,Found justified,9,15.5,2026-12-29
+Connecticut,Auto insurance,Covenant Insurance Company,,58,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,Allstate North American Insurance Company,,56,Money recovered,11,19.6,2026-12-29
+Connecticut,Auto insurance,Allstate North American Insurance Company,,56,Found justified,14,25.0,2026-12-29
+Connecticut,Auto insurance,Allstate North American Insurance Company,,56,"Company overturned, share of all complaints",2,3.6,2026-12-29
+Connecticut,Auto insurance,Government Employees Insurance Company,GEICO,53,Money recovered,6,11.3,2026-12-29
+Connecticut,Auto insurance,Government Employees Insurance Company,GEICO,53,Found justified,7,13.2,2026-12-29
+Connecticut,Auto insurance,Government Employees Insurance Company,GEICO,53,"Company overturned, share of all complaints",1,1.9,2026-12-29
+Connecticut,Auto insurance,Economy Preferred Insurance Company,Farmers Insurance,51,Money recovered,5,9.8,2026-12-29
+Connecticut,Auto insurance,Economy Preferred Insurance Company,Farmers Insurance,51,Found justified,14,27.5,2026-12-29
+Connecticut,Auto insurance,Economy Preferred Insurance Company,Farmers Insurance,51,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,New Jersey Manufacturers Insurance Company,,50,Money recovered,5,10.0,2026-12-29
+Connecticut,Auto insurance,New Jersey Manufacturers Insurance Company,,50,Found justified,5,10.0,2026-12-29
+Connecticut,Auto insurance,New Jersey Manufacturers Insurance Company,,50,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,Permanent General Assurance Corporation,,49,Money recovered,15,30.6,2026-12-29
+Connecticut,Auto insurance,Permanent General Assurance Corporation,,49,Found justified,15,30.6,2026-12-29
+Connecticut,Auto insurance,Permanent General Assurance Corporation,,49,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,Nutmeg Insurance Company,The Hartford,43,Money recovered,5,11.6,2026-12-29
+Connecticut,Auto insurance,Nutmeg Insurance Company,The Hartford,43,Found justified,7,16.3,2026-12-29
+Connecticut,Auto insurance,Nutmeg Insurance Company,The Hartford,43,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,Hanover American Insurance Company,,41,Money recovered,9,22.0,2026-12-29
+Connecticut,Auto insurance,Hanover American Insurance Company,,41,Found justified,4,9.8,2026-12-29
+Connecticut,Auto insurance,Hanover American Insurance Company,,41,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,Kemper Independence Insurance Company,,41,Money recovered,5,12.2,2026-12-29
+Connecticut,Auto insurance,Kemper Independence Insurance Company,,41,Found justified,13,31.7,2026-12-29
+Connecticut,Auto insurance,Kemper Independence Insurance Company,,41,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,"Foremost Insurance Company Grand Rapids, Michigan",,40,Money recovered,8,20.0,2026-12-29
+Connecticut,Auto insurance,"Foremost Insurance Company Grand Rapids, Michigan",,40,Found justified,7,17.5,2026-12-29
+Connecticut,Auto insurance,"Foremost Insurance Company Grand Rapids, Michigan",,40,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,ROOT Insurance Company,,37,Money recovered,4,10.8,2026-12-29
+Connecticut,Auto insurance,ROOT Insurance Company,,37,Found justified,6,16.2,2026-12-29
+Connecticut,Auto insurance,ROOT Insurance Company,,37,"Company overturned, share of all complaints",1,2.7,2026-12-29
+Connecticut,Auto insurance,Plymouth Rock Assurance Corporation,,36,Money recovered,8,22.2,2026-12-29
+Connecticut,Auto insurance,Plymouth Rock Assurance Corporation,,36,Found justified,6,16.7,2026-12-29
+Connecticut,Auto insurance,Plymouth Rock Assurance Corporation,,36,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,GEICO Casualty Company,,35,Money recovered,4,11.4,2026-12-29
+Connecticut,Auto insurance,GEICO Casualty Company,,35,Found justified,1,2.9,2026-12-29
+Connecticut,Auto insurance,GEICO Casualty Company,,35,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Auto insurance,Old Dominion Insurance Company,,34,Money recovered,7,20.6,2026-12-29
+Connecticut,Auto insurance,Old Dominion Insurance Company,,34,Found justified,7,20.6,2026-12-29
+Connecticut,Auto insurance,Old Dominion Insurance Company,,34,"Company overturned, share of all complaints",1,2.9,2026-12-29
+Connecticut,Auto insurance,Farmers Casualty Insurance Company,,33,Money recovered,7,21.2,2026-12-29
+Connecticut,Auto insurance,Farmers Casualty Insurance Company,,33,Found justified,8,24.2,2026-12-29
+Connecticut,Auto insurance,Farmers Casualty Insurance Company,,33,"Company overturned, share of all complaints",1,3.0,2026-12-29
+Connecticut,Auto insurance,Nationwide Insurance Company of America,,33,Money recovered,4,12.1,2026-12-29
+Connecticut,Auto insurance,Nationwide Insurance Company of America,,33,Found justified,4,12.1,2026-12-29
+Connecticut,Auto insurance,Nationwide Insurance Company of America,,33,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Home insurance,State Farm Fire & Casualty Company,,376,Money recovered,47,12.5,2026-12-29
+Connecticut,Home insurance,State Farm Fire & Casualty Company,,376,Found justified,72,19.1,2026-12-29
+Connecticut,Home insurance,State Farm Fire & Casualty Company,,376,"Company overturned, share of all complaints",3,0.8,2026-12-29
+Connecticut,Home insurance,Travelers Personal Insurance Company,,235,Money recovered,21,8.9,2026-12-29
+Connecticut,Home insurance,Travelers Personal Insurance Company,,235,Found justified,42,17.9,2026-12-29
+Connecticut,Home insurance,Travelers Personal Insurance Company,,235,"Company overturned, share of all complaints",1,0.4,2026-12-29
+Connecticut,Home insurance,American Strategic Insurance Corp.,Progressive Home,154,Money recovered,21,13.6,2026-12-29
+Connecticut,Home insurance,American Strategic Insurance Corp.,Progressive Home,154,Found justified,26,16.9,2026-12-29
+Connecticut,Home insurance,American Strategic Insurance Corp.,Progressive Home,154,"Company overturned, share of all complaints",1,0.6,2026-12-29
+Connecticut,Home insurance,Homesite Insurance Company,,140,Money recovered,25,17.9,2026-12-29
+Connecticut,Home insurance,Homesite Insurance Company,,140,Found justified,33,23.6,2026-12-29
+Connecticut,Home insurance,Homesite Insurance Company,,140,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Home insurance,Century-National Insurance Company,,123,Money recovered,3,2.4,2026-12-29
+Connecticut,Home insurance,Century-National Insurance Company,,123,Found justified,8,6.5,2026-12-29
+Connecticut,Home insurance,Century-National Insurance Company,,123,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Home insurance,CSAA General Insurance Company,AAA,115,Money recovered,12,10.4,2026-12-29
+Connecticut,Home insurance,CSAA General Insurance Company,AAA,115,Found justified,26,22.6,2026-12-29
+Connecticut,Home insurance,CSAA General Insurance Company,AAA,115,"Company overturned, share of all complaints",2,1.7,2026-12-29
+Connecticut,Home insurance,Liberty Mutual Personal Insurance Company,,93,Money recovered,8,8.6,2026-12-29
+Connecticut,Home insurance,Liberty Mutual Personal Insurance Company,,93,Found justified,11,11.8,2026-12-29
+Connecticut,Home insurance,Liberty Mutual Personal Insurance Company,,93,"Company overturned, share of all complaints",1,1.1,2026-12-29
+Connecticut,Home insurance,Allstate Insurance Company,,86,Money recovered,10,11.6,2026-12-29
+Connecticut,Home insurance,Allstate Insurance Company,,86,Found justified,14,16.3,2026-12-29
+Connecticut,Home insurance,Allstate Insurance Company,,86,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Home insurance,Farmers Direct Property and Casualty Insurance Company,,60,Money recovered,6,10.0,2026-12-29
+Connecticut,Home insurance,Farmers Direct Property and Casualty Insurance Company,,60,Found justified,10,16.7,2026-12-29
+Connecticut,Home insurance,Farmers Direct Property and Casualty Insurance Company,,60,"Company overturned, share of all complaints",1,1.7,2026-12-29
+Connecticut,Home insurance,Plymouth Rock Home Assurance Corporation,,59,Money recovered,12,20.3,2026-12-29
+Connecticut,Home insurance,Plymouth Rock Home Assurance Corporation,,59,Found justified,10,16.9,2026-12-29
+Connecticut,Home insurance,Plymouth Rock Home Assurance Corporation,,59,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Home insurance,Farmers Group Property and Casualty Insurance Company,,54,Money recovered,3,5.6,2026-12-29
+Connecticut,Home insurance,Farmers Group Property and Casualty Insurance Company,,54,Found justified,13,24.1,2026-12-29
+Connecticut,Home insurance,Farmers Group Property and Casualty Insurance Company,,54,"Company overturned, share of all complaints",1,1.9,2026-12-29
+Connecticut,Home insurance,The Travelers Home and Marine Insurance Company,,54,Money recovered,6,11.1,2026-12-29
+Connecticut,Home insurance,The Travelers Home and Marine Insurance Company,,54,Found justified,7,13.0,2026-12-29
+Connecticut,Home insurance,The Travelers Home and Marine Insurance Company,,54,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Home insurance,Pacific Specialty Insurance Company,,51,Money recovered,5,9.8,2026-12-29
+Connecticut,Home insurance,Pacific Specialty Insurance Company,,51,Found justified,10,19.6,2026-12-29
+Connecticut,Home insurance,Pacific Specialty Insurance Company,,51,"Company overturned, share of all complaints",1,2.0,2026-12-29
+Connecticut,Home insurance,Trumbull Insurance Company,The Hartford,51,Money recovered,9,17.6,2026-12-29
+Connecticut,Home insurance,Trumbull Insurance Company,The Hartford,51,Found justified,14,27.5,2026-12-29
+Connecticut,Home insurance,Trumbull Insurance Company,The Hartford,51,"Company overturned, share of all complaints",1,2.0,2026-12-29
+Connecticut,Home insurance,New London County Mutual Insurance Company,,47,Money recovered,0,0.0,2026-12-29
+Connecticut,Home insurance,New London County Mutual Insurance Company,,47,Found justified,3,6.4,2026-12-29
+Connecticut,Home insurance,New London County Mutual Insurance Company,,47,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Home insurance,The Hanover Insurance Company,,46,Money recovered,6,13.0,2026-12-29
+Connecticut,Home insurance,The Hanover Insurance Company,,46,Found justified,13,28.3,2026-12-29
+Connecticut,Home insurance,The Hanover Insurance Company,,46,"Company overturned, share of all complaints",3,6.5,2026-12-29
+Connecticut,Home insurance,Nationwide General Insurance Company,,45,Money recovered,3,6.7,2026-12-29
+Connecticut,Home insurance,Nationwide General Insurance Company,,45,Found justified,11,24.4,2026-12-29
+Connecticut,Home insurance,Nationwide General Insurance Company,,45,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Home insurance,Utica First Insurance Company,,41,Money recovered,1,2.4,2026-12-29
+Connecticut,Home insurance,Utica First Insurance Company,,41,Found justified,3,7.3,2026-12-29
+Connecticut,Home insurance,Utica First Insurance Company,,41,"Company overturned, share of all complaints",1,2.4,2026-12-29
+Connecticut,Home insurance,Plymouth Rock Assurance Corporation,,39,Money recovered,3,7.7,2026-12-29
+Connecticut,Home insurance,Plymouth Rock Assurance Corporation,,39,Found justified,1,2.6,2026-12-29
+Connecticut,Home insurance,Plymouth Rock Assurance Corporation,,39,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Home insurance,United Services Automobile Association,USAA,39,Money recovered,3,7.7,2026-12-29
+Connecticut,Home insurance,United Services Automobile Association,USAA,39,Found justified,8,20.5,2026-12-29
+Connecticut,Home insurance,United Services Automobile Association,USAA,39,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Home insurance,Merrimack Insurance Company,,38,Money recovered,2,5.3,2026-12-29
+Connecticut,Home insurance,Merrimack Insurance Company,,38,Found justified,3,7.9,2026-12-29
+Connecticut,Home insurance,Merrimack Insurance Company,,38,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Home insurance,The Standard Fire Insurance Company,Travelers,38,Money recovered,3,7.9,2026-12-29
+Connecticut,Home insurance,The Standard Fire Insurance Company,Travelers,38,Found justified,6,15.8,2026-12-29
+Connecticut,Home insurance,The Standard Fire Insurance Company,Travelers,38,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Home insurance,USAA Casualty Insurance Company,,37,Money recovered,12,32.4,2026-12-29
+Connecticut,Home insurance,USAA Casualty Insurance Company,,37,Found justified,13,35.1,2026-12-29
+Connecticut,Home insurance,USAA Casualty Insurance Company,,37,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Home insurance,American Commerce Insurance Company,,36,Money recovered,4,11.1,2026-12-29
+Connecticut,Home insurance,American Commerce Insurance Company,,36,Found justified,2,5.6,2026-12-29
+Connecticut,Home insurance,American Commerce Insurance Company,,36,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Home insurance,Truck Insurance Exchange,Farmers Insurance,36,Money recovered,4,11.1,2026-12-29
+Connecticut,Home insurance,Truck Insurance Exchange,Farmers Insurance,36,Found justified,4,11.1,2026-12-29
+Connecticut,Home insurance,Truck Insurance Exchange,Farmers Insurance,36,"Company overturned, share of all complaints",1,2.8,2026-12-29
+Connecticut,Home insurance,Farmers Property and Casualty Insurance Company,,34,Money recovered,5,14.7,2026-12-29
+Connecticut,Home insurance,Farmers Property and Casualty Insurance Company,,34,Found justified,9,26.5,2026-12-29
+Connecticut,Home insurance,Farmers Property and Casualty Insurance Company,,34,"Company overturned, share of all complaints",2,5.9,2026-12-29
+Connecticut,Home insurance,General Insurance Company of America,,34,Money recovered,3,8.8,2026-12-29
+Connecticut,Home insurance,General Insurance Company of America,,34,Found justified,3,8.8,2026-12-29
+Connecticut,Home insurance,General Insurance Company of America,,34,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Home insurance,Utica Mutual Insurance Company,,34,Money recovered,2,5.9,2026-12-29
+Connecticut,Home insurance,Utica Mutual Insurance Company,,34,Found justified,4,11.8,2026-12-29
+Connecticut,Home insurance,Utica Mutual Insurance Company,,34,"Company overturned, share of all complaints",1,2.9,2026-12-29
+Connecticut,Home insurance,AmGUARD Insurance Company,,33,Money recovered,4,12.1,2026-12-29
+Connecticut,Home insurance,AmGUARD Insurance Company,,33,Found justified,2,6.1,2026-12-29
+Connecticut,Home insurance,AmGUARD Insurance Company,,33,"Company overturned, share of all complaints",1,3.0,2026-12-29
+Connecticut,Home insurance,Narragansett Bay Insurance Company,,31,Money recovered,4,12.9,2026-12-29
+Connecticut,Home insurance,Narragansett Bay Insurance Company,,31,Found justified,7,22.6,2026-12-29
+Connecticut,Home insurance,Narragansett Bay Insurance Company,,31,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Home insurance,USAA General Indemnity Company,,30,Money recovered,2,6.7,2026-12-29
+Connecticut,Home insurance,USAA General Indemnity Company,,30,Found justified,10,33.3,2026-12-29
+Connecticut,Home insurance,USAA General Indemnity Company,,30,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Health insurance,"Anthem Health Plans, Inc",Anthem Blue Cross and Blue Shield,2049,Money recovered,426,20.8,2026-12-29
+Connecticut,Health insurance,"Anthem Health Plans, Inc",Anthem Blue Cross and Blue Shield,2049,Found justified,66,3.2,2026-12-29
+Connecticut,Health insurance,"Anthem Health Plans, Inc",Anthem Blue Cross and Blue Shield,2049,"Company overturned, share of all complaints",205,10.0,2026-12-29
+Connecticut,Health insurance,"ConnectiCare Benefits, Inc.",,647,Money recovered,139,21.5,2026-12-29
+Connecticut,Health insurance,"ConnectiCare Benefits, Inc.",,647,Found justified,75,11.6,2026-12-29
+Connecticut,Health insurance,"ConnectiCare Benefits, Inc.",,647,"Company overturned, share of all complaints",54,8.3,2026-12-29
+Connecticut,Health insurance,UnitedHealthcare Insurance Company,,495,Money recovered,88,17.8,2026-12-29
+Connecticut,Health insurance,UnitedHealthcare Insurance Company,,495,Found justified,22,4.4,2026-12-29
+Connecticut,Health insurance,UnitedHealthcare Insurance Company,,495,"Company overturned, share of all complaints",51,10.3,2026-12-29
+Connecticut,Health insurance,Cigna Health and Life Insurance Company,,480,Money recovered,168,35.0,2026-12-29
+Connecticut,Health insurance,Cigna Health and Life Insurance Company,,480,Found justified,37,7.7,2026-12-29
+Connecticut,Health insurance,Cigna Health and Life Insurance Company,,480,"Company overturned, share of all complaints",68,14.2,2026-12-29
+Connecticut,Health insurance,"CaremarkPCS Health, L.L.C. dba CVS Caremark",,248,Money recovered,0,0.0,2026-12-29
+Connecticut,Health insurance,"CaremarkPCS Health, L.L.C. dba CVS Caremark",,248,Found justified,7,2.8,2026-12-29
+Connecticut,Health insurance,"CaremarkPCS Health, L.L.C. dba CVS Caremark",,248,"Company overturned, share of all complaints",41,16.5,2026-12-29
+Connecticut,Health insurance,"ConnectiCare Insurance Company, Inc",,238,Money recovered,72,30.3,2026-12-29
+Connecticut,Health insurance,"ConnectiCare Insurance Company, Inc",,238,Found justified,14,5.9,2026-12-29
+Connecticut,Health insurance,"ConnectiCare Insurance Company, Inc",,238,"Company overturned, share of all complaints",19,8.0,2026-12-29
+Connecticut,Health insurance,Transamerica Life Insurance Company,,139,Money recovered,42,30.2,2026-12-29
+Connecticut,Health insurance,Transamerica Life Insurance Company,,139,Found justified,11,7.9,2026-12-29
+Connecticut,Health insurance,Transamerica Life Insurance Company,,139,"Company overturned, share of all complaints",12,8.6,2026-12-29
+Connecticut,Health insurance,"Oxford Health Plans (CT), Inc",,123,Money recovered,17,13.8,2026-12-29
+Connecticut,Health insurance,"Oxford Health Plans (CT), Inc",,123,Found justified,5,4.1,2026-12-29
+Connecticut,Health insurance,"Oxford Health Plans (CT), Inc",,123,"Company overturned, share of all complaints",23,18.7,2026-12-29
+Connecticut,Health insurance,Aetna Health and Life Insurance Company,,116,Money recovered,19,16.4,2026-12-29
+Connecticut,Health insurance,Aetna Health and Life Insurance Company,,116,Found justified,1,0.9,2026-12-29
+Connecticut,Health insurance,Aetna Health and Life Insurance Company,,116,"Company overturned, share of all complaints",8,6.9,2026-12-29
+Connecticut,Health insurance,ConnectiCare Inc,,114,Money recovered,20,17.5,2026-12-29
+Connecticut,Health insurance,ConnectiCare Inc,,114,Found justified,10,8.8,2026-12-29
+Connecticut,Health insurance,ConnectiCare Inc,,114,"Company overturned, share of all complaints",5,4.4,2026-12-29
+Connecticut,Health insurance,"Quantum Health, Inc.",,94,Money recovered,3,3.2,2026-12-29
+Connecticut,Health insurance,"Quantum Health, Inc.",,94,Found justified,0,0.0,2026-12-29
+Connecticut,Health insurance,"Quantum Health, Inc.",,94,"Company overturned, share of all complaints",17,18.1,2026-12-29
+Connecticut,Health insurance,Aetna Life Insurance Company,,74,Money recovered,11,14.9,2026-12-29
+Connecticut,Health insurance,Aetna Life Insurance Company,,74,Found justified,3,4.1,2026-12-29
+Connecticut,Health insurance,Aetna Life Insurance Company,,74,"Company overturned, share of all complaints",1,1.4,2026-12-29
+Connecticut,Health insurance,"Oxford Health Insurance, Incorporated",,73,Money recovered,26,35.6,2026-12-29
+Connecticut,Health insurance,"Oxford Health Insurance, Incorporated",,73,Found justified,5,6.8,2026-12-29
+Connecticut,Health insurance,"Oxford Health Insurance, Incorporated",,73,"Company overturned, share of all complaints",3,4.1,2026-12-29
+Connecticut,Health insurance,Genworth Life Insurance Company,,71,Money recovered,9,12.7,2026-12-29
+Connecticut,Health insurance,Genworth Life Insurance Company,,71,Found justified,2,2.8,2026-12-29
+Connecticut,Health insurance,Genworth Life Insurance Company,,71,"Company overturned, share of all complaints",1,1.4,2026-12-29
+Connecticut,Health insurance,Metropolitan Life Insurance Company,MetLife,64,Money recovered,10,15.6,2026-12-29
+Connecticut,Health insurance,Metropolitan Life Insurance Company,MetLife,64,Found justified,4,6.2,2026-12-29
+Connecticut,Health insurance,Metropolitan Life Insurance Company,MetLife,64,"Company overturned, share of all complaints",0,0.0,2026-12-29
+Connecticut,Health insurance,Aetna Health Inc,,59,Money recovered,1,1.7,2026-12-29
+Connecticut,Health insurance,Aetna Health Inc,,59,Found justified,1,1.7,2026-12-29
+Connecticut,Health insurance,Aetna Health Inc,,59,"Company overturned, share of all complaints",3,5.1,2026-12-29

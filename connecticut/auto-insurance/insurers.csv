@@ -1,0 +1,42 @@
+State,Insurance,Company,Known as,Complaints,Money recovered: complaints,Money recovered: percent,Found justified: complaints,Found justified: percent,"Company overturned, share of all complaints: complaints","Company overturned, share of all complaints: percent",Upheld or overturned: complaints,"Company overturned, share of complaints upheld or overturned: percent",Recoveries,Dollars recovered,Median recovery,Median days to close,Closed from,Closed through,Source
+Connecticut,Auto insurance,All auto insurers,,5932,798,13.5,936,15.8,53,0.9,3114,1.7,798,3309959.27,1540.84,33,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Progressive Direct Insurance Company,,726,53,7.3,87,12.0,5,0.7,399,1.3,53,259993.41,1538.89,35,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,State Farm Mutual Automobile Insurance Company,,654,81,12.4,121,18.5,4,0.6,330,1.2,81,433994.95,2481.70,34,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Progressive Casualty Insurance Company,,453,44,9.7,55,12.1,4,0.9,239,1.7,44,119273.50,864.29,34,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Allstate Fire and Casualty Insurance Company,,395,53,13.4,62,15.7,6,1.5,216,2.8,53,260636.96,1348.86,30,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,GEICO General Insurance Company,,242,41,16.9,28,11.6,3,1.2,139,2.2,41,100055.75,971.00,31,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,The Standard Fire Insurance Company,Travelers,189,23,12.2,30,15.9,1,0.5,106,0.9,23,76312.47,1318.02,32,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Liberty Mutual Personal Insurance Company,,180,20,11.1,27,15.0,1,0.6,117,0.9,20,60426.89,1097.00,30,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Trumbull Insurance Company,The Hartford,141,15,10.6,19,13.5,1,0.7,78,1.3,15,34897.82,1293.00,27,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,State Farm Fire & Casualty Company,,128,9,7.0,19,14.8,1,0.8,57,1.8,9,81933.79,3596.80,34,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,USAA General Indemnity Company,,111,26,23.4,34,30.6,2,1.8,52,3.8,26,169634.92,3573.56,36,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,GEICO Indemnity Company,,109,15,13.8,12,11.0,0,0.0,66,0.0,15,113861.18,2123.60,31,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,GEICO Secure Insurance Company,,106,13,12.3,6,5.7,3,2.8,74,4.1,13,51018.61,3225.00,32.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,USAA Casualty Insurance Company,,106,28,26.4,31,29.2,1,0.9,39,2.6,28,154272.75,1726.30,31.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,SAFECO Insurance Company of Illinois,,104,22,21.2,8,7.7,0,0.0,52,0.0,22,56389.46,1982.16,30,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Motor Club Insurance Company,,103,23,22.3,35,34.0,4,3.9,39,10.3,23,70517.96,829.53,32,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,New South Insurance Company,,96,14,14.6,14,14.6,0,0.0,60,0.0,14,73956.63,3319.01,40,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,LM General Insurance Company,Liberty Mutual,93,13,14.0,12,12.9,0,0.0,51,0.0,13,51885.34,965.00,29,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,United Services Automobile Association,USAA,93,15,16.1,18,19.4,0,0.0,38,0.0,15,77547.42,3980.01,28,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,CSAA Affinity Insurance Company,AAA,91,13,14.3,9,9.9,0,0.0,48,0.0,13,28999.02,1300.00,39,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Amica Mutual Insurance Company,,78,8,10.3,5,6.4,1,1.3,42,2.4,8,11402.67,1219.20,29,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Garrison Property and Casualty Insurance Company,USAA,62,10,16.1,17,27.4,2,3.2,31,6.5,10,18626.22,736.37,33.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Century-National Insurance Company,,60,10,16.7,10,16.7,0,0.0,26,0.0,10,91155.05,4845.23,34.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Farmers Group Property and Casualty Insurance Company,,60,11,18.3,12,20.0,0,0.0,34,0.0,11,36082.82,1650.00,27.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Allstate Insurance Company,,58,9,15.5,12,20.7,0,0.0,25,0.0,9,35555.55,1919.28,32.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Covenant Insurance Company,,58,12,20.7,9,15.5,0,0.0,30,0.0,12,20836.00,1862.50,34,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Allstate North American Insurance Company,,56,11,19.6,14,25.0,2,3.6,23,8.7,11,21938.71,1525.20,44.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Government Employees Insurance Company,GEICO,53,6,11.3,7,13.2,1,1.9,33,3.0,6,8275.76,686.17,32,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Economy Preferred Insurance Company,Farmers Insurance,51,5,9.8,14,27.5,0,0.0,25,0.0,5,11607.78,2088.82,36,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,New Jersey Manufacturers Insurance Company,,50,5,10.0,5,10.0,0,0.0,32,0.0,5,13510.10,1570.38,32.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Permanent General Assurance Corporation,,49,15,30.6,15,30.6,0,0.0,21,0.0,15,45068.67,1139.19,27,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Nutmeg Insurance Company,The Hartford,43,5,11.6,7,16.3,0,0.0,24,0.0,5,51051.08,716.45,29,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Hanover American Insurance Company,,41,9,22.0,4,9.8,0,0.0,18,,9,41353.59,1734.13,36,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Kemper Independence Insurance Company,,41,5,12.2,13,31.7,0,0.0,18,,5,10780.31,1955.50,26,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,"Foremost Insurance Company Grand Rapids, Michigan",,40,8,20.0,7,17.5,0,0.0,24,0.0,8,29898.04,1161.70,34,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,ROOT Insurance Company,,37,4,10.8,6,16.2,1,2.7,23,4.3,4,8817.28,1363.14,41,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Plymouth Rock Assurance Corporation,,36,8,22.2,6,16.7,0,0.0,16,,8,38365.27,1120.00,30.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,GEICO Casualty Company,,35,4,11.4,1,2.9,0,0.0,10,,4,2591.95,255.45,27,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Old Dominion Insurance Company,,34,7,20.6,7,20.6,1,2.9,16,,7,24023.58,1259.66,36,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Farmers Casualty Insurance Company,,33,7,21.2,8,24.2,1,3.0,11,,7,26123.53,4150.00,30,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Auto insurance,Nationwide Insurance Company of America,,33,4,12.1,4,12.1,0,0.0,20,0.0,4,22105.85,4607.84,28,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64

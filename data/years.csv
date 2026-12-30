@@ -1,0 +1,117 @@
+state,type_of_insurance,year_closed,whole_year,complaints,outcome,complaints_with_outcome,share_percent,half_closed_within_days,records_through
+Texas,Auto insurance,2023,yes,9256,Settled or more money paid or due,4852,52.4,42,2026-12-29
+Texas,Auto insurance,2023,yes,9256,Claim settled,2193,23.7,42,2026-12-29
+Texas,Auto insurance,2023,yes,9256,More money paid or due,2925,31.6,42,2026-12-29
+Texas,Auto insurance,2023,yes,9256,Refund or policy restored,285,3.1,42,2026-12-29
+Texas,Auto insurance,2023,yes,9256,Confirmed by the state,922,10.0,42,2026-12-29
+Texas,Auto insurance,2024,yes,7595,Settled or more money paid or due,3940,51.9,60,2026-12-29
+Texas,Auto insurance,2024,yes,7595,Claim settled,1931,25.4,60,2026-12-29
+Texas,Auto insurance,2024,yes,7595,More money paid or due,2258,29.7,60,2026-12-29
+Texas,Auto insurance,2024,yes,7595,Refund or policy restored,245,3.2,60,2026-12-29
+Texas,Auto insurance,2024,yes,7595,Confirmed by the state,1684,22.2,60,2026-12-29
+Texas,Auto insurance,2025,yes,9828,Settled or more money paid or due,4932,50.2,79,2026-12-29
+Texas,Auto insurance,2025,yes,9828,Claim settled,2393,24.3,79,2026-12-29
+Texas,Auto insurance,2025,yes,9828,More money paid or due,2721,27.7,79,2026-12-29
+Texas,Auto insurance,2025,yes,9828,Refund or policy restored,285,2.9,79,2026-12-29
+Texas,Auto insurance,2025,yes,9828,Confirmed by the state,2564,26.1,79,2026-12-29
+Texas,Auto insurance,2026,no,12272,Settled or more money paid or due,5622,45.8,29,2026-12-29
+Texas,Auto insurance,2026,no,12272,Claim settled,2047,16.7,29,2026-12-29
+Texas,Auto insurance,2026,no,12272,More money paid or due,3739,30.5,29,2026-12-29
+Texas,Auto insurance,2026,no,12272,Refund or policy restored,435,3.5,29,2026-12-29
+Texas,Auto insurance,2026,no,12272,Confirmed by the state,3206,26.1,29,2026-12-29
+Texas,Home insurance,2023,yes,3937,Settled or more money paid or due,1679,42.6,69,2026-12-29
+Texas,Home insurance,2023,yes,3937,Claim settled,687,17.4,69,2026-12-29
+Texas,Home insurance,2023,yes,3937,More money paid or due,1172,29.8,69,2026-12-29
+Texas,Home insurance,2023,yes,3937,Refund or policy restored,201,5.1,69,2026-12-29
+Texas,Home insurance,2023,yes,3937,Confirmed by the state,551,14.0,69,2026-12-29
+Texas,Home insurance,2024,yes,4208,Settled or more money paid or due,1726,41.0,70,2026-12-29
+Texas,Home insurance,2024,yes,4208,Claim settled,617,14.7,70,2026-12-29
+Texas,Home insurance,2024,yes,4208,More money paid or due,1245,29.6,70,2026-12-29
+Texas,Home insurance,2024,yes,4208,Refund or policy restored,196,4.7,70,2026-12-29
+Texas,Home insurance,2024,yes,4208,Confirmed by the state,804,19.1,70,2026-12-29
+Texas,Home insurance,2025,yes,5418,Settled or more money paid or due,2299,42.4,113,2026-12-29
+Texas,Home insurance,2025,yes,5418,Claim settled,948,17.5,113,2026-12-29
+Texas,Home insurance,2025,yes,5418,More money paid or due,1501,27.7,113,2026-12-29
+Texas,Home insurance,2025,yes,5418,Refund or policy restored,262,4.8,113,2026-12-29
+Texas,Home insurance,2025,yes,5418,Confirmed by the state,1378,25.4,113,2026-12-29
+Texas,Home insurance,2026,no,4681,Settled or more money paid or due,1433,30.6,33,2026-12-29
+Texas,Home insurance,2026,no,4681,Claim settled,379,8.1,33,2026-12-29
+Texas,Home insurance,2026,no,4681,More money paid or due,1092,23.3,33,2026-12-29
+Texas,Home insurance,2026,no,4681,Refund or policy restored,378,8.1,33,2026-12-29
+Texas,Home insurance,2026,no,4681,Confirmed by the state,1219,26.0,33,2026-12-29
+Texas,Health insurance,2023,yes,3648,Settled or more money paid or due,1413,38.7,43,2026-12-29
+Texas,Health insurance,2023,yes,3648,Claim settled,769,21.1,43,2026-12-29
+Texas,Health insurance,2023,yes,3648,More money paid or due,730,20.0,43,2026-12-29
+Texas,Health insurance,2023,yes,3648,Refund or policy restored,128,3.5,43,2026-12-29
+Texas,Health insurance,2023,yes,3648,Confirmed by the state,1308,35.9,43,2026-12-29
+Texas,Health insurance,2024,yes,3146,Settled or more money paid or due,1226,39.0,54,2026-12-29
+Texas,Health insurance,2024,yes,3146,Claim settled,615,19.5,54,2026-12-29
+Texas,Health insurance,2024,yes,3146,More money paid or due,662,21.0,54,2026-12-29
+Texas,Health insurance,2024,yes,3146,Refund or policy restored,69,2.2,54,2026-12-29
+Texas,Health insurance,2024,yes,3146,Confirmed by the state,1272,40.4,54,2026-12-29
+Texas,Health insurance,2025,yes,4013,Settled or more money paid or due,1483,37.0,65,2026-12-29
+Texas,Health insurance,2025,yes,4013,Claim settled,921,23.0,65,2026-12-29
+Texas,Health insurance,2025,yes,4013,More money paid or due,689,17.2,65,2026-12-29
+Texas,Health insurance,2025,yes,4013,Refund or policy restored,107,2.7,65,2026-12-29
+Texas,Health insurance,2025,yes,4013,Confirmed by the state,1864,46.4,65,2026-12-29
+Texas,Health insurance,2026,no,4580,Settled or more money paid or due,1352,29.5,22,2026-12-29
+Texas,Health insurance,2026,no,4580,Claim settled,762,16.6,22,2026-12-29
+Texas,Health insurance,2026,no,4580,More money paid or due,661,14.4,22,2026-12-29
+Texas,Health insurance,2026,no,4580,Refund or policy restored,161,3.5,22,2026-12-29
+Texas,Health insurance,2026,no,4580,Confirmed by the state,1518,33.1,22,2026-12-29
+Texas,Life insurance and annuities,2023,yes,790,Settled or more money paid or due,165,20.9,47,2026-12-29
+Texas,Life insurance and annuities,2023,yes,790,Claim settled,99,12.5,47,2026-12-29
+Texas,Life insurance and annuities,2023,yes,790,More money paid or due,68,8.6,47,2026-12-29
+Texas,Life insurance and annuities,2023,yes,790,Refund or policy restored,105,13.3,47,2026-12-29
+Texas,Life insurance and annuities,2023,yes,790,Confirmed by the state,147,18.6,47,2026-12-29
+Texas,Life insurance and annuities,2024,yes,749,Settled or more money paid or due,146,19.5,58,2026-12-29
+Texas,Life insurance and annuities,2024,yes,749,Claim settled,91,12.1,58,2026-12-29
+Texas,Life insurance and annuities,2024,yes,749,More money paid or due,57,7.6,58,2026-12-29
+Texas,Life insurance and annuities,2024,yes,749,Refund or policy restored,111,14.8,58,2026-12-29
+Texas,Life insurance and annuities,2024,yes,749,Confirmed by the state,217,29.0,58,2026-12-29
+Texas,Life insurance and annuities,2025,yes,1095,Settled or more money paid or due,205,18.7,64,2026-12-29
+Texas,Life insurance and annuities,2025,yes,1095,Claim settled,117,10.7,64,2026-12-29
+Texas,Life insurance and annuities,2025,yes,1095,More money paid or due,96,8.8,64,2026-12-29
+Texas,Life insurance and annuities,2025,yes,1095,Refund or policy restored,187,17.1,64,2026-12-29
+Texas,Life insurance and annuities,2025,yes,1095,Confirmed by the state,331,30.2,64,2026-12-29
+Texas,Life insurance and annuities,2026,no,1373,Settled or more money paid or due,243,17.7,21,2026-12-29
+Texas,Life insurance and annuities,2026,no,1373,Claim settled,147,10.7,21,2026-12-29
+Texas,Life insurance and annuities,2026,no,1373,More money paid or due,99,7.2,21,2026-12-29
+Texas,Life insurance and annuities,2026,no,1373,Refund or policy restored,217,15.8,21,2026-12-29
+Texas,Life insurance and annuities,2026,no,1373,Confirmed by the state,333,24.3,21,2026-12-29
+Connecticut,Auto insurance,2023,yes,1431,Money recovered,196,13.7,27,2026-12-29
+Connecticut,Auto insurance,2023,yes,1431,Found justified,221,15.4,27,2026-12-29
+Connecticut,Auto insurance,2023,yes,1431,"Company overturned, share of all complaints",17,1.2,27,2026-12-29
+Connecticut,Auto insurance,2024,yes,1612,Money recovered,243,15.1,30,2026-12-29
+Connecticut,Auto insurance,2024,yes,1612,Found justified,246,15.3,30,2026-12-29
+Connecticut,Auto insurance,2024,yes,1612,"Company overturned, share of all complaints",3,0.2,30,2026-12-29
+Connecticut,Auto insurance,2025,yes,1360,Money recovered,189,13.9,30,2026-12-29
+Connecticut,Auto insurance,2025,yes,1360,Found justified,199,14.6,30,2026-12-29
+Connecticut,Auto insurance,2025,yes,1360,"Company overturned, share of all complaints",11,0.8,30,2026-12-29
+Connecticut,Auto insurance,2026,no,1529,Money recovered,170,11.1,47,2026-12-29
+Connecticut,Auto insurance,2026,no,1529,Found justified,270,17.7,47,2026-12-29
+Connecticut,Auto insurance,2026,no,1529,"Company overturned, share of all complaints",22,1.4,47,2026-12-29
+Connecticut,Home insurance,2023,yes,621,Money recovered,81,13.0,27,2026-12-29
+Connecticut,Home insurance,2023,yes,621,Found justified,116,18.7,27,2026-12-29
+Connecticut,Home insurance,2023,yes,621,"Company overturned, share of all complaints",13,2.1,27,2026-12-29
+Connecticut,Home insurance,2024,yes,889,Money recovered,87,9.8,30,2026-12-29
+Connecticut,Home insurance,2024,yes,889,Found justified,128,14.4,30,2026-12-29
+Connecticut,Home insurance,2024,yes,889,"Company overturned, share of all complaints",4,0.4,30,2026-12-29
+Connecticut,Home insurance,2025,yes,833,Money recovered,98,11.8,30,2026-12-29
+Connecticut,Home insurance,2025,yes,833,Found justified,140,16.8,30,2026-12-29
+Connecticut,Home insurance,2025,yes,833,"Company overturned, share of all complaints",8,1.0,30,2026-12-29
+Connecticut,Home insurance,2026,no,857,Money recovered,75,8.8,46,2026-12-29
+Connecticut,Home insurance,2026,no,857,Found justified,148,17.3,46,2026-12-29
+Connecticut,Home insurance,2026,no,857,"Company overturned, share of all complaints",7,0.8,46,2026-12-29
+Connecticut,Health insurance,2023,yes,1318,Money recovered,346,26.3,32,2026-12-29
+Connecticut,Health insurance,2023,yes,1318,Found justified,61,4.6,32,2026-12-29
+Connecticut,Health insurance,2023,yes,1318,"Company overturned, share of all complaints",138,10.5,32,2026-12-29
+Connecticut,Health insurance,2024,yes,1384,Money recovered,340,24.6,32,2026-12-29
+Connecticut,Health insurance,2024,yes,1384,Found justified,51,3.7,32,2026-12-29
+Connecticut,Health insurance,2024,yes,1384,"Company overturned, share of all complaints",141,10.2,32,2026-12-29
+Connecticut,Health insurance,2025,yes,1334,Money recovered,270,20.2,27.5,2026-12-29
+Connecticut,Health insurance,2025,yes,1334,Found justified,59,4.4,27.5,2026-12-29
+Connecticut,Health insurance,2025,yes,1334,"Company overturned, share of all complaints",120,9.0,27.5,2026-12-29
+Connecticut,Health insurance,2026,no,1679,Money recovered,257,15.3,37,2026-12-29
+Connecticut,Health insurance,2026,no,1679,Found justified,136,8.1,37,2026-12-29
+Connecticut,Health insurance,2026,no,1679,"Company overturned, share of all complaints",140,8.3,37,2026-12-29

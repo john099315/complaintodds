@@ -1,0 +1,18 @@
+State,Insurance,Company,Known as,Complaints,Money recovered: complaints,Money recovered: percent,Found justified: complaints,Found justified: percent,"Company overturned, share of all complaints: complaints","Company overturned, share of all complaints: percent",Upheld or overturned: complaints,"Company overturned, share of complaints upheld or overturned: percent",Recoveries,Dollars recovered,Median recovery,Median days to close,Closed from,Closed through,Source
+Connecticut,Health insurance,All health insurers,,5715,1213,21.2,307,5.4,539,9.4,1718,31.4,1213,10145109.33,1130.00,33,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Health insurance,"Anthem Health Plans, Inc",Anthem Blue Cross and Blue Shield,2049,426,20.8,66,3.2,205,10.0,624,32.9,426,2846299.10,1077.89,33,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Health insurance,"ConnectiCare Benefits, Inc.",,647,139,21.5,75,11.6,54,8.3,176,30.7,139,1334396.75,1123.71,36,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Health insurance,UnitedHealthcare Insurance Company,,495,88,17.8,22,4.4,51,10.3,144,35.4,88,258214.09,971.18,28,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Health insurance,Cigna Health and Life Insurance Company,,480,168,35.0,37,7.7,68,14.2,156,43.6,168,2299853.56,966.39,40,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Health insurance,"CaremarkPCS Health, L.L.C. dba CVS Caremark",,248,0,0.0,7,2.8,41,16.5,90,45.6,0,0.00,,10,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Health insurance,"ConnectiCare Insurance Company, Inc",,238,72,30.3,14,5.9,19,8.0,74,25.7,72,484330.60,789.37,32,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Health insurance,Transamerica Life Insurance Company,,139,42,30.2,11,7.9,12,8.6,42,28.6,42,569961.81,5867.62,40,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Health insurance,"Oxford Health Plans (CT), Inc",,123,17,13.8,5,4.1,23,18.7,52,44.2,17,124415.85,1129.60,36,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Health insurance,Aetna Health and Life Insurance Company,,116,19,16.4,1,0.9,8,6.9,41,19.5,19,84835.38,1272.64,29.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Health insurance,ConnectiCare Inc,,114,20,17.5,10,8.8,5,4.4,29,17.2,20,143430.91,1841.10,39,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Health insurance,"Quantum Health, Inc.",,94,3,3.2,0,0.0,17,18.1,36,47.2,3,69961.64,9763.76,41,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Health insurance,Aetna Life Insurance Company,,74,11,14.9,3,4.1,1,1.4,6,,11,73607.17,1700.02,29.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Health insurance,"Oxford Health Insurance, Incorporated",,73,26,35.6,5,6.8,3,4.1,16,,26,69498.20,584.36,21,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Health insurance,Genworth Life Insurance Company,,71,9,12.7,2,2.8,1,1.4,21,4.8,9,116139.51,6000.00,29,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Health insurance,Metropolitan Life Insurance Company,MetLife,64,10,15.6,4,6.2,0,0.0,9,,10,9290.00,606.10,28.5,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64
+Connecticut,Health insurance,Aetna Health Inc,,59,1,1.7,1,1.7,3,5.1,13,,1,4847.24,4847.24,26,2023-01-01,2026-12-29,https://data.ct.gov/d/t64r-mt64

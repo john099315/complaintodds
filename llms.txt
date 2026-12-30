@@ -1,0 +1,185 @@
+# ComplaintOdds
+
+> How insurance complaints filed with state insurance departments ended, insurer by insurer and problem by problem. Counted from the public records of the Texas Department of Insurance and the Connecticut Insurance Department, and rebuilt every week.
+
+ComplaintOdds is independent. It is not a law firm, an insurer or a government agency, and nothing on it is legal advice. A complaint that ended with payment does not prove the complaint caused the payment, and past outcomes do not predict the outcome of any one complaint. The outcomes are each state's own labels on its own records.
+
+The tables and counts are free to reuse with credit to ComplaintOdds under the Creative Commons Attribution 4.0 licence: https://creativecommons.org/licenses/by/4.0/
+
+## Texas
+
+Complaints closed January 2023 to December 29, 2026. The share these pages lead with is the share of complaints that ended with the claim settled, more money paid or due, or both.
+
+- [Texas insurance complaints](https://complaintodds.com/texas/): 76,589 complaints, by company and type of claim
+- [Texas auto insurance complaints](https://complaintodds.com/texas/auto-insurance/): 38,951 complaints, 50% ended with the claim settled, more money paid or due, or both; 69 insurers and every problem
+- [Texas auto insurers, the table as CSV](https://complaintodds.com/texas/auto-insurance/insurers.csv)
+- [Texas auto insurers ranked by that share](https://complaintodds.com/texas/auto-insurance/rankings/)
+- [Texas auto insurers by confirmed complaints per 100,000 policies](https://complaintodds.com/texas/auto-insurance/complaint-rates/)
+- [Texas home insurance complaints](https://complaintodds.com/texas/home-insurance/): 18,244 complaints, 39% ended with the claim settled, more money paid or due, or both; 70 insurers and every problem
+- [Texas home insurers, the table as CSV](https://complaintodds.com/texas/home-insurance/insurers.csv)
+- [Texas home insurers ranked by that share](https://complaintodds.com/texas/home-insurance/rankings/)
+- [Texas home insurers by confirmed complaints per 100,000 policies](https://complaintodds.com/texas/home-insurance/complaint-rates/)
+- [Texas health insurance complaints](https://complaintodds.com/texas/health-insurance/): 15,387 complaints, 36% ended with the claim settled, more money paid or due, or both; 40 insurers and every problem
+- [Texas health insurers, the table as CSV](https://complaintodds.com/texas/health-insurance/insurers.csv)
+- [Texas health insurers ranked by that share](https://complaintodds.com/texas/health-insurance/rankings/)
+- [Texas life insurance complaints](https://complaintodds.com/texas/life-insurance/): 4,007 complaints, 19% ended with the claim settled, more money paid or due, or both; 23 insurers and every problem
+- [Texas life insurers, the table as CSV](https://complaintodds.com/texas/life-insurance/insurers.csv)
+- [State Farm companies in Texas, added up](https://complaintodds.com/texas/state-farm/): 7,493 complaints against 5 companies
+- [Allstate companies in Texas, added up](https://complaintodds.com/texas/allstate/): 6,254 complaints against 10 companies
+- [Progressive companies in Texas, added up](https://complaintodds.com/texas/progressive/): 6,065 complaints against 8 companies
+- [USAA companies in Texas, added up](https://complaintodds.com/texas/usaa/): 3,340 complaints against 5 companies
+- [GEICO companies in Texas, added up](https://complaintodds.com/texas/geico/): 2,857 complaints against 10 companies
+- [UnitedHealthcare companies in Texas, added up](https://complaintodds.com/texas/unitedhealthcare/): 2,560 complaints against 6 companies
+- [Liberty Mutual companies in Texas, added up](https://complaintodds.com/texas/liberty-mutual/): 2,440 complaints against 16 companies
+- [Farmers Insurance companies in Texas, added up](https://complaintodds.com/texas/farmers/): 2,383 complaints against 20 companies
+- [Cigna companies in Texas, added up](https://complaintodds.com/texas/cigna/): 1,070 complaints against 3 companies
+- [AAA Texas companies in Texas, added up](https://complaintodds.com/texas/aaa-texas/): 1,000 complaints against 2 companies
+- [Aetna companies in Texas, added up](https://complaintodds.com/texas/aetna/): 984 complaints against 4 companies
+- [Travelers companies in Texas, added up](https://complaintodds.com/texas/travelers/): 826 complaints against 16 companies
+- [Texas Farm Bureau Insurance companies in Texas, added up](https://complaintodds.com/texas/texas-farm-bureau/): 657 complaints against 5 companies
+- [Mercury Insurance companies in Texas, added up](https://complaintodds.com/texas/mercury/): 471 complaints against 5 companies
+- [Germania Insurance companies in Texas, added up](https://complaintodds.com/texas/germania/): 352 complaints against 4 companies
+- [The Hartford companies in Texas, added up](https://complaintodds.com/texas/the-hartford/): 326 complaints against 15 companies
+- [Humana companies in Texas, added up](https://complaintodds.com/texas/humana/): 244 complaints against 4 companies
+- [Texas insurance complaints in 2026, set against the year before](https://complaintodds.com/texas/2026/): 22,906 complaints closed between January 1 and December 29, 2026, 13% more than in the same days of 2025
+- [Texas insurance complaints in 2025, set against the year before](https://complaintodds.com/texas/2025/): 20,354 complaints closed in 2025, 30% more than in 2024
+- [Does filing a complaint with the Texas Department of Insurance work?](https://complaintodds.com/texas/does-a-complaint-work/)
+- [How long does a Texas insurance complaint take?](https://complaintodds.com/texas/how-long-does-a-complaint-take/)
+- [What happens after you file a Texas insurance complaint?](https://complaintodds.com/texas/what-happens-after-you-file/)
+- [Can you file a complaint against the other driver's insurance in Texas?](https://complaintodds.com/texas/complaint-against-other-drivers-insurance/)
+- [Which insurance companies get the most complaints in Texas?](https://complaintodds.com/texas/most-complaints/)
+- [What are the most common insurance complaints in Texas?](https://complaintodds.com/texas/most-common-complaints/)
+- [State Farm vs Progressive: Texas complaints side by side](https://complaintodds.com/texas/compare/state-farm-vs-progressive/)
+- [Allstate vs Progressive: Texas complaints side by side](https://complaintodds.com/texas/compare/allstate-vs-progressive/)
+- [Progressive vs GEICO: Texas complaints side by side](https://complaintodds.com/texas/compare/progressive-vs-geico/)
+- [State Farm vs Allstate: Texas complaints side by side](https://complaintodds.com/texas/compare/state-farm-vs-allstate/)
+- [State Farm vs GEICO: Texas complaints side by side](https://complaintodds.com/texas/compare/state-farm-vs-geico/)
+- [Allstate vs GEICO: Texas complaints side by side](https://complaintodds.com/texas/compare/allstate-vs-geico/)
+- [Allstate vs Liberty Mutual: Texas complaints side by side](https://complaintodds.com/texas/compare/allstate-vs-liberty-mutual/)
+- [Allstate vs USAA: Texas complaints side by side](https://complaintodds.com/texas/compare/allstate-vs-usaa/)
+- [State Farm vs Liberty Mutual: Texas complaints side by side](https://complaintodds.com/texas/compare/state-farm-vs-liberty-mutual/)
+- [State Farm vs USAA: Texas complaints side by side](https://complaintodds.com/texas/compare/state-farm-vs-usaa/)
+- [USAA vs Liberty Mutual: Texas complaints side by side](https://complaintodds.com/texas/compare/usaa-vs-liberty-mutual/)
+- [UnitedHealthcare vs Cigna: Texas complaints side by side](https://complaintodds.com/texas/compare/unitedhealthcare-vs-cigna/)
+- [UnitedHealthcare vs Aetna: Texas complaints side by side](https://complaintodds.com/texas/compare/unitedhealthcare-vs-aetna/)
+- [UnitedHealthcare vs Humana: Texas complaints side by side](https://complaintodds.com/texas/compare/unitedhealthcare-vs-humana/)
+- [Cigna vs Aetna: Texas complaints side by side](https://complaintodds.com/texas/compare/cigna-vs-aetna/)
+- [Cigna vs Humana: Texas complaints side by side](https://complaintodds.com/texas/compare/cigna-vs-humana/)
+- [Aetna vs Humana: Texas complaints side by side](https://complaintodds.com/texas/compare/aetna-vs-humana/)
+- [Texas claim deadline check](https://complaintodds.com/texas/claim-deadline-check/): the time limits state law sets on a claim on your own policy, and a form that counts the days
+- [How to file an insurance complaint in Texas: a guide to print](https://complaintodds.com/texas/complaint-guide/)
+- [Cómo presentar una queja contra una aseguradora en Texas](https://complaintodds.com/texas/queja-de-seguros/): the same guide in Spanish
+
+## Connecticut
+
+Complaints closed January 2023 to December 29, 2026. The share these pages lead with is the share of complaints that ended with money recovered for the person who complained.
+
+- [Connecticut insurance complaints](https://complaintodds.com/connecticut/): 14,847 complaints, by company and type of claim
+- [Connecticut auto insurance complaints](https://complaintodds.com/connecticut/auto-insurance/): 5,932 complaints, 13% ended with money recovered for the person who complained; 40 insurers and every problem
+- [Connecticut auto insurers, the table as CSV](https://complaintodds.com/connecticut/auto-insurance/insurers.csv)
+- [Connecticut auto insurers ranked by that share](https://complaintodds.com/connecticut/auto-insurance/rankings/)
+- [Connecticut home insurance complaints](https://complaintodds.com/connecticut/home-insurance/): 3,200 complaints, 11% ended with money recovered for the person who complained; 31 insurers and every problem
+- [Connecticut home insurers, the table as CSV](https://complaintodds.com/connecticut/home-insurance/insurers.csv)
+- [Connecticut health insurance complaints](https://complaintodds.com/connecticut/health-insurance/): 5,715 complaints, 21% ended with money recovered for the person who complained; 16 insurers and every problem
+- [Connecticut health insurers, the table as CSV](https://complaintodds.com/connecticut/health-insurance/insurers.csv)
+- [Connecticut health insurers ranked by that share](https://complaintodds.com/connecticut/health-insurance/rankings/)
+- [Progressive companies in Connecticut, added up](https://complaintodds.com/connecticut/progressive/): 1,356 complaints against 8 companies
+- [State Farm companies in Connecticut, added up](https://complaintodds.com/connecticut/state-farm/): 1,166 complaints against 3 companies
+- [ConnectiCare companies in Connecticut, added up](https://complaintodds.com/connecticut/connecticare/): 999 complaints against 3 companies
+- [UnitedHealthcare companies in Connecticut, added up](https://complaintodds.com/connecticut/unitedhealthcare/): 699 complaints against 4 companies
+- [Allstate companies in Connecticut, added up](https://complaintodds.com/connecticut/allstate/): 675 complaints against 7 companies
+- [Travelers companies in Connecticut, added up](https://complaintodds.com/connecticut/travelers/): 588 complaints against 14 companies
+- [GEICO companies in Connecticut, added up](https://complaintodds.com/connecticut/geico/): 584 complaints against 7 companies
+- [Liberty Mutual companies in Connecticut, added up](https://complaintodds.com/connecticut/liberty-mutual/): 548 complaints against 10 companies
+- [USAA companies in Connecticut, added up](https://complaintodds.com/connecticut/usaa/): 498 complaints against 4 companies
+- [Farmers Insurance companies in Connecticut, added up](https://complaintodds.com/connecticut/farmers/): 474 complaints against 12 companies
+- [The Hartford companies in Connecticut, added up](https://complaintodds.com/connecticut/the-hartford/): 413 complaints against 13 companies
+- [Aetna companies in Connecticut, added up](https://complaintodds.com/connecticut/aetna/): 249 complaints against 3 companies
+- [AAA companies in Connecticut, added up](https://complaintodds.com/connecticut/aaa/): 232 complaints against 3 companies
+- [Connecticut insurance complaints in 2026, set against the year before](https://complaintodds.com/connecticut/2026/): 4,065 complaints closed between January 1 and December 29, 2026, 16% more than in the same days of 2025
+- [Connecticut insurance complaints in 2025, set against the year before](https://complaintodds.com/connecticut/2025/): 3,527 complaints closed in 2025, 9% fewer than in 2024
+- [Does filing a complaint with the Connecticut Insurance Department work?](https://complaintodds.com/connecticut/does-a-complaint-work/)
+- [How long does a Connecticut insurance complaint take?](https://complaintodds.com/connecticut/how-long-does-a-complaint-take/)
+- [What happens after you file a Connecticut insurance complaint?](https://complaintodds.com/connecticut/what-happens-after-you-file/)
+- [Which insurance companies get the most complaints in Connecticut?](https://complaintodds.com/connecticut/most-complaints/)
+- [What are the most common insurance complaints in Connecticut?](https://complaintodds.com/connecticut/most-common-complaints/)
+- [Progressive vs State Farm: Connecticut complaints side by side](https://complaintodds.com/connecticut/compare/progressive-vs-state-farm/)
+- [Progressive vs GEICO: Connecticut complaints side by side](https://complaintodds.com/connecticut/compare/progressive-vs-geico/)
+- [Progressive vs Allstate: Connecticut complaints side by side](https://complaintodds.com/connecticut/compare/progressive-vs-allstate/)
+- [State Farm vs GEICO: Connecticut complaints side by side](https://complaintodds.com/connecticut/compare/state-farm-vs-geico/)
+- [State Farm vs Allstate: Connecticut complaints side by side](https://complaintodds.com/connecticut/compare/state-farm-vs-allstate/)
+- [Allstate vs GEICO: Connecticut complaints side by side](https://complaintodds.com/connecticut/compare/allstate-vs-geico/)
+- [State Farm vs Travelers: Connecticut complaints side by side](https://complaintodds.com/connecticut/compare/state-farm-vs-travelers/)
+- [State Farm vs Farmers Insurance: Connecticut complaints side by side](https://complaintodds.com/connecticut/compare/state-farm-vs-farmers/)
+- [State Farm vs Liberty Mutual: Connecticut complaints side by side](https://complaintodds.com/connecticut/compare/state-farm-vs-liberty-mutual/)
+- [Travelers vs Farmers Insurance: Connecticut complaints side by side](https://complaintodds.com/connecticut/compare/travelers-vs-farmers/)
+- [Travelers vs Liberty Mutual: Connecticut complaints side by side](https://complaintodds.com/connecticut/compare/travelers-vs-liberty-mutual/)
+- [Liberty Mutual vs Farmers Insurance: Connecticut complaints side by side](https://complaintodds.com/connecticut/compare/liberty-mutual-vs-farmers/)
+- [ConnectiCare vs UnitedHealthcare: Connecticut complaints side by side](https://complaintodds.com/connecticut/compare/connecticare-vs-unitedhealthcare/)
+- [ConnectiCare vs Aetna: Connecticut complaints side by side](https://complaintodds.com/connecticut/compare/connecticare-vs-aetna/)
+- [UnitedHealthcare vs Aetna: Connecticut complaints side by side](https://complaintodds.com/connecticut/compare/unitedhealthcare-vs-aetna/)
+- [How to file an insurance complaint in Connecticut: a guide to print](https://complaintodds.com/connecticut/complaint-guide/)
+- [Cómo presentar una queja contra una aseguradora en Connecticut](https://complaintodds.com/connecticut/queja-de-seguros/): the same guide in Spanish
+
+## Every state
+
+- [Insurance complaints, state by state](https://complaintodds.com/states/): where to file in each of 51 jurisdictions, each department's own yearly numbers and what it publishes: 2 publish every complaint, 23 more publish figures by company, 21 publish yearly totals only
+
+- [Insurance complaints in Alabama](https://complaintodds.com/alabama/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Alaska](https://complaintodds.com/alaska/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Arizona](https://complaintodds.com/arizona/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Arkansas](https://complaintodds.com/arkansas/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in California](https://complaintodds.com/california/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Colorado](https://complaintodds.com/colorado/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Delaware](https://complaintodds.com/delaware/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in District of Columbia](https://complaintodds.com/district-of-columbia/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Florida](https://complaintodds.com/florida/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Georgia](https://complaintodds.com/georgia/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Hawaii](https://complaintodds.com/hawaii/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Idaho](https://complaintodds.com/idaho/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Illinois](https://complaintodds.com/illinois/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Indiana](https://complaintodds.com/indiana/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Iowa](https://complaintodds.com/iowa/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Kansas](https://complaintodds.com/kansas/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Kentucky](https://complaintodds.com/kentucky/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Louisiana](https://complaintodds.com/louisiana/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Maine](https://complaintodds.com/maine/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Maryland](https://complaintodds.com/maryland/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Massachusetts](https://complaintodds.com/massachusetts/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Michigan](https://complaintodds.com/michigan/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Minnesota](https://complaintodds.com/minnesota/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Mississippi](https://complaintodds.com/mississippi/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Missouri](https://complaintodds.com/missouri/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Montana](https://complaintodds.com/montana/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Nebraska](https://complaintodds.com/nebraska/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Nevada](https://complaintodds.com/nevada/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in New Hampshire](https://complaintodds.com/new-hampshire/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in New Jersey](https://complaintodds.com/new-jersey/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in New Mexico](https://complaintodds.com/new-mexico/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in New York](https://complaintodds.com/new-york/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in North Carolina](https://complaintodds.com/north-carolina/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in North Dakota](https://complaintodds.com/north-dakota/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Ohio](https://complaintodds.com/ohio/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Oklahoma](https://complaintodds.com/oklahoma/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Oregon](https://complaintodds.com/oregon/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Pennsylvania](https://complaintodds.com/pennsylvania/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Rhode Island](https://complaintodds.com/rhode-island/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in South Carolina](https://complaintodds.com/south-carolina/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in South Dakota](https://complaintodds.com/south-dakota/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Tennessee](https://complaintodds.com/tennessee/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Utah](https://complaintodds.com/utah/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Vermont](https://complaintodds.com/vermont/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Virginia](https://complaintodds.com/virginia/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Washington](https://complaintodds.com/washington/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in West Virginia](https://complaintodds.com/west-virginia/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Wisconsin](https://complaintodds.com/wisconsin/): where to file, the department's own numbers and what the state publishes
+- [Insurance complaints in Wyoming](https://complaintodds.com/wyoming/): where to file, the department's own numbers and what the state publishes
+
+## Reading the numbers
+
+- [How to read these numbers](https://complaintodds.com/method/): definitions, sources and limits
+- [What the words mean](https://complaintodds.com/words/): insurance and complaint-record words in everyday language
+- [Use the data](https://complaintodds.com/data/): every count as CSV: by insurer, by problem and by year, with what each column holds
+- [Findings](https://complaintodds.com/findings/): the main figures for each state on one page
+- [File a complaint](https://complaintodds.com/file-a-complaint/): where to file in each state, and a builder that drafts the summary
+- [About](https://complaintodds.com/about/): who runs the site and how it is paid
