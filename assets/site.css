@@ -221,6 +221,7 @@ td.name + td[data-l="Complaints"]::before{content:none}
 td.name + td[data-l="Complaints"]::after{content:" complaints"}
 td.bar[data-l]::before{margin-bottom:0}
 table.capped:not(.all) tbody tr:nth-child(n+9){display:none}
+table.capped.cap5:not(.all) tbody tr:nth-child(n+6){display:none}
 .showall{display:block}
 td.name{min-width:0;font-size:16.5px}
 td.num{text-align:left}
@@ -331,8 +332,9 @@ tr,li,.card,.yb,.tile,.fact{break-inside:avoid}
 .tiles.figs{margin-top:24px;grid-template-columns:repeat(auto-fit,minmax(205px,1fr))}
 .figs .tile{padding:16px 16px 14px}
 .figs .t{margin-bottom:8px;min-height:2.7em}
-.figs .v{font-size:32px}
-.figs .v.words{font-size:26px;line-height:1.05}
+.figs .v{font-size:25px}
+.figs .v.words{font-size:22px;line-height:1.1}
+.figs-cap{font:600 13.5px/1.45 var(--body);color:var(--ink-2);margin:26px 0 -14px}
 .figs .l{font-size:13.5px}
 .head .tiles + .note{margin-top:10px}
 .head .cta{margin-top:20px}
@@ -342,12 +344,19 @@ tr,li,.card,.yb,.tile,.fact{break-inside:avoid}
 /* complaints like yours: two questions, then this company against every insurer for the same kind of complaint */
 .controls.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:720px;margin-bottom:6px}
 #like-title{font:700 18px/1.3 var(--body);margin:16px 0 4px}
-.like-row{display:grid;grid-template-columns:minmax(140px,230px) minmax(0,1fr) 3.4em;align-items:center;gap:2px 14px;padding:13px 0;border-top:1px solid var(--line)}
-#like-title + .like-row{border-top:0}
+/* the answer: this company's figure for the chosen complaints is the largest figure on the page, and the rest is context */
+.like-top{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 30px;margin:6px 0 18px}
+.like-big{font-size:clamp(72px,8.4vw,100px);margin:0;min-width:1.55em}
+.like-top.few .like-big::after{content:"small sample";display:block;font:600 12.5px/1.3 var(--body);letter-spacing:0;color:var(--ink-2);margin-top:10px}
+.like-main .like-said{font-size:17px;line-height:1.45;max-width:46ch;margin:0 0 12px}
+.like-few{font-size:14.5px;line-height:1.45;margin:10px 0 0;padding-left:10px;border-left:3px solid var(--edge);max-width:52ch}
+.like-why{font-size:16px;line-height:1.5;max-width:64ch;margin:4px 0 10px}
+.like-ctx{list-style:none;margin:0;padding:0}
+.like-ctx li{display:grid;grid-template-columns:minmax(0,250px) 3.3em minmax(0,1fr);align-items:baseline;gap:2px 16px;padding:11px 0;border-top:1px solid var(--line)}
 .like-name{font-weight:600;line-height:1.3}
-.like-val{font:800 22px/1 var(--body);letter-spacing:-.02em;text-align:right;font-variant-numeric:tabular-nums}
-.like-said{grid-column:2/-1;font-size:14.5px;line-height:1.45;color:var(--ink-2)}
-.like-row.few .like-said{grid-column:2/-1;color:var(--ink)}
+.like-ctx b{font:800 19px/1.2 var(--body);letter-spacing:-.015em;font-variant-numeric:tabular-nums;text-align:right}
+.like-ctx .like-of{font-size:14.5px;line-height:1.45;color:var(--ink-2)}
+.like-ctx .like-name + .like-of{grid-column:2/-1;color:var(--ink)}
 .like-parts{font-size:15px;line-height:1.5;border-top:1px solid var(--line);padding-top:12px}
 .like .cta{margin-top:16px}
 select:disabled{opacity:.6;cursor:default}
@@ -355,12 +364,13 @@ select:disabled{opacity:.6;cursor:default}
 .tiles.figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .figs .tile{padding:13px 12px 12px}
 .figs .t{font-size:12.5px;min-height:0}
-.figs .v{font-size:25px}.figs .v.words{font-size:20px}
+.figs .v{font-size:22px}.figs .v.words{font-size:19px}
 .figs .l{font-size:12.5px}
 .controls.two{grid-template-columns:1fr}
-.like-row{grid-template-columns:minmax(0,1fr) 3.4em}
-.like-name{grid-column:1/-1}
-.like-said,.like-row.few .like-said{grid-column:1/-1}
+.like-top{grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:14px}
+.like-big{font-size:76px}
+.like-ctx li{grid-template-columns:minmax(0,1fr) auto}
+.like-ctx .like-of,.like-ctx .like-name + .like-of{grid-column:1/-1}
 .head .cta .btn{flex:1 1 100%}
 }
 
@@ -381,11 +391,21 @@ button.try:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .r-by{font-weight:600;margin:18px 0 6px}
 .r-list{list-style:none;margin:0;padding:0;display:grid;gap:5px;max-width:60ch}
 .r-list b{font-variant-numeric:tabular-nums}
+.r-cos{gap:0;max-width:none}
+.r-cos li{display:grid;gap:1px;padding:9px 0;border-top:1px solid var(--line)}
+.r-cos li:last-child{border-bottom:1px solid var(--line)}
+.r-cos button.linkish{justify-self:start;text-align:left;font-weight:600;font-size:16px;line-height:1.35}
+.r-of{font-size:14px;line-height:1.4;color:var(--ink-2);font-variant-numeric:tabular-nums}
 input:disabled{opacity:.6}
 
 /* the complaint writer: a draft kept only on request, the summary in a box that can be edited, what to have ready */
 .out-acts{display:flex;gap:8px;flex-wrap:wrap}
 .out-acts .btn{padding:12px 16px}
+/* the Spanish writer: which language the summary's own sentences are in */
+.lb-lang{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 12px;margin:0 0 10px}
+.lb-lang label{margin:0}
+.lb-lang select{width:auto;justify-self:start;padding:9px 34px 9px 12px}
+.lb-lang .hint{grid-column:1/-1;margin:0}
 .linkish{all:unset;color:var(--blue);text-decoration:underline;text-underline-offset:.18em;cursor:pointer;font:inherit;font-weight:600}
 .linkish:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:2px}
 .found{background:var(--wash);border:1px solid var(--line);border-radius:var(--r);padding:11px 13px;margin-bottom:18px;font-size:15px;line-height:1.5}
@@ -427,7 +447,7 @@ td.fold button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .head .card.like + .cta{margin-top:18px}
 /* a count below the small-sample line says so, in a table and beside a figure */
 td.few::after{content:"small sample";display:block;font:600 11.5px/1.3 var(--body);color:var(--ink-2)}
-@media (max-width:640px){td.name + td.few[data-l="Complaints"]::after{content:" complaints · small sample";display:inline;font:inherit;color:inherit}}
+@media (max-width:640px){td.name + td.few[data-l="Complaints"]::after{content:" complaints\A small sample";white-space:pre;display:inline;font:inherit;color:inherit}}
 
 /* home: the search sits on the first screen, under the question; its result opens right there */
 .hero .finder{margin:22px 0 0;max-width:560px}

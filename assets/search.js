@@ -123,7 +123,14 @@
     (places || []).forEach(function (p) { index.push(entry("state", [p[0]], "", { label: p[0], path: p[1], n: 0, state: { name: p[0] } })); });
     return index;
   }
-  root.InsurerSearch = { norm: norm, words: words, query: query, slips: slips, fit: fit, score: score, find: find, build: build };
+  /* The companies an insurer sells through in one state, as the entries of the index, the most complained-about first.
+     `family` is the insurer's own entry. A company that has a page for two types of insurance is there twice. */
+  function members(index, family) {
+    var slug = family.path.split("/")[1];
+    return index.filter(function (e) { return e.kind === "company" && e.state === family.state && e.co[8] && e.co[8][1] === slug; })
+      .sort(function (a, b) { return b.n - a.n || (a.label < b.label ? -1 : 1); });
+  }
+  root.InsurerSearch = { norm: norm, words: words, query: query, slips: slips, fit: fit, score: score, find: find, build: build, members: members };
 
   /* ---- the page ---- */
   var doc = root.document, dataEl = doc && doc.getElementById("lookup-data"), box = doc && doc.getElementById("q");
@@ -189,6 +196,7 @@
     close();
     status.textContent = "";
     if (e.kind === "company") { box.value = e.label; show(e); count("lookup", { state: e.state.name, line: e.line.name }); }
+    else if (e.kind === "family") { box.value = e.label; family(e); count("lookup", { state: e.state.name, line: e.kind }); }
     else { count("lookup", { state: e.state.name, line: e.kind }); go(e.path); }
   }
   function button(text, href, solid) { var a = el("a", "btn" + (solid ? " solid" : ""), text); a.href = href; return a; }
@@ -236,6 +244,36 @@
       more.appendChild(button("See complaints like yours", e.path + "#like", true));
       more.appendChild(button("Write my complaint summary", writer(c[0], s.name), false));
     }
+  }
+  /* An insurer that sells through several companies: which companies those are in this state, each with its count
+     and leading share, so a person can pick the one their policy names, or open all of them together. */
+  function family(e) {
+    var s = e.state, prim = s.metrics[0][0], cos = members(ready(), e);
+    result.hidden = false; result.dataset.kind = "family";
+    $("r-kicker").textContent = s.name + " · complaints closed " + s.from + " to " + s.to;
+    $("r-name").textContent = e.label + " in " + s.name;
+    $("r-lead").textContent = e.label + " sells insurance in " + s.name + " through " + e.count + " companies, and the state files each complaint under the company that wrote the policy. " + D.exact;
+    $("r-meters").textContent = ""; $("r-note").textContent = ""; $("r-fam").textContent = "";
+    var probs = $("r-probs"); probs.textContent = "";
+    probs.appendChild(el("p", "r-by", "The " + e.label + " companies in " + s.name + " with a page here. Choose yours:"));
+    var ul = el("ul", "r-list r-cos");
+    cos.slice(0, 8).forEach(function (x) {
+      var li = el("li"), b = el("button", "linkish", x.co[0]);
+      b.type = "button";
+      b.addEventListener("click", function () { box.value = x.label; show(x); });
+      li.append(b, el("span", "r-of", x.line.name + " · " + fmt(x.n) + " complaints · " + p0(x.co[3][prim] / x.n * 100)));
+      ul.appendChild(li);
+    });
+    probs.appendChild(ul);
+    var named = {}, own = 0;
+    cos.forEach(function (x) { if (!named[x.co[0]]) { named[x.co[0]] = 1; own += 1; } });
+    var rest = e.count - own;      /* companies of this insurer with too few complaints for a page of their own */
+    probs.appendChild(el("p", "note", (cos.length > 8 ? "The " + (cos.length - 8) + " smaller ones are on the page for all of them. " : "")
+      + (rest > 0 ? "The other " + rest + (rest === 1 ? " has" : " have") + " too few complaints for a page of " + (rest === 1 ? "its" : "their")
+         + " own. The page for all " + e.count + " counts every one. " : "")
+      + "The percentage is the share of a company's complaints that " + s.phrase + "."));
+    var more = $("r-more"); more.textContent = "";
+    if (!D.preview) more.appendChild(button("See all " + e.count + " " + e.label + " companies together", e.path, true));
   }
   /* Nothing fits: say why that happens, and give the two things that work for any insurer. */
   function nothing(text) {

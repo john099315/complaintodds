@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import urlencode, urlparse
 
 from . import config, deadlines, directory
+from . import es as writer_es      # the complaint writer's Spanish words; `es` alone is a state's Spanish block
 from .config import FAMILIES_READ
 from .config import (SMALL_SAMPLE, CELL_MIN, COMPANY_TITLE_MAX, CONTACT_EMAIL, FIND_DEFAULT, LICENSE_NAME, LICENSE_URL, LINES, SITE_NAME,
                      SITE_URL, TITLE_MAX, TOPICS, WHO_RUNS)
@@ -422,8 +423,9 @@ def tally_cells(st, tally, ref=None, ref_label=""):
     return cells
 
 
-def table(caption, heads, rows, sortable=False, tid="", first=None):
-    """`first` is (column, "asc" or "desc") when the rows do not start out sorted by the second column, largest first."""
+def table(caption, heads, rows, sortable=False, tid="", first=None, cap=0):
+    """`first` is (column, "asc" or "desc") when the rows do not start out sorted by the second column, largest first.
+    `cap` is how many rows a phone shows before "Show all": for a list that arrives largest first, so the top ones show."""
     ths = []
     for label, cls, typ in heads:
         inner = f'<button type="button">{esc(label)}</button>' if sortable else esc(label)
@@ -431,6 +433,8 @@ def table(caption, heads, rows, sortable=False, tid="", first=None):
     attrs = (f' id="{tid}"' if tid else "") + (' class="sortable"' if sortable else "")
     if sortable and first:
         attrs += f' data-col="{first[0]}" data-dir="{first[1]}"'
+    if cap:
+        attrs += f' data-cap="{cap}"'
     body = "".join("<tr>" + "".join(r) + "</tr>" for r in rows)
     return (f'<div class="scroll"><table{attrs}><caption>{esc(caption)}</caption><thead><tr>{"".join(ths)}</tr></thead>'
             f"<tbody>{body}</tbody></table></div>")
@@ -1434,10 +1438,11 @@ class Site:
             self.paths.append(path)
 
     # ---------- shared blocks ----------
-    def topic_rows(self, cur, st, ln, source, ref_from=None, ref_label=""):
-        """Rows of the problems-and-claim-types table. `source` maps topic -> Tally."""
+    def topic_rows(self, cur, st, ln, source, ref_from=None, ref_label="", largest_first=False):
+        """Rows of the problems-and-claim-types table. `source` maps topic -> Tally. In the line's own order, or, for
+        one insurer, with the problems it was named in most at the top (a sort that keeps the line's order for ties)."""
         rows = []
-        for t in ln["topics"]:
+        for t in (sorted(ln["topics"], key=lambda t: -(source[t].n if t in source else 0)) if largest_first else ln["topics"]):
             tally = source.get(t)
             if tally is None or tally.n < CELL_MIN:
                 continue
@@ -1760,13 +1765,15 @@ class Site:
             floor, cos = group
             here = next((i for i, c in enumerate(cos, 1) if c is co), None)
             if here is not None:
-                tile("Rank by the share above", f"{ordinal(here)} of {len(cos)}",
+                tile("Rank by its overall share", f"{ordinal(here)} of {len(cos)}",
                      f"Counting from the highest, among insurers with at least {floor} complaints. "
                      + self.a(cur, self.p_rank(st, ln), "See the ranking") + ".", words=True)
         if not tiles:
             return ""
         note = f'<p class="note">{esc(st["like"]["parts_note"])}</p>' if parts and st["like"]["parts_note"] and a_.n >= CELL_MIN else ""
-        return f'<div class="tiles figs">{"".join(tiles)}</div>{note}'
+        # Under the questions these cards are context, so they say what they count: every complaint, whatever was chosen above.
+        cap = f'<h2 class="figs-cap">All {num(a_.n)} complaints against this company</h2>' if a_.n >= CELL_MIN and not self.preview else ""
+        return f'{cap}<div class="tiles figs">{"".join(tiles)}</div>{note}'
 
     def actions(self, cur, st, ln, co):
         """The two things a reader in a dispute came to do, right under the opening sentence.
@@ -1832,22 +1839,26 @@ class Site:
             f'<option value="{esc(seg)}">{esc(like["options"].get(seg, (seg, ""))[0])}</option>' for seg in ln["segments"])
         second = (f'<div><label for="like-who">{esc(like["question"])}</label><select id="like-who" disabled>{who}</select></div>'
                   if ln["segments"] else "")
-        small = (f" {small_note(a_.n)}" if a_.n < SMALL_SAMPLE else "")
-        rows = (
-            '<div class="like-row"><div class="like-name">This company</div>'
-            f'<div>{meter(a_.rate(prim), f"This company: {pc(a_.rate(prim))}", f"{num(a_.m[prim])} of {num(a_.n)} complaints", A.rate(prim))}</div>'
-            f'<div class="like-val">{pc(a_.rate(prim))}</div><div class="like-said">of {num(a_.n)} complaints {st["primary_phrase"]}.{small}</div></div>'
-            f'<div class="like-row"><div class="like-name">All {adj} insurers in {esc(state)}</div>'
-            f'<div>{meter(A.rate(prim), f"All {adj} insurers in {state}: {pc(A.rate(prim))}", f"{num(A.m[prim])} of {num(A.n)} complaints")}</div>'
-            f'<div class="like-val">{pc(A.rate(prim))}</div><div class="like-said">of {num(A.n)} complaints.</div></div>')
+        few = a_.n < SMALL_SAMPLE
+        parts = like["parts"]
+        top = (
+            f'<div class="like-top{" few" if few else ""}"><p class="fig like-big">{int(a_.rate(prim) + 0.5)}<small>%</small></p>'
+            f'<div class="like-main"><p class="like-said">of the {num(a_.n)} complaints against this company {st["primary_phrase"]}.</p>'
+            + meter(a_.rate(prim), f"This company: {pc(a_.rate(prim))}", f"{num(a_.m[prim])} of {num(a_.n)} complaints", A.rate(prim))
+            + (f'<p class="like-few">{small_note(a_.n)}</p>' if few else "") + "</div></div>")
+        ctx = (f'<ul class="like-ctx"><li><span class="like-name">All {adj} insurers in {esc(state)}</span><b>{pc(A.rate(prim))}</b>'
+               f'<span class="like-of">of {num(A.n)} complaints.</span></li></ul>')
+        made = (f'<p class="like-parts">This company: '
+                + ", ".join(f"{esc(st['metrics'][k].lower())} {pc(a_.rate(k))}" for k in parts) + ". Some complaints had both.</p>") if parts else ""
         data = json.dumps(self.like_data(st, ln, co), separators=(",", ":")).replace("</", "<\\/")
         return (
             '<div class="card like" id="like"><h2>How complaints like yours ended</h2>'
             f'{self.like_range(st, ln, co)}'
             f'<div class="controls two"><div><label for="like-what">What happened</label>'
             f'<select id="like-what" disabled>{what}</select></div>{second}</div>'
-            f'<div id="like-out" aria-live="polite"><h3 id="like-title">Every complaint against this company</h3>{rows}</div>'
-            '<p class="note">These complaints are already closed. How they ended does not predict how yours will.</p>'
+            f'<div id="like-out" aria-live="polite"><h3 id="like-title">Every complaint against this company</h3>{top}{ctx}{made}</div>'
+            '<p class="note">These complaints are already closed. How they ended does not predict how yours will. '
+            + self.a(cur, "method/", "How these numbers are counted") + ".</p>"
             + tick_note(f"Dashed line: all {adj} insurers in {state}, for the same kind of complaint.")
             + '<noscript><p class="note">Choosing needs JavaScript. The tables below give the same figures.</p></noscript>'
             f'<script id="like-data" type="application/json">{data}</script></div>')
@@ -1897,13 +1908,13 @@ class Site:
             body.append(box)
         if ln.get("rates"):
             body.append(self.rate_block(cur, st, ln, co))
-        rows = self.topic_rows(cur, st, ln, co["topics"], ln["topics"], avg_label)
+        rows = self.topic_rows(cur, st, ln, co["topics"], ln["topics"], avg_label, largest_first=True)
         if rows:
             body.append(
                 '<section class="sec"><h2>By problem and type of claim</h2>'
-                f'<p class="sub">{counted(len(rows), "group")} had at least {CELL_MIN} complaints against this company. '
-                "One complaint can fall in more than one group.</p>"
-                + table(f"{co['name']} · {state} · {ln['name']}", tally_heads(st, "Problem or claim type"), rows)
+                f'<p class="sub">{counted(len(rows), "group")} had at least {CELL_MIN} complaints against this company'
+                + (", the largest first. " if len(rows) > 1 else ". ") + "One complaint can fall in more than one group.</p>"
+                + table(f"{co['name']} · {state} · {ln['name']}", tally_heads(st, "Problem or claim type"), rows, cap=5)
                 + tick_note(f"Dashed line: the same kind of complaint across all {adj} insurers in {state}.") + "</section>")
         rows = self.segment_rows(st, co["segments"], ln["segments"], avg_label)
         if rows:
@@ -2594,13 +2605,13 @@ class Site:
         es, state, prim = st["es"], st["name"], st["primary"]
         reg = es["regulator"]
         steps = lambda items: '<ol class="steps">' + "".join(f"<li><span>{x}</span></li>" for x in items) + "</ol>"      # noqa: E731
-        builder = (f'<a href="{self.rel(cur, "file-a-complaint/")}" hreflang="en">herramienta que arma el resumen con sus '
+        builder = (f'<a href="{self.rel(cur, writer_es.WRITER_PATH)}">herramienta en español que arma el resumen con sus '
                    "respuestas</a>")
         before = [self.es_links(es, x) for x in es["before"]] + [
             "Busque su número de reclamación (en inglés, «claim number») y el nombre completo de la compañía. Los dos están en "
             "las cartas de la compañía o en la primera página de su póliza, la que dice qué está cubierto («declarations page»).",
             "Escriba un resumen corto con fechas: cuándo reportó la reclamación, cuándo pidió una respuesta por última vez y "
-            f"qué le dijeron. Junte copias de las cartas, las fotos y los presupuestos de reparación. Este sitio tiene una {builder}; está en inglés.",
+            f"qué le dijeron. Junte copias de las cartas, las fotos y los presupuestos de reparación. Este sitio tiene una {builder}.",
         ]
         shares = (f"<li>Porcentaje de las quejas que {esc(es['primary_phrase'])}: "
                   + ", ".join(f"{LINES[ln['key']]['es']} {pc(ln['all'].rate(prim))}" for ln in st["lines"].values()) + ".</li>")
@@ -3740,17 +3751,24 @@ class Site:
         self.emit(cur, title, desc, "\n".join(body), ld=[site_ld, org_ld],
                   scripts=("search.js", "writer.js") if self.preview else ("search.js",))
 
-    def writer_data(self, cur):
+    def writer_data(self, cur, lang="en"):
         """What the complaint writer needs beside its form: every state by name; each other state's department, its
         complaint page, the state's page here and its name in a sentence; and, for each problem, its name and the
-        points to include, which become the list of what to have ready."""
+        points to include, which become the list of what to have ready.
+
+        The Spanish page carries each problem's name in Spanish, the points in Spanish for the four problems its form
+        asks about, and the English name third, for a summary written in English."""
         def block(ident, data):
             return f'<script id="{ident}" type="application/json">' + json.dumps(data, separators=(",", ":")).replace("</", "<\\/") + "</script>"
         depts = {} if self.preview else {
             e["name"]: [e["regulator"], e["file_url"], self.rel(cur, e["slug"] + "/"), directory.place(e)]
             for e in directory.DIRECTORY.values() if not self.on_site(e)}
+        topics = ({t: [writer_es.TEMAS[t], list(writer_es.CONSEJOS.get(t, ())), label] for t, (label, _) in TOPICS.items()} if lang == "es"
+                  else {t: [label, list(TIPS[t])] for t, (label, _) in TOPICS.items()})
         return (block("lb-states", [e["name"] for e in directory.DIRECTORY.values()]) + block("lb-depts", depts)
-                + block("lb-topics", {t: [label, list(TIPS[t])] for t, (label, _) in TOPICS.items()}))
+                + block("lb-topics", topics))
+
+    WRITER_PAIR = (("en", "file-a-complaint/"), ("es", writer_es.WRITER_PATH), ("x-default", "file-a-complaint/"))
 
     def file_page(self):
         cur = "file-a-complaint/"
@@ -3765,7 +3783,9 @@ class Site:
         body = [
             '<section class="head"><p class="kicker">Free · works for any state</p><h1>File a complaint about an insurance company</h1>'
             '<p class="lead">Every state has an insurance department that takes complaints about claims. Filing costs nothing. '
-            "The department forwards your complaint to the company and reviews its response.</p></section>",
+            "The department forwards your complaint to the company and reviews its response.</p>"
+            + ("" if self.preview else f'<p class="cta"><a class="btn" href="{self.rel(cur, writer_es.WRITER_PATH)}" hreflang="es" lang="es" '
+                                       'data-carry>Esta página en español</a></p>') + "</section>",
             '<section class="sec"><h2>Three steps</h2>' + STEPS + "</section>",
             '<section class="sec" id="write"><h2>Write your summary</h2><p class="sub">Answer what you can. The summary updates as you type. '
             "You can change its wording, copy it or print it.</p>"
@@ -3780,7 +3800,44 @@ class Site:
                 body.insert(-1, lead_to.replace('<section class="sec">', f'<section class="sec" data-state="{esc(st["name"])}">', 1))
         self.emit(cur, "File a complaint about an insurance company",
                   "A free builder that turns your claim details into a short complaint summary for your state insurance department, plus where to file.",
-                  "\n".join(body), [("File a complaint", cur)], scripts=("writer.js",), quiet=True)
+                  "\n".join(body), [("File a complaint", cur)], scripts=("writer.js",), quiet=True, alt=self.WRITER_PAIR)
+
+    def queja_page(self):
+        """The complaint writer in Spanish. The same form and the same script as the English page; the summary comes
+        out in Spanish or, if the reader asks, in English. Like the English one it loads no counter and no advertising."""
+        cur = writer_es.WRITER_PATH
+        steps = '<ol class="steps">' + "".join(f"<li><span>{esc(x)}</span></li>" for x in writer_es.PASOS) + "</ol>"
+        where = "".join(
+            f'<li><b>{esc(st["name"])}:</b> <a href="{self.rel(cur, self.p_guia(st))}">la guía en español de este sitio</a> explica cómo '
+            f'presentarla ante el {esc(st["es"]["regulator"])}, paso a paso.</li>' for st in self.states if self.p_guia(st))
+        where += ("<li><b>Los demás estados:</b> elija su estado en el formulario de arriba y verá la página de quejas de su "
+                  "departamento de seguros. " + self.a(cur, "states/", "La página de cada estado")
+                  + ' <span lang="es">(en inglés)</span> tiene también sus teléfonos.</li>')
+        body = [
+            '<section class="head"><p class="kicker">Gratis · sirve para cualquier estado</p>'
+            "<h1>Presente una queja contra una compañía de seguros</h1>"
+            '<p class="lead">Cada estado tiene un departamento de seguros que recibe quejas sobre reclamaciones. Presentar una queja '
+            "no cuesta nada. El departamento envía su queja a la compañía y revisa la respuesta.</p>"
+            f'<p class="cta"><a class="btn" href="{self.rel(cur, "file-a-complaint/")}" hreflang="en" lang="en" data-carry>This page in English</a></p>'
+            "</section>",
+            '<section class="sec"><h2>Tres pasos</h2>' + steps + "</section>",
+            '<section class="sec" id="write"><h2>Escriba su resumen</h2><p class="sub">Conteste lo que pueda. El resumen cambia mientras '
+            "usted escribe. Puede cambiar el texto, copiarlo o imprimirlo.</p>"
+            + writer_es.FORMULARIO + self.writer_data(cur, "es") + "</section>",
+        ]
+        for st in self.states:      # a state with a claim deadline check: the way to it shows only while that state is chosen
+            to = self.p_deadline(st)
+            if to and st.get("es"):
+                body.append(
+                    f'<section class="sec" data-state="{esc(st["name"])}"><h2>{esc(st["name"])}: ¿ya pasó un plazo de la reclamación?</h2>'
+                    f'<p class="sub">{esc(self.plazos(st))} La revisión de plazos calcula cada fecha a partir de las suyas.</p>'
+                    f'<div class="cta"><a class="btn solid" href="{self.rel(cur, to)}" hreflang="en">Revisar un plazo de {esc(st["name"])} '
+                    "(página en inglés)</a></div></section>")
+        body.append(f'<section class="sec"><h2>Dónde presentar la queja</h2><div class="prose"><ul>{where}</ul></div></section>')
+        self.emit(cur, "Presentar una queja contra una compañía de seguros",
+                  "Herramienta gratis en español: conteste unas preguntas y obtenga el resumen de su queja para el departamento de "
+                  "seguros de su estado, en español o en inglés.",
+                  "\n".join(body), [("Presentar una queja", cur)], scripts=("writer.js",), quiet=True, lang="es", alt=self.WRITER_PAIR)
 
     def apart_text(self):
         """Why one state's leading figure cannot be set against another's: each state records its own thing."""
@@ -4234,6 +4291,8 @@ class Site:
                 self.directory_page(e)
         self.states_page()
         self.file_page()
+        if not self.preview:
+            self.queja_page()
         self.method_page()
         self.words_page()
         self.data_page()

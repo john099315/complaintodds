@@ -814,7 +814,7 @@ class SearchFixTests(Small):
         self.assertIn("The problem named most often was a delayed claim, in 30 complaints (50%).", page)
         self.assertIn('<a href="../../../texas/auto-insurance/rankings/">ranks 8th, counting from the highest</a>', raw)
         self.assertIn('<a href="../../../texas/auto-insurance/problems/claim-delay/">a delayed claim</a>', raw)
-        self.assertIn("2 groups had at least 20 complaints against this company.", page)
+        self.assertIn("2 groups had at least 20 complaints against this company, the largest first. One complaint can fall in", page)
         steps = raw.split("<h2>File a complaint about this company</h2>")[1].split("</ol>")[0]
         self.assertEqual(steps.count("<li>"), 3)
         self.assertIn("file-a-complaint/#c=Acme+County+Mutual+Insurance+Company&amp;s=Texas", steps)
@@ -922,7 +922,7 @@ class SearchFixTests(Small):
 ANTHEM_PAGE = "connecticut/health-insurance/anthem-health-plans-inc/index.html"
 ACME_PAGE = "texas/auto-insurance/acme-county-mutual-insurance-company/index.html"
 # The two pages where people type about their own claim. They load no visit counter and no advertising code.
-QUIET_PAGES = ("file-a-complaint/index.html", "texas/claim-deadline-check/index.html")
+QUIET_PAGES = ("file-a-complaint/index.html", "presentar-una-queja/index.html", "texas/claim-deadline-check/index.html")
 TEST_ADS = "ca-pub-1234567890123456"
 ADS_TAG = ('<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={}" '
            'crossorigin="anonymous"></script>')
@@ -2100,7 +2100,8 @@ class SpanishGuideTests(Small):
         self.assertIn('hreflang="es" lang="es">en español</a>', self.pages["index.html"])
         self.assertIn('hreflang="es" lang="es">en español</a>', self.pages["data/index.html"])
         # no other page claims a second language
-        self.assertEqual(len([p for p, page in self.pages.items() if p.endswith(".html") and 'rel="alternate"' in page]), 4)
+        # two guides in each language, and the complaint writer in each language
+        self.assertEqual(len([p for p, page in self.pages.items() if p.endswith(".html") and 'rel="alternate"' in page]), 6)
         check_links(self, self.pages)
         css = (Path(__file__).resolve().parent.parent / "assets" / "site.css").read_text()
         self.assertIn(".guide~.sec .words{grid-template-columns:1fr 1fr", css)      # on paper the word list takes two columns
@@ -2716,9 +2717,15 @@ class LikeYoursTests(Small):
         self.assertIn("It depends on what went wrong: 69% for a delayed claim, 8% for a denied claim. And on who filed: 38% for "
                       "policyholders, 71% for third parties, claiming against someone else's insurer. Say what happened to see the "
                       "complaints that match yours.", said)
-        self.assertIn("Every complaint against this company This company 50% of 80 complaints ended with the claim settled, more "
-                      "money paid or due, or both. All auto insurers in Texas 42% of 120 complaints.", said)
-        self.assertIn("These complaints are already closed. How they ended does not predict how yours will.", said)
+        # this company's own figure is the large one; every insurer together is context under it
+        self.assertIn('<p class="fig like-big">50<small>%</small></p><div class="like-main"><p class="like-said">of the 80 complaints '
+                      "against this company ended with the claim settled, more money paid or due, or both.</p>", block)
+        self.assertIn('<ul class="like-ctx"><li><span class="like-name">All auto insurers in Texas</span><b>42%</b>'
+                      '<span class="like-of">of 120 complaints.</span></li></ul>', block)
+        self.assertIn('<p class="like-parts">This company: more money paid or due 25%, claim settled 25%. Some complaints had both.</p>', block)
+        self.assertLess(block.index('class="fig like-big"'), block.index('class="like-ctx"'))
+        self.assertIn("These complaints are already closed. How they ended does not predict how yours will. How these numbers are counted.", said)
+        self.assertIn('<a href="../../../method/">How these numbers are counted</a>', block)
         self.assertNotIn('id="like-write"', self.page)                   # the button under the card carries the answers
         self.assertIn("Choosing needs JavaScript. The tables below give the same figures.", block)
         self.assertRegex(self.page, r'<script src="\.\./\.\./\.\./assets/like\.js\?v=[0-9a-f]{8}" defer></script>')
@@ -2749,7 +2756,7 @@ class LikeYoursTests(Small):
         # where the line has a ranking, a fourth card gives the company's place in it and leads there
         ranked = built()[ACME_PAGE].split('<section class="head">')[1].split("</section>")[0]
         self.assertEqual(ranked.count('class="tile"'), 4)
-        self.assertIn("Rank by the share above 8th of 12 Counting from the highest, among insurers with at least 2 complaints. "
+        self.assertIn("Rank by its overall share 8th of 12 Counting from the highest, among insurers with at least 2 complaints. "
                       "See the ranking.", text("<body>" + ranked))
         self.assertIn('<a href="../../../texas/auto-insurance/rankings/">See the ranking</a>', ranked)
         # Connecticut leads with money recovered, so its first card is the typical recovery
@@ -2790,6 +2797,58 @@ class LikeYoursTests(Small):
         self.assertEqual(third_denial["phrase"], "ended with the claim settled, more money paid or due, or both")
         self.assertEqual((third["own"], third["ownWider"]), ([28, True, 71.43], None))
         self.assertEqual(third["to"], "w/#c=Acme&s=Texas&r=third")
+
+    @unittest.skipUnless(NODE, "needs Node to run the page's script")
+    def test_the_chosen_figure_is_the_large_one_and_the_rest_is_context_under_it(self):
+        program = ("require(data.file); const L = globalThis.ComplaintsLike, D = data.D;"
+                   "const out = data.asks.map(([t, s]) => L.view(D, t, s));"
+                   "out.push(L.view(Object.assign({}, D, {min: 60}), 'claim-delay', ''));"
+                   "process.stdout.write(JSON.stringify(out));")
+        asks = [["", ""], ["claim-delay", ""], ["claim-delay", "Policyholders"], ["claim-denied", THIRD]]
+        every, delay, own_delay, third_denial, none = run_node(program, {"file": str(ASSETS_DIR / "like.js"), "D": self.data(), "asks": asks})
+        phrase = "ended with the claim settled, more money paid or due, or both."
+        # nothing chosen: the company's share of all its complaints, with every insurer under it. The same words the page arrives with.
+        self.assertEqual((every["title"], every["big"], every["said"], every["why"], every["few"]),
+                         ("Every complaint against this company", "50%", "of the 80 complaints against this company " + phrase, "", ""))
+        self.assertEqual(every["rows"], [{"name": "All auto insurers in Texas", "share": "42%", "text": "of 120 complaints."}])
+        self.assertEqual(every["parts"], "This company: more money paid or due 25%, claim settled 25%. Some complaints had both.")
+        self.assertIn(f'<p class="like-said">{every["said"]}</p>', self.page)
+        self.assertIn(f'<p class="like-parts">{every["parts"]}</p>', self.page)
+        # a problem chosen: its share is the large figure, and the overall share drops to a line of context
+        self.assertEqual((delay["big"], delay["said"]), ("69%", "of the 55 complaints like this against this company " + phrase))
+        self.assertEqual(delay["rows"], [{"name": "All auto insurers in Texas", "share": "51%", "text": "of 95 complaints like this."},
+                                         {"name": "This company, every complaint", "share": "50%", "text": "of 80 complaints."}])
+        self.assertEqual(round(delay["bar"]["ref"], 2), 50.53)                          # the dashed line: every insurer, same kind of complaint
+        # thirty complaints: the figure stands, marked as a small sample with how far one complaint moves it
+        self.assertEqual((own_delay["big"], own_delay["few"]),
+                         ("60%", "Small sample: each complaint moves this figure by about 3 points."))
+        # three complaints match both answers: no share for them. The company's figure for the problem alone takes the place, and says so
+        self.assertEqual(third_denial["why"], "Only 3 complaints like this named this company. That is too few for a percentage. "
+                                              "The figure here is for the same problem from anyone who filed.")
+        self.assertEqual((third_denial["big"], third_denial["said"]), ("8%", "of the 25 complaints about this against this company " + phrase))
+        self.assertEqual(third_denial["rows"][0], {"name": "All auto insurers in Texas", "share": "",
+                                                   "text": "Only 3 complaints like this in the state's records. That is too few for a percentage."})
+        self.assertEqual(third_denial["rows"][1]["name"], "All auto insurers in Texas, anyone who filed")
+        self.assertEqual(third_denial["rows"][-1], {"name": "This company, every complaint", "share": "50%", "text": "of 80 complaints."})
+        # too few even for that: no large figure at all, only the reason and the context
+        self.assertEqual((none["big"], none["said"], none["bar"]), ("", "", None))
+        self.assertEqual(none["why"], "Only 55 complaints like this named this company. That is too few for a percentage.")
+        self.assertEqual(none["rows"][0], {"name": "All auto insurers in Texas", "share": "51%", "text": "of 95 complaints like this " + phrase})
+        # the large figure is larger than any card's figure on the page, at every width
+        css = (ASSETS_DIR / "site.css").read_text(encoding="utf-8")
+        big = [int(x) for x in re.findall(r"\.like-big\{font-size:(?:clamp\()?(\d+)px", css)]
+        cards = [int(x) for x in re.findall(r"\.figs \.v(?:\.words)?\{font-size:(\d+)px", css)]
+        self.assertTrue(big and cards and min(big) >= 2 * max(cards), (big, cards))
+        self.assertIn('<h2 class="figs-cap">All 80 complaints against this company</h2><div class="tiles figs">', self.page)
+
+    def test_an_insurers_problems_are_listed_largest_first(self):
+        rows = self.rows() + [tx_row(80000 + i, 12, "Gamma Lloyds", "Claim Settled", reason="Denial Of Claim") for i in range(40)] \
+                           + [tx_row(81000 + i, 12, "Gamma Lloyds", "Claim Settled") for i in range(25)]
+        pages = Site([texas.build(rows), connecticut.build(bigger_connecticut())], date(2026, 12, 27)).build()
+        own = text("<body>" + pages["texas/auto-insurance/gamma-lloyds/index.html"].split("<h2>By problem and type of claim</h2>")[1].split("</table>")[0])
+        self.assertLess(own.index("Denied claims 40"), own.index("Claim delays 25"))        # its own order: the larger first
+        line = text("<body>" + pages["texas/auto-insurance/index.html"].split("By problem and type of claim")[1].split("</table>")[0])
+        self.assertLess(line.index("Claim delays"), line.index("Denied claims"))            # the line keeps its fixed order
 
     @unittest.skipUnless(NODE, "needs Node to run the page's script")
     def test_a_problem_about_the_policy_is_led_by_the_outcome_that_fits_it(self):
@@ -2924,6 +2983,38 @@ class InsurerSearchTests(Small):
         self.assertEqual(got["statefarm"][1][0][1], "State Farm Mutual Automobile Insurance Company")
         self.assertEqual(got["state farm mutual"][1][0][1], "State Farm Mutual Automobile Insurance Company")
 
+    @unittest.skipUnless(NODE, "needs Node to run the page's script")
+    def test_choosing_an_insurer_with_several_companies_lists_those_companies(self):
+        fam = ["Progressive", "progressive", 8]
+        D = {"states": [{"name": "Texas", "slug": "texas", "families": [["Progressive", "progressive", 8, 6054]], "lines": [
+            {"name": "Auto insurance", "slug": "auto-insurance", "adj": "auto", "companies": [
+                ["United Financial Casualty Company", "united-financial-casualty-company", 50, {}, None, None, [], [], fam],
+                ["Progressive County Mutual Insurance Company", "progressive-county-mutual-insurance-company", 5568, {}, None, None, [], [], fam],
+                ["State Farm Mutual Automobile Insurance Company", "state-farm-mutual", 4000, {}, None, None, [], [], ["State Farm", "state-farm", 5]]]},
+            {"name": "Home insurance", "slug": "home-insurance", "adj": "home", "companies": [
+                ["ASI Lloyds", "asi-lloyds", 387, {}, None, None, [], [], fam],
+                ["Acme Lloyds", "acme-lloyds", 900, {}, None, None, [], [], None]]}]},
+            {"name": "Connecticut", "slug": "connecticut", "families": [["Progressive", "progressive", 2, 400]], "lines": [
+                {"name": "Auto insurance", "slug": "auto-insurance", "adj": "auto", "companies": [
+                    ["Progressive Direct Insurance Company", "progressive-direct", 300, {}, None, None, [], [], ["Progressive", "progressive", 2]]]}]}]}
+        program = ("require(data.file); const S = globalThis.InsurerSearch, index = S.build(data.D, []);"
+                   "const fams = index.filter(e => e.kind === 'family');"
+                   "process.stdout.write(JSON.stringify(fams.map(f => [f.state.name, S.members(index, f).map(e => [e.co[0], e.line.name, e.n])])));")
+        got = run_node(program, {"file": str(ASSETS_DIR / "search.js"), "D": D})
+        # the insurer's own companies in that state, across types of insurance, the most complained-about first; no one else's
+        self.assertEqual(got, [["Texas", [["Progressive County Mutual Insurance Company", "Auto insurance", 5568], ["ASI Lloyds", "Home insurance", 387],
+                                          ["United Financial Casualty Company", "Auto insurance", 50]]],
+                               ["Connecticut", [["Progressive Direct Insurance Company", "Auto insurance", 300]]]])
+        script = (ASSETS_DIR / "search.js").read_text(encoding="utf-8")
+        for piece in ('else if (e.kind === "family") { box.value = e.label; family(e); count("lookup", { state: e.state.name, line: e.kind }); }',
+                      '" sells insurance in " + s.name + " through " + e.count + " companies, and the state files each complaint under the '
+                      'company that wrote the policy. " + D.exact',
+                      '" companies in " + s.name + " with a page here. Choose yours:"',
+                      'b.addEventListener("click", function () { box.value = x.label; show(x); });',
+                      '" too few complaints for a page of "',
+                      'button("See all " + e.count + " " + e.label + " companies together", e.path, true)'):
+            self.assertIn(piece, script)
+
     def test_what_is_typed_is_never_counted_or_sent(self):
         script = (ASSETS_DIR / "search.js").read_text(encoding="utf-8")
         for call in re.findall(r"count\((.*?)\);", script):
@@ -3057,6 +3148,143 @@ class ComplaintWriterTests(Small):
             self.assertEqual(re.findall(r'<link[^>]* href="(https?:)?//[^"]+"[^>]*rel="(?:stylesheet|preload)"', page), [], path)
         self.assertIn("googletagmanager", self.pages["index.html"])     # the rest of the site still counts visits
         self.assertIn("adsbygoogle", self.pages[ACME_PAGE])
+
+
+class SpanishWriterTests(Small):
+    """The complaint writer in Spanish: the same form and script as the English page, its own words in Spanish, and a
+    summary that comes out in Spanish or in English."""
+
+    PAGE = "presentar-una-queja/index.html"
+
+    def setUp(self):
+        super().setUp()
+        self.pages = built(ads=TEST_ADS, tag="GTM-TEST123")          # the counter and the ads switched on, as on the live site
+        self.page = self.pages[self.PAGE]
+
+    def test_the_page_is_in_spanish_is_paired_with_the_english_one_and_reports_to_no_one(self):
+        self.assertIn('<html lang="es">', self.page)
+        self.assertIn("<h1>Presente una queja contra una compañía de seguros</h1>", self.page)
+        pair = ['<link rel="alternate" hreflang="en" href="https://complaintodds.com/file-a-complaint/">',
+                '<link rel="alternate" hreflang="es" href="https://complaintodds.com/presentar-una-queja/">',
+                '<link rel="alternate" hreflang="x-default" href="https://complaintodds.com/file-a-complaint/">']
+        english = self.pages["file-a-complaint/index.html"]
+        for page in (self.page, english):
+            self.assertEqual(re.findall(r'<link rel="alternate" hreflang="[^>]+>', page), pair)
+        # each page leads to the other, and the link keeps the answers the address carries
+        self.assertIn('<a class="btn" href="../presentar-una-queja/" hreflang="es" lang="es" data-carry>Esta página en español</a>', english)
+        self.assertIn('<a class="btn" href="../file-a-complaint/" hreflang="en" lang="en" data-carry>This page in English</a>', self.page)
+        self.assertIn('a.setAttribute("href", a.getAttribute("href").split("#")[0] + root.location.hash)',
+                      (ASSETS_DIR / "writer.js").read_text(encoding="utf-8"))
+        for word in ("googletagmanager", "gtag(", "adsbygoogle", "googlesyndication"):
+            self.assertNotIn(word, self.page)
+        self.assertRegex(self.page, r'<script src="\.\./assets/writer\.js\?v=[0-9a-f]{8}" defer></script>')
+        self.assertIn("presentar-una-queja/", self.pages["sitemap.xml"])
+        # the Spanish guides send readers to it, and no longer say the tool is in English
+        guia = self.pages["texas/queja-de-seguros/index.html"]
+        self.assertIn('<a href="../../presentar-una-queja/">herramienta en español que arma el resumen con sus respuestas</a>.', guia)
+        self.assertNotIn("está en inglés", guia.split("herramienta en español")[1][:120])
+        # in a preview, which has no pages of its own to lead to, there is no Spanish page
+        self.assertNotIn(self.PAGE, built(preview=True))
+
+    def test_the_form_has_every_box_of_the_english_one_and_says_what_the_law_asks_it_to_say(self):
+        from odds import es as words
+        from odds.render import BUILDER
+        ids = lambda markup: re.findall(r' id="([^"]+)"', markup)         # noqa: E731
+        self.assertEqual([i for i in ids(words.FORMULARIO) if i != "lb-lang"], ids(BUILDER))     # the same boxes, in the same order
+        self.assertEqual(sorted(re.findall(r' for="([^"]+)"', words.FORMULARIO)),
+                         sorted(re.findall(r' for="([^"]+)"', BUILDER) + ["lb-lang"]))            # and every one has its label
+        self.assertIn('<label for="lb-lang">Idioma del resumen</label><select id="lb-lang"><option value="es">Español</option>'
+                      '<option value="en">Inglés</option></select>', self.page)
+        self.assertIn("Lo que usted escribe con sus propias palabras queda tal como lo escribió.", self.page)
+        said = text("<body>" + self.page.split('<div class="card" id="builder">')[1])
+        self.assertIn("Nada de lo que usted escribe aquí se envía a ningún lado.", said)
+        self.assertIn("No es asesoría legal y no sustituye el consejo de un abogado.", said)
+        self.assertIn('<span lang="en">It is not legal advice and is not a substitute for the advice of an attorney.</span>', self.page)
+        self.assertNotIn("abogado" + " recomendado", said)
+        # the way to the Texas deadline check shows only while Texas is chosen, and says the check is in English
+        self.assertIn('<section class="sec" data-state="Texas"><h2>Texas: ¿ya pasó un plazo de la reclamación?</h2>', self.page)
+        self.assertIn('hreflang="en">Revisar un plazo de Texas (página en inglés)</a>', self.page)
+
+    def test_every_problem_has_a_spanish_name_and_the_four_the_form_asks_about_have_their_points(self):
+        from odds import es as words
+        self.assertEqual(set(words.TEMAS), set(config.TOPICS))
+        self.assertEqual(set(words.CONSEJOS), {"claim-delay", "claim-handling", "lowball-offer", "claim-denied"})
+        topics = json.loads(re.search(r'<script id="lb-topics" type="application/json">(.*?)</script>', self.page, re.S).group(1))
+        self.assertEqual(set(topics), set(config.TOPICS))
+        self.assertEqual(topics["total-loss"], ["Pérdida total del vehículo", [], "Total loss"])
+        self.assertEqual(topics["claim-delay"][0], "Demora en la reclamación")
+        self.assertEqual(len(topics["claim-delay"][1]), 3)
+        for tips_ in words.CONSEJOS.values():                     # each list opens with the claim number, as the English ones do
+            self.assertTrue(tips_[0].startswith("El número de reclamación y"), tips_[0])
+        english = json.loads(re.search(r'<script id="lb-topics" type="application/json">(.*?)</script>',
+                                       self.pages["file-a-complaint/index.html"], re.S).group(1))
+        self.assertEqual(english["total-loss"][0], "Total loss")                # the English page is as it was
+        self.assertEqual(len(english["total-loss"]), 2)
+
+    @unittest.skipUnless(NODE, "needs Node to run the page's script")
+    def test_the_summary_is_written_in_spanish_and_what_was_typed_is_left_alone(self):
+        f = {"state": "Texas", "insurer": "Acme Lloyds", "claim": "A-1", "role": "third", "dol": "2026-03-05", "reported": "2026-11-15",
+             "delay": True, "noresp": True, "low": True, "offer": "4500", "mine": "7200", "deny": True, "about": "Pérdida total del vehículo",
+             "details": "The adjuster never came.", "name": "María Torres", "contact": "512-555-0100"}
+        program = ("require(data.file); const W = globalThis.ComplaintWriter;"
+                   "process.stdout.write(JSON.stringify([W.buildSummary(data.f, '2026-12-30', 'es'), W.buildSummary({state: 'Texas'}, '2026-12-30', 'es'),"
+                   " W.blanks(W.buildSummary({state: 'Texas'}, '2026-12-30', 'es'), 'es'), W.blanks(W.buildSummary({state: 'Texas'}, '2026-12-30', 'es')),"
+                   " W.blanks(W.buildSummary({state: 'Texas'}, '2026-12-30'), 'es'), W.checklist({delay: true, low: true, role: 'third'}, data.T, 'es'),"
+                   " W.checklist({topic: 'total-loss'}, data.T, 'es'), W.buildSummary(data.f, '2026-12-30') === W.buildSummary(data.f, '2026-12-30', 'en'),"
+                   " W.longDate('2026-03-05', 'es'), W.longDate('2026-03-05'), W.money('1200 dólares'), W.LANGUAGES]));")
+        topics = json.loads(re.search(r'<script id="lb-topics" type="application/json">(.*?)</script>', self.page, re.S).group(1))
+        full, blank, left, left_en, left_from_en, have, general, same, fecha_, date_, dolares, langs = run_node(
+            program, {"file": str(ASSETS_DIR / "writer.js"), "f": f, "T": topics})
+        self.assertEqual(full.split("\n"), [
+            "RESUMEN DE LA QUEJA", "",
+            "Compañía de seguros: Acme Lloyds",
+            "Número de reclamación: A-1",
+            "Fecha de la pérdida o del servicio: 5 de marzo de 2026",
+            "Fecha en que reporté la reclamación: 15 de noviembre de 2026",
+            "De qué trata la reclamación: Pérdida total del vehículo",
+            "No soy cliente de esta compañía. Asegura al otro conductor, y mi reclamación es contra esa póliza.",
+            "", "QUÉ PASÓ",
+            "Al 30 de diciembre de 2026, 45 días después de que reporté la reclamación, la compañía no la ha resuelto.",
+            "La compañía no ha respondido a mis llamadas ni a mis mensajes.",
+            "La oferta de la compañía es menor que mi pérdida documentada. Su oferta: $4,500. Mi cantidad documentada: $7,200. "
+            "La diferencia es de $2,700.",
+            "La compañía negó la reclamación. No estoy de acuerdo con la razón que dio.",
+            "The adjuster never came.",                                   # typed by the person: never translated
+            "", "QUÉ PIDO",
+            "Una decisión por escrito sobre mi reclamación y una fecha de pago.",
+            "Una explicación por escrito de cómo se calculó la oferta, y una oferta corregida.",
+            "Una explicación por escrito de la negación, que cite el texto de la póliza en que se basó la compañía.",
+            "", "Pido al Departamento que envíe esta queja a Acme Lloyds, que exija una respuesta por escrito y que revise si la "
+            "reclamación se manejó conforme a la ley de seguros de Texas y a la póliza.", "",
+            "María Torres", "512-555-0100"])
+        for gap in ("[compañía de seguros]", "[número de reclamación]", "[Diga qué salió mal, con fechas.]", "[Diga qué resolvería esto.]", "[su nombre]"):
+            self.assertIn(gap, blank)
+        names = ["la compañía de seguros", "el número de reclamación", "qué salió mal", "qué quiere que haga la compañía", "su nombre"]
+        self.assertEqual(left, names)
+        self.assertEqual(left_from_en, names)                             # an English summary's gaps are named in Spanish on the Spanish page
+        self.assertEqual(left_en, ["the insurance company", "the claim number", "what went wrong", "what you want the company to do", "your name"])
+        self.assertEqual(have, ["El número de reclamación y la fecha en que se hizo la reclamación.",
+                                "Cada fecha en que usted pidió una respuesta, y qué le dijeron.", "Qué sigue sin pagarse o sin decidirse.",
+                                "La cantidad que ofreció la compañía y la cantidad que usted pidió.",
+                                "En qué se basa su cifra, por ejemplo presupuestos de reparación, recibos o precios de cosas parecidas.",
+                                "El nombre de la persona a quien asegura la compañía, y su número de póliza o de reclamación si usted lo tiene."])
+        self.assertEqual(len(general), 3)                                 # a problem with no points of its own in Spanish: the general ones
+        self.assertTrue(general[0].startswith("El número de reclamación y el nombre completo de la compañía"))
+        self.assertTrue(same)                                             # English stays the default, word for word
+        self.assertEqual((fecha_, date_, dolares, langs), ("5 de marzo de 2026", "March 5, 2026", "$1,200", ["en", "es"]))
+
+    def test_the_page_speaks_spanish_while_it_works(self):
+        script = (ASSETS_DIR / "writer.js").read_text(encoding="utf-8")
+        for piece in ('var PAGE = doc.documentElement.lang === "es" ? "es" : "en", U = SAYS[PAGE];',
+                      'function sumLang() { return lbLang && WORDS[lbLang.value] ? lbLang.value : PAGE; }',
+                      'out.setAttribute("lang", lang);', 'kept: "Borrador guardado en este dispositivo."',
+                      'copiedSay: "Resumen copiado."', 'toFill: "Falta llenar: "', "checklist(f, TOPICS, PAGE)",
+                      '"la página de quejas del Departamento de Seguros de Texas, en español"',
+                      'id === "lb-lang" ? PAGE : ""'):
+            self.assertIn(piece, script)
+        en, es_ = script.split("    en: {")[2].split("    es: {")[0], script.split("    es: {")[2]
+        keys = lambda block: set(re.findall(r"(?:^|[{,]\s*)([a-zA-Z]+): ", block))     # noqa: E731
+        self.assertEqual(keys(en) - {"function"}, keys(es_.split("\n  };")[0]) - {"function"})      # every message exists in both languages
 
 
 class DeadlineSummaryTests(Small):
@@ -3259,7 +3487,8 @@ class AccessibilityTests(Small):
         self.assertIn('<div id="like-out" aria-live="polite">', self.pages[ACME_PAGE])
         self.assertIn('<div id="dl-out" aria-live="polite">', self.pages["texas/claim-deadline-check/index.html"])
         script = (ASSETS_DIR / "writer.js").read_text(encoding="utf-8")
-        self.assertIn('say(ok ? "Summary copied." + (left.length ? " Still blank in it: " + left.join(", ") + "." : "")', script)
+        self.assertIn('say(ok ? U.copiedSay + (left.length ? U.stillBlank + left.join(", ") + "." : "") : U.copyFailSay);', script)
+        self.assertIn('copiedSay: "Summary copied.", stillBlank: " Still blank in it: "', script)
         search = (ASSETS_DIR / "search.js").read_text(encoding="utf-8")
         for piece in ('box.setAttribute("aria-expanded", "true")', 'box.setAttribute("aria-activedescendant", list.children[i].id)',
                       'li.setAttribute("role", "option")', 'ev.key === "ArrowDown"', 'ev.key === "Escape"'):
@@ -3320,7 +3549,11 @@ class TrustPagesTests(Small):
         self.assertIn("@media (min-width:641px){td.fold,.showall{display:none}}", css)       # none of it on a wide screen
         script = (ASSETS_DIR / "app.js").read_text(encoding="utf-8")
         self.assertIn('b.setAttribute("aria-expanded", open ? "true" : "false")', script)
-        self.assertIn('if (t.classList.contains("sortable") || body.rows.length <= 10) return;', script)
+        self.assertIn('if (t.classList.contains("sortable") || body.rows.length <= (cap ? cap + 1 : 10)) return;', script)
+        # an insurer's problems arrive largest first and ask for a short start: five rows, then "Show all"
+        self.assertIn('<table data-cap="5"><caption>', page.split("<h2>By problem and type of claim</h2>")[1].split("</table>")[0])
+        self.assertIn("table.capped.cap5:not(.all) tbody tr:nth-child(n+6){display:none}", phone.split("\n}")[0])
+        self.assertIn('if (cap) t.classList.add("cap" + cap);', script)
 
     def test_the_counted_actions_carry_a_name_and_never_what_was_typed_or_chosen(self):
         script = (ASSETS_DIR / "app.js").read_text(encoding="utf-8")
@@ -3377,12 +3610,16 @@ class SecondReviewTests(Small):
         self.assertEqual(rows.count('<td class="num few" data-l="Complaints" data-v="30">30</td>'), 2)
         self.assertNotIn("Small sample", text("<body>" + page.split('id="like-out"')[1].split("</div></div>")[0]))
         beta = self.pages["texas/auto-insurance/beta-lloyds/index.html"]                    # 20 complaints
-        self.assertIn("of 20 complaints ended with the claim settled, more money paid or due, or both. Small sample: each complaint "
-                      "moves this figure by about 5 points.", text(beta))
+        self.assertIn('<div class="like-top few"><p class="fig like-big">', beta)       # the large figure itself is marked
+        self.assertIn("of the 20 complaints against this company ended with the claim settled, more money paid or due, or both. "
+                      "Small sample: each complaint moves this figure by about 5 points.", text(beta))
         css = (ASSETS_DIR / "site.css").read_text(encoding="utf-8")
         self.assertIn('td.few::after{content:"small sample"', css)
-        self.assertIn('" Small sample: each complaint moves this figure by about " + Math.floor(100 / side.n + 0.5) + " points."',
+        self.assertIn('"Small sample: each complaint moves this figure by about " + Math.floor(100 / n + 0.5) + " points."',
                       (ASSETS_DIR / "like.js").read_text(encoding="utf-8"))
+        # on a phone the mark goes under the count on a line of its own, so the row cannot cut it off
+        self.assertIn('td.name + td.few[data-l="Complaints"]::after{content:" complaints\\A small sample";white-space:pre;', css)
+        self.assertIn('.like-top.few .like-big::after{content:"small sample"', css)
         data = json.loads(re.search(r'<script id="like-data" type="application/json">(.*?)</script>', page, re.S).group(1))
         self.assertEqual(data["small"], 50)
         look = json.loads(re.search(r'<script id="lookup-data" type="application/json">(.*?)</script>', self.home, re.S).group(1))
@@ -3424,7 +3661,8 @@ class SecondReviewTests(Small):
         self.assertIn('<section class="sec" data-state="Texas"><h2>Texas: is the claim past a deadline?</h2>', page)
         script = (ASSETS_DIR / "writer.js").read_text(encoding="utf-8")
         for piece in ('sec.hidden = sec.getAttribute("data-state") !== f.state;', "box.hidden = !f.low;",
-                      'if (opened) say("Your saved draft was opened.");', '"Still to fill in: " + left.join(", ") + "."'):
+                      "if (opened) say(U.opened);", 'opened: "Your saved draft was opened.", toFill: "Still to fill in: "',
+                      'U.toFill + left.join(", ") + "."'):
             self.assertIn(piece, script)
         css = (ASSETS_DIR / "site.css").read_text(encoding="utf-8")
         self.assertIn("@media (min-width:1040px){\n#builder{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)", css)

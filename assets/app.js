@@ -110,11 +110,12 @@
       });
       cell.appendChild(b); r.appendChild(cell);
     });
-    if (t.classList.contains("sortable") || body.rows.length <= 10) return;      /* a ranking keeps every row: people look for one name */
+    var cap = +(t.dataset.cap || 0);      /* a list that arrives largest first may ask to start with its top few */
+    if (t.classList.contains("sortable") || body.rows.length <= (cap ? cap + 1 : 10)) return;      /* a ranking keeps every row: people look for one name */
     var box = el("p", "showall"), all = el("button", "btn", "Show all " + body.rows.length + " rows");
     all.type = "button";
     all.addEventListener("click", function () { t.classList.add("all"); box.hidden = true; });
-    t.classList.add("capped"); box.appendChild(all);
+    t.classList.add("capped"); if (cap) t.classList.add("cap" + cap); box.appendChild(all);
     var holder = t.parentNode; holder.parentNode.insertBefore(box, holder.nextSibling);
   });
 

@@ -28,6 +28,8 @@ so a bad download never replaces good pages.
 - `odds/texas_policies.py` — the Texas file of policy counts by company, matched to the complaint records to give
   confirmed complaints per 100,000 policies for auto and home insurers.
 - `odds/tips.py` — for each problem page, the few general points on what to put in a complaint about it.
+- `odds/es.py` — the complaint writer's words in Spanish: the form, the steps, each problem's name and the points to
+  have ready. The summary's Spanish sentences are in `assets/writer.js`.
 - `odds/render.py` — every page template. Besides the ledgers, each state gets three question pages:
   `does-a-complaint-work/`, `how-long-does-a-complaint-take/` and `what-happens-after-you-file/`.
 - `assets/` — the stylesheet and five scripts. `app.js` is on every page: the list of a page's parts, the state
@@ -232,6 +234,20 @@ has at least two groups big enough for a percentage. The buttons and the cards f
 overall share. A share that rests on fewer than `SMALL_SAMPLE` complaints (50) is marked small sample, in the picker,
 in the search result and in every table, with how far one complaint moves it.
 
+A third review (December 30, 2026) asked that the chosen result be the dominant number. So the picker now shows one
+large figure: this company's share for the complaints that match the answers (`ComplaintsLike.view` in `like.js`
+holds the wording, and `Site.like_block` builds the same shape for the page as it arrives). Under it, as context:
+every insurer for the same kind of complaint, and, once something is chosen, the company's share of all its
+complaints. When too few complaints match both answers, the large figure is the company's share for the problem
+alone and a line says so. When that is too few as well, there is no large figure. The cards below the buttons are
+headed "All N complaints against this company" and their numbers are set at less than half the size of the large
+figure; a test keeps that ratio. On an insurer's page the table of problems lists the largest first and a phone
+shows the first five, with "Show all" (`data-cap` on the table, read by `app.js`).
+
+On a phone the words "small sample" used to run off the edge of a table row. They now sit on a line of their own
+under the count. `crawl360`-style checks should look for text wider than its box, not only for a page that scrolls
+sideways: that is how this one was missed.
+
 ## The insurer search
 
 The home page has one search box in place of three menus. `search.js` matches what is typed against every insurer
@@ -252,6 +268,12 @@ headline figure once. In the list of matches an insurer with all its companies t
 company, and a line says the exact company name is on the policy or the adjuster's letter. Each state's tiles on
 the home page stand in their own group, under a heading that says what that state's figure measures.
 
+Choosing an insurer that sells through several companies no longer leaves the page. The result names the insurer and
+the state, says the state files each complaint under the company that wrote the policy, and lists that insurer's
+companies in the state (`InsurerSearch.members`), each with its type of insurance, its count and its leading share.
+Choosing one shows that company's figures. A button opens the page that adds them all up. When some of the companies
+have too few complaints for a page of their own, a line says how many.
+
 ## The complaint writer and the deadline check
 
 - `writer.js`: the date the claim was reported is always in the summary; dollar amounts are written one way and the
@@ -265,6 +287,23 @@ the home page stand in their own group, under a heading that says what that stat
   steps ("may have been late", never "was late"), and offers a calendar file for dates still to come.
 - These two pages are built with `quiet=True`: no visit counter and no advertising code. They are the pages where
   people type about their own claim. So nothing done inside them can be counted, by design.
+
+### The complaint writer in Spanish
+
+`presentar-una-queja/` is the same form and the same script in Spanish (`Site.queja_page`). Its words are in
+`odds/es.py`: the form (`FORMULARIO`, which must keep every id of `BUILDER`; a test compares them), the three steps,
+each problem's name (`TEMAS`) and the points to have ready for the four problems the form asks about (`CONSEJOS`).
+The summary's own sentences are in `writer.js`, in `WORDS`, beside the English ones, and what the page says while it
+works is in `SAYS`. A test checks that every message exists in both languages.
+
+- The summary comes out in Spanish, or in English if the reader chooses "Inglés". Only the fixed sentences change.
+  What the person typed is never translated, and the page says so.
+- The page is built `quiet` like the English one. The two are declared as a pair (`hreflang`), and the link from one
+  to the other keeps the answers the address carries after its `#`.
+- The notice says, in Spanish and in English, that the summary is not legal advice and is not a substitute for the
+  advice of an attorney. Keep both.
+- The Spanish was written for this site and has not been read by a native-speaking editor. Have one read `odds/es.py`
+  and the `es` blocks of `writer.js` before leaning on it in outreach.
 
 ## What is counted beyond page views
 
