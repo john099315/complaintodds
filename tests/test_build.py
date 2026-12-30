@@ -4,6 +4,8 @@ import hashlib
 import html
 import json
 import re
+import shutil
+import subprocess
 import sys
 import unittest
 from datetime import date
@@ -14,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import build                                          # noqa: E402
 from odds import config, connecticut, deadlines, directory, texas, texas_policies          # noqa: E402
 from odds.model import Tally, clean_name, name_forms, name_key, per_100k, slugify, unique_slugs, window_start   # noqa: E402
-from odds.render import (ABOUT, DEADLINE_NOTICE, PAID_LINK, Site, fit, gap, moved, moved_text, more_or_fewer, ordinal,    # noqa: E402
+from odds.render import (ABOUT, DEADLINE_NOTICE, PAID_LINK, RECOVER, Site, fit, gap, moved, moved_text, more_or_fewer, ordinal,    # noqa: E402
                          rate_text, up_or_down, year_change)
 from odds.shape import reviews                       # noqa: E402
 from odds.tips import TIPS, TIPS_BY_LINE, tips        # noqa: E402
@@ -2468,6 +2470,118 @@ class DatasetMarkupTests(Small):
         # the page itself says the same thing in words, so the markup claims nothing a reader cannot see
         for path, _ in found:
             self.assertIn('href="https://creativecommons.org/licenses/by/4.0/"', self.pages[path], path)
+
+
+class MendedAddressTests(Small):
+    """The not-found page sends a damaged address on to the page that was meant. On December 30, 2026 every "Page not
+    found" view in the visit counts was one real page with the tail of a Google Alerts link glued on with "&"."""
+
+    HOME = "https://complaintodds.com"
+    PAGE = "/texas/auto-insurance/progressive-county-mutual-insurance-company/"
+    ALERTS = "?utm_source=google_alerts&utm_medium=referral"
+
+    def test_only_the_not_found_page_carries_the_script_and_it_comes_before_anything_loads_or_counts(self):
+        for switches in ({}, {"tag": "GTM-TEST123"}, {"ads": TEST_ADS, "tag": "GTM-TEST123"}):
+            pages = built(**switches)
+            page = pages["404.html"]
+            self.assertEqual(page.count(f"<script>{RECOVER}</script>"), 1, switches)
+            head = page.split("</head>")[0]
+            at = head.index(RECOVER)
+            self.assertLess(head.index("</title>"), at)
+            later = ["<base ", '<link rel="preload"', '<link rel="stylesheet"']
+            later += ["window.dataLayer", "googletagmanager"] if switches.get("tag") else []
+            later += ["adsbygoogle"] if switches.get("ads") else []
+            for mark in later:
+                self.assertLess(at, head.index(mark), (mark, switches))
+            for other, html_ in pages.items():
+                if other != "404.html":
+                    self.assertNotIn("l.replace(", html_, other)
+                    self.assertNotIn("<template>", html_, other)
+        self.assertNotIn("l.replace(", "".join(built(preview=True).values()))            # the preview goes nowhere
+
+    def test_the_script_can_sit_in_a_page_and_names_no_address_but_this_site(self):
+        self.assertNotIn("</", RECOVER)                                  # nothing that would end the script early
+        self.assertNotIn("http", RECOVER)                                # it goes to l.origin, wherever it is served
+        self.assertIn("l.replace(l.origin+c+q+l.hash)", RECOVER)
+        self.assertIn(r"if(c===p||!/^\/(?:[a-z0-9._-]+\/)*[a-z0-9._-]*$/.test(c))return;", RECOVER)
+        self.assertLess(RECOVER.index("d.write('<template>')"), RECOVER.index("l.replace("))   # nothing runs on the way out
+
+    def mended(self, cases):
+        """Run the page's own script, as built, for each (path, query, fragment). Returns where each one is sent, or None."""
+        page = built(tag="GTM-TEST123")["404.html"]
+        script = re.search(r"</title>\n<script>(.*?)</script>", page, re.S).group(1)
+        self.assertEqual(script, RECOVER)
+        program = (
+            "const [script, cases] = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
+            "const out = cases.map(([pathname, search, hash]) => { let to = null, wrote = '';"
+            "new Function('location', 'document', script)({pathname, search, hash, origin: '" + self.HOME + "',"
+            " replace: u => { to = u; }}, {write: s => { wrote += s; }});"
+            "return [to, wrote]; });"
+            "process.stdout.write(JSON.stringify(out));")
+        done = subprocess.run(["node", "-e", program], input=json.dumps([script, cases]), capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        results = json.loads(done.stdout)
+        for (to, wrote), case in zip(results, cases):
+            self.assertEqual(wrote, "<template>" if to else "", case)   # the rest of the page is put out of action only when it goes
+        return [to for to, _ in results]
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node to run the page's script")
+    def test_damaged_addresses_go_to_the_page_that_was_meant(self):
+        home, page, alerts = self.HOME, self.PAGE, self.ALERTS
+        cases = [
+            # the two kinds seen in the visit counts
+            ((page + "&ct=ga&cd=CAEYACoUMTg0MjUyMjQ1MDA5NDc0MDUwNzcyGmM5NmJlNjFjNjg2N2Q1ZDI6Y29tOmVuOlVT&usg=AOvVaw0SB5ChwRj-RKEQsxwaL1Mk", "", ""),
+             home + page + alerts),
+            ((page + "&source=alertsmail&hl=en&gl=US&msgid=MTg0MjUyMjQ1MDA5NDc0MDUwNzc&s=AB2Xq4jspk7z9pOG1-Z2Y_In4_JQLkpjiJopSDQ", "", ""),
+             home + page + alerts),
+            ((page + "%26ct=ga%26cd=X", "", ""), home + page + alerts),
+            ((page + "%26ct%3Dga%26cd%3DX", "", ""), home + page),
+            # any other tail: cut, with no claim about where the visit came from
+            (("/texas/2026/&utm_source=newsletter", "", ""), home + "/texas/2026/"),
+            (("/texas/2026/&fbclid=abc", "?x=1", "#top"), home + "/texas/2026/?x=1#top"),
+            (("/texas/2026/&ct=gab", "", ""), home + "/texas/2026/"),
+            (("/texas/2026/&ct=ga", "?utm_source=x", ""), home + "/texas/2026/?utm_source=x"),
+            (("/&ct=ga", "", ""), home + "/" + alerts),
+            (("/texas/2026/%3Futm_source=x", "", ""), home + "/texas/2026/"),
+            (("/texas/2026/%23lookup", "", ""), home + "/texas/2026/"),
+            # what a sentence leaves behind a link
+            (("/texas/2026/.", "", ""), home + "/texas/2026/"),
+            (("/texas/2026/).", "", ""), home + "/texas/2026/"),
+            (("/texas/2026/,", "", ""), home + "/texas/2026/"),
+            (("/texas/2026/%22", "", ""), home + "/texas/2026/"),
+            (("/texas/2026/%E2%80%9D", "", ""), home + "/texas/2026/"),
+            (("/texas/2026/%20", "", ""), home + "/texas/2026/"),
+            (("/texas/2026/%3E", "", ""), home + "/texas/2026/"),
+            (("/llms.txt.", "", ""), home + "/llms.txt"),
+            # capitals and doubled slashes
+            (("/Texas/2026/", "", "#numbers"), home + "/texas/2026/#numbers"),
+            (("/texas//2026/", "", ""), home + "/texas/2026/"),
+        ]
+        sent = self.mended([case for case, _ in cases])
+        for (case, want), got in zip(cases, sent):
+            self.assertEqual(got, want, case)
+        # mending twice changes nothing more, so a mended address that is also missing just shows the not-found page
+        again = []
+        for to in sent:
+            rest = to[len(home):]
+            path_, _, frag = rest.partition("#")
+            path_, _, query = path_.partition("?")
+            again.append((path_, "?" + query if query else "", "#" + frag if frag else ""))
+        self.assertEqual(self.mended(again), [None] * len(again))
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node to run the page's script")
+    def test_an_address_with_nothing_to_mend_stays_and_nothing_is_sent_off_the_site(self):
+        stay = [("/texas/nope/", "", ""), ("/", "", ""), ("/404.html", "", ""), ("/texas/2026/", "?a=1", ""),
+                ("/assets/fonts/missing.woff2", "", ""),
+                # nothing it cannot read
+                ("/texas/%C3%A9/&ct=ga", "", ""), ("/texas/a%2Fb/&x", "", ""), ("/%5Cevil.example/&x", "", ""),
+                ("/\\evil.example/&x", "", ""), ("/@evil.example/&x", "", ""), ("/texas/<script>/&x", "", ""),
+                ("/https:/evil.example/&x", "", ""), ("/a:b/&x", "", "")]
+        self.assertEqual(self.mended(stay), [None] * len(stay))
+        # a doubled slash at the front is a path on this site, never the name of another one
+        front = [("//evil.example/&x", "", ""), ("//evil.example//", "", ""), ("///evil.example/.", "", "")]
+        for got in self.mended(front):
+            self.assertEqual(got, self.HOME + "/evil.example/")
 
 
 if __name__ == "__main__":

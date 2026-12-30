@@ -518,6 +518,30 @@ CONSENT_BY_ZONE = (
     "gtag('consent', 'default', {'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied', "
     "'analytics_storage': 'denied'});})();")
 
+# The not-found page mends an address that arrived damaged, and sends the visitor on to the page that was meant.
+# Seen in the visit counts on December 30, 2026: every "Page not found" view was one real page with the tail of a
+# Google Alerts link glued on with "&" where "?" belongs (/texas/auto-insurance/<company>/&ct=ga&cd=...), which is
+# what mail and feed programs do when they unwrap such a link carelessly. The script, which runs before anything
+# else on the page:
+#   - cuts the address at the first "&" (or a "?" or "#" that arrived in its encoded form), since no page of this
+#     site has one in its path;
+#   - drops what a sentence leaves behind a link (a full stop, a comma, a closing bracket or quote, a space);
+#   - joins doubled slashes and puts capitals in lower case, as every page path here is.
+# It goes only if that changed something, and only to an address made of lower-case letters, digits, dots, hyphens
+# and single slashes on this same site, so it cannot be used to send anyone elsewhere. A mended address that is
+# also missing shows the not-found page as before: mending it twice gives the same address, so there is no loop.
+# The rest of the page is then read into a <template>, where nothing runs: no visit is counted for the damaged
+# address and nothing is drawn. A visit that came from a Google Alerts link says so, which the counts would
+# otherwise file under "direct".
+RECOVER = (
+    "(function(l,d){var p=l.pathname,m=/^(.*?)(?:&|%26|%3F|%23)(.*)$/i.exec(p),"
+    "c=(m?m[1]:p).replace(/(?:%(?:20|22|27|29|2C|3E|5D|7D|C2%A0|E2%80%9[9D])|[.,;:!)\\]}>'\"*])+$/i,'')"
+    ".replace(/\\/{2,}/g,'/').toLowerCase(),q=l.search;"
+    "if(c===p||!/^\\/(?:[a-z0-9._-]+\\/)*[a-z0-9._-]*$/.test(c))return;"
+    "if(m&&/(?:^|&|%26)(?:ct=ga|source=alertsmail)(?:&|%26|$)/i.test(m[2])&&!/[?&]utm_source=/.test(q))"
+    "q+=(q?'&':'?')+'utm_source=google_alerts&utm_medium=referral';"
+    "d.write('<template>');l.replace(l.origin+c+q+l.hash);})(location,document);")
+
 
 def span(rule):
     """A time limit in words: '15 days', '15 business days'."""
@@ -1249,12 +1273,13 @@ class Site:
 
     # ---------- layout ----------
     def emit(self, path, title, desc, body, crumbs=(), listed=True, file_name="index.html", base="", ld=(), st=None, scripts=(),
-             lang="en", alt=()):
+             lang="en", alt=(), first=""):
         """Write one page. `st` is the state the page is about, for the footer's date and links; None for the rest.
 
         `scripts` names the files in assets/ that only this page needs, loaded after the page script. `lang` is the
         language of the page's own words: a page in Spanish gets a Spanish footer, and its menus, which lead to
         English pages, are marked as English. `alt` lists the same page in each language, as (language code, path).
+        `first` is markup for the head that has to come before everything that loads or counts.
         """
         pre = "../" * path.count("/")
         suffix = f" | {SITE_NAME}"         # the site's name goes after the title only when both fit
@@ -1276,6 +1301,8 @@ class Site:
             '<meta charset="utf-8">', '<meta name="viewport" content="width=device-width, initial-scale=1">',
             f"<title>{esc(full)}</title>",
         ]
+        if first:
+            head.append(first)
         if base:
             head.append(f'<base href="{base}">')
         if self.preview:
@@ -3768,7 +3795,8 @@ class Site:
     def not_found(self):
         body = ('<section class="head"><p class="kicker">404</p><h1>That page is not here</h1>'
                 f'<p class="lead">It may have moved when the records were rebuilt. {self.a("", "", "Start from the home page")}.</p></section>')
-        self.emit("", "Page not found", "Page not found.", body, listed=False, file_name="404.html", base=BASE_PATH)
+        self.emit("", "Page not found", "Page not found.", body, listed=False, file_name="404.html", base=BASE_PATH,
+                  first="" if self.preview else f"<script>{RECOVER}</script>")
 
     # ---------- everything ----------
     def llms_txt(self):

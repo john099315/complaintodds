@@ -222,6 +222,29 @@ One setting in `odds/config.py`, `GOOGLE_TAG`. Empty means off, and then no page
   machine gets that default because Google cannot place it. A visit from an ordinary phone or home connection
   in the United States should show in Realtime within a minute.
 
+## Addresses that arrive damaged
+
+The not-found page (`404.html`) mends an address before it shows anything, and sends the visitor on to the page
+that was meant. The script is `RECOVER` in `odds/render.py`, and it is the first thing in that page's head.
+
+- Why: on December 30, 2026 every "Page not found" view in the visit counts, 27 of 67 views, was one real page
+  with the tail of a Google Alerts link glued on with `&` where `?` belongs
+  (`/texas/auto-insurance/<company>/&ct=ga&cd=...` and `...&source=alertsmail&...`). Mail and feed programs do
+  that when they unwrap such a link carelessly.
+- What it mends: a tail after the first `&`; a `?` or `#` that arrived encoded; what a sentence leaves behind a
+  link (a full stop, a comma, a closing bracket or quote, a space); doubled slashes; capitals.
+- Where it can send someone: only to an address on this site made of lower-case letters, digits, dots, hyphens
+  and single slashes. Anything else stays on the not-found page. Mending twice gives the same address, so a
+  mended address that is also missing just shows the not-found page.
+- A visit mended from a Google Alerts link is marked `utm_source=google_alerts`, so the counts show it under that
+  name instead of "direct". No visit is counted for the damaged address itself: the rest of that page is read
+  into a `<template>`, where nothing runs.
+- The host answers a missing address with status 404 whatever the script does, so a program that does not run
+  scripts still gets a 404. Nothing in this code can change that.
+- To try it by hand, serve `dist/` with a server that answers a missing address with `404.html`, as the host
+  does, and open a real page's address with `&x=1` on the end. The tests run the script itself in Node against
+  a table of damaged, ordinary and hostile addresses (`MendedAddressTests`); without Node those tests are skipped.
+
 ## How the site is paid
 
 Two settings in `odds/config.py`. An empty value means off, and a switch that is off changes no page.
