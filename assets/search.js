@@ -158,9 +158,9 @@
     else box.removeAttribute("aria-activedescendant");
   }
   function under(e) {
-    if (e.kind === "family") return e.state.name + " · " + e.count + " companies counted together · " + fmt(e.n) + " complaints";
+    if (e.kind === "family") return "All " + e.count + " " + e.label + " companies together · " + e.state.name + " · " + fmt(e.n) + " complaints";
     if (e.kind === "state") return "Where to file, the phone line and what the state publishes";
-    return e.state.name + " · " + e.line.name + " · " + fmt(e.n) + " complaints";
+    return "One company · " + e.state.name + " · " + e.line.name + " · " + fmt(e.n) + " complaints";
   }
   function search() {
     var text = box.value, found = find(ready(), text, 8);
@@ -174,6 +174,11 @@
       li.addEventListener("click", function () { choose(i); });
       list.appendChild(li);
     });
+    /* an insurer and several of its companies in one list: say how to tell which one is yours */
+    if (shown.some(function (e) { return e.kind === "family"; }) && shown.filter(function (e) { return e.kind === "company"; }).length > 1) {
+      var tell = el("li", "q-note", "Several companies use this name. " + D.exact + " Not sure? Choose the line that says all companies together.");
+      tell.setAttribute("role", "presentation"); list.appendChild(tell);
+    }
     list.hidden = false; box.setAttribute("aria-expanded", "true"); mark(-1);
     status.textContent = found.total === 1 ? "1 match." : (found.total > 8 ? "The first 8 of " + found.total + " matches. Type more to narrow them." : found.total + " matches.");
     if (result.dataset.kind === "none") { result.hidden = true; result.dataset.kind = ""; }
@@ -197,7 +202,15 @@
     var lead = $("r-lead"); lead.textContent = "";
     lead.append(fmt(n) + " complaints named this company" + (c[5] ? ", whose policies are sold as " + c[5] : "") + ". ", el("b", null, p0(v)),
       " " + s.phrase + ". For all " + l.adj + " insurers in " + s.name + " the figure is " + p0(l.avg[prim]) + "."
-      + (c[4] ? " Where money came back, the typical recovery was " + usd(c[4]) + "." : ""));
+      + (c[4] ? " Where money came back, the typical recovery was " + usd(c[4]) + "." : "")
+      + (n < D.small ? " Small sample: each complaint moves this figure by about " + Math.floor(100 / n + 0.5) + " points." : ""));
+    /* which insurer the company belongs to, and how to be sure it is the right one */
+    var fam = $("r-fam"); fam.textContent = "";
+    if (c[8]) {
+      var all = el("a", null, "See all " + c[8][2] + " " + c[8][0] + " companies together"); all.href = s.slug + "/" + c[8][1] + "/";
+      fam.append("One of " + c[8][2] + " " + c[8][0] + " companies in " + s.name + ". ", D.preview ? "" : all, D.preview ? "" : ". ");
+    }
+    fam.append(D.exact);
     var meters = $("r-meters"); meters.textContent = "";
     s.metrics.forEach(function (m) {
       var val = c[3][m[0]] / n * 100, r = el("div", "mrow");
@@ -230,7 +243,7 @@
     $("r-kicker").textContent = "No match";
     $("r-name").textContent = "No insurer by that name has a page here";
     var lead = $("r-lead"); lead.textContent = D.none;
-    $("r-meters").textContent = ""; $("r-note").textContent = "";
+    $("r-meters").textContent = ""; $("r-note").textContent = ""; $("r-fam").textContent = "";
     var probs = $("r-probs"); probs.textContent = "";
     probs.appendChild(el("p", "r-by", "For all insurers, the share of complaints that:"));
     var ul = el("ul", "r-list");

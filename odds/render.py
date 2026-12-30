@@ -13,7 +13,7 @@ from urllib.parse import urlencode, urlparse
 
 from . import config, deadlines, directory
 from .config import FAMILIES_READ
-from .config import (CELL_MIN, COMPANY_TITLE_MAX, CONTACT_EMAIL, FIND_DEFAULT, LICENSE_NAME, LICENSE_URL, LINES, SITE_NAME,
+from .config import (SMALL_SAMPLE, CELL_MIN, COMPANY_TITLE_MAX, CONTACT_EMAIL, FIND_DEFAULT, LICENSE_NAME, LICENSE_URL, LINES, SITE_NAME,
                      SITE_URL, TITLE_MAX, TOPICS, WHO_RUNS)
 from .model import Tally, name_forms, name_key, pct, per_100k
 from .shape import topic_label
@@ -377,6 +377,11 @@ def year_bars(panels, share=False):
     return f'<div class="ybars{pairs}">' + "".join(out) + "</div>"
 
 
+def small_note(n):
+    """What a small sample means, in the plainest true terms: how far one complaint moves the share."""
+    return f"Small sample: each complaint moves this figure by about {int(100 / n + 0.5)} points."
+
+
 def tick_note(text):
     return f'<p class="note"><span class="key"></span>{esc(text)}</p>'
 
@@ -405,7 +410,7 @@ def tally_heads(st, first):
 
 def tally_cells(st, tally, ref=None, ref_label=""):
     prim = st["primary"]
-    cells = [td(num(tally.n), "num", tally.n, "Complaints"),
+    cells = [td(num(tally.n), "num few" if tally.n < SMALL_SAMPLE else "num", tally.n, "Complaints"),
              bar_td(tally.m[prim], tally.n, st["short"][prim], ref, ref_label)]
     for k in st["metrics"]:              # "x" marks the figures a phone folds away until the reader asks for them
         if k != prim:
@@ -469,36 +474,37 @@ def overturned_text(st, tally, avg=None):
 
 BUILDER = """<div class="card" id="builder">
 <p class="found" id="lb-found" hidden>A draft <span id="lb-found-what"></span> is saved on this device. <button type="button" class="linkish" id="lb-found-open">Open it</button> <button type="button" class="linkish" id="lb-found-drop">Delete it</button></p>
-<div class="form">
+<div class="lb-in"><div class="form">
 <div><label for="lb-state">Your state</label><select id="lb-state"></select></div>
 <div><label for="lb-insurer">Insurance company</label><input type="text" id="lb-insurer" autocomplete="off"></div>
 <div><label for="lb-claim">Claim number</label><input type="text" id="lb-claim" autocomplete="off"></div>
 <div><label for="lb-role">You are</label><select id="lb-role"><option value="own">The company's policyholder</option><option value="third">Not its customer. It insures the other driver</option><option value="family">Filing for a family member</option></select></div>
-<div><label for="lb-dol">Date of the loss or service</label><input type="date" id="lb-dol"></div>
 <div><label for="lb-reported">Date you reported the claim</label><input type="date" id="lb-reported"></div>
+<div><label for="lb-dol">Date of the loss or service (optional)</label><input type="date" id="lb-dol"></div>
 <div class="wide"><span class="lab">What went wrong</span><div class="checks">
 <label for="lb-p-delay"><input type="checkbox" id="lb-p-delay">The claim is taking too long</label>
 <label for="lb-p-noresp"><input type="checkbox" id="lb-p-noresp">No one returns my calls or messages</label>
 <label for="lb-p-low"><input type="checkbox" id="lb-p-low">The offer is too low</label>
 <label for="lb-p-deny"><input type="checkbox" id="lb-p-deny">The claim was denied</label>
 </div></div>
-<div><label for="lb-offer">Their offer, if any</label><input type="text" id="lb-offer" inputmode="decimal" autocomplete="off"></div>
-<div><label for="lb-mine">Your documented amount</label><input type="text" id="lb-mine" inputmode="decimal" autocomplete="off"></div>
-<div class="wide"><label for="lb-details">Anything else the department should know</label><textarea id="lb-details"></textarea></div>
-<div class="wide"><label for="lb-ask">What you want the company to do</label><textarea id="lb-ask"></textarea></div>
+<div class="when-low"><label for="lb-offer">Their offer, if any</label><input type="text" id="lb-offer" inputmode="decimal" autocomplete="off"></div>
+<div class="when-low"><label for="lb-mine">Your documented amount</label><input type="text" id="lb-mine" inputmode="decimal" autocomplete="off"></div>
+<div class="wide"><label for="lb-details">Anything else the department should know (optional)</label><textarea id="lb-details"></textarea></div>
+<div class="wide"><label for="lb-ask">What you want the company to do (optional)</label><textarea id="lb-ask"></textarea></div>
 <div><label for="lb-name">Your name</label><input type="text" id="lb-name" autocomplete="name"></div>
-<div><label for="lb-contact">Phone or email</label><input type="text" id="lb-contact" autocomplete="off"></div>
+<div><label for="lb-contact">Phone or email (optional)</label><input type="text" id="lb-contact" autocomplete="off"></div>
 <div class="wide keep"><div class="checks one"><label for="lb-keep"><input type="checkbox" id="lb-keep">Keep this draft on this device</label></div>
 <p class="hint">Off, nothing is kept when you leave this page. On, your answers stay in this browser until you clear them, so you can come back. Leave it off on a shared computer. <button type="button" class="linkish" id="lb-clear">Clear everything</button></p></div>
-</div>
-<div class="out-head"><label class="lab" for="lb-out">Your complaint summary</label><div class="out-acts"><button class="btn solid" id="lb-copy" type="button">Copy summary</button><button class="btn" id="lb-print" type="button">Print or save as PDF</button></div></div>
+</div></div>
+<div class="lb-side"><div class="out-head"><label class="lab" for="lb-out">Your complaint summary</label><div class="out-acts"><button class="btn solid" id="lb-copy" type="button">Copy summary</button><button class="btn" id="lb-print" type="button">Print or save as PDF</button></div></div>
 <textarea id="lb-out" spellcheck="true" rows="16"></textarea>
 <p class="hint" id="lb-count"></p>
+<p class="hint" id="lb-blanks"></p>
 <p class="hint" id="lb-edited" hidden>You changed the wording. Your answers above no longer rewrite it. <button type="button" class="linkish" id="lb-rebuild">Rebuild it from my answers</button></p>
 <p class="hint" id="lb-status" role="status"></p>
 <h3 class="have">What to have ready</h3>
 <ul class="have" id="lb-have"></ul>
-<p class="where" id="lb-where"></p>
+<p class="where" id="lb-where"></p></div>
 <p class="note">Nothing you type here is sent anywhere. This page keeps it in your browser only, and loads no advertising and no visit counter. The summary is a draft for you to check and change. It is not legal advice and is not a substitute for the advice of an attorney.</p>
 <pre id="lb-paper" aria-hidden="true"></pre>
 </div>"""
@@ -1307,8 +1313,11 @@ class Site:
             return f'<a{" class=" + chr(34) + cls + chr(34) if cls else ""} href="{self.rel(path, target)}"{here}>{words}</a>'
 
         # The last link gives way on a narrow screen, where the foot of the page still has it.
+        # On a page about one state, the links to the complaint writer open it with that state chosen.
+        here = "#" + esc(urlencode({"s": st["name"]})) if st and not self.preview else ""
         nav = (to("states/", "All states") + f'<a href="{self.rel(path, "")}#lookup">Find an insurer</a>'
-               + to("file-a-complaint/", "File a complaint") + to("method/", "How to read this", "x"))
+               + (f'<a href="{self.rel(path, "file-a-complaint/")}{here}">File a complaint</a>' if here else to("file-a-complaint/", "File a complaint"))
+               + to("method/", "How to read this", "x"))
         pick = f'<div class="pick"{" lang=" + chr(34) + "en" + chr(34) if lang == "es" else ""}>{self.state_select(path, "Your state")}</div>'
         if self.preview:
             nav = pick = ""
@@ -1374,7 +1383,8 @@ class Site:
                 head.append('<script type="application/ld+json">' + json.dumps(ld) + "</script>")
         brand = self.a(path, "", MARK + "<span>Complaint<b>Odds</b></span>", "brand")
         tag = '<span class="tag">Preview</span>' if self.preview else ""
-        tools = [f'<a href="{self.rel(path, "")}#lookup">Find an insurer</a>', self.a(path, "file-a-complaint/", "File a complaint")]
+        tools = [f'<a href="{self.rel(path, "")}#lookup">Find an insurer</a>',
+                 f'<a href="{self.rel(path, "file-a-complaint/")}{here}">File a complaint</a>' if here else self.a(path, "file-a-complaint/", "File a complaint")]
         tools += [self.a(path, self.p_deadline(s_), f"{esc(s_['name'])} claim deadline check") for s_ in self.states if self.p_deadline(s_)]
         foot_nav = (
             '<div class="cols"><div>' + self.a(path, "", "<span>Complaint<b>Odds</b></span>", "brand")
@@ -1796,7 +1806,7 @@ class Site:
         like = st["like"]
         lead = {t: k for t, k in st.get("topic_lead", {}).items() if t in ln["topics"]}
         return {
-            "min": CELL_MIN, "keys": keys, "labels": dict(st["metrics"]), "prim": st["primary"],
+            "min": CELL_MIN, "small": SMALL_SAMPLE, "keys": keys, "labels": dict(st["metrics"]), "prim": st["primary"],
             "phrase": st["primary_phrase"], "phrases": st.get("phrases", {}), "lead": lead, "parts": list(like["parts"]),
             "company": known(co), "name": co["name"], "state": st["name"], "adj": ln["adj"], "any": like["any"],
             "topics": [[t, topic_label(ln["key"], t), TOPICS[t][1]] for t in ln["topics"]],
@@ -1822,27 +1832,38 @@ class Site:
             f'<option value="{esc(seg)}">{esc(like["options"].get(seg, (seg, ""))[0])}</option>' for seg in ln["segments"])
         second = (f'<div><label for="like-who">{esc(like["question"])}</label><select id="like-who" disabled>{who}</select></div>'
                   if ln["segments"] else "")
+        small = (f" {small_note(a_.n)}" if a_.n < SMALL_SAMPLE else "")
         rows = (
             '<div class="like-row"><div class="like-name">This company</div>'
             f'<div>{meter(a_.rate(prim), f"This company: {pc(a_.rate(prim))}", f"{num(a_.m[prim])} of {num(a_.n)} complaints", A.rate(prim))}</div>'
-            f'<div class="like-val">{pc(a_.rate(prim))}</div><div class="like-said">of {num(a_.n)} complaints {st["primary_phrase"]}.</div></div>'
+            f'<div class="like-val">{pc(a_.rate(prim))}</div><div class="like-said">of {num(a_.n)} complaints {st["primary_phrase"]}.{small}</div></div>'
             f'<div class="like-row"><div class="like-name">All {adj} insurers in {esc(state)}</div>'
             f'<div>{meter(A.rate(prim), f"All {adj} insurers in {state}: {pc(A.rate(prim))}", f"{num(A.m[prim])} of {num(A.n)} complaints")}</div>'
             f'<div class="like-val">{pc(A.rate(prim))}</div><div class="like-said">of {num(A.n)} complaints.</div></div>')
         data = json.dumps(self.like_data(st, ln, co), separators=(",", ":")).replace("</", "<\\/")
         return (
-            '<section class="sec" id="like"><h2>Complaints like yours</h2>'
-            f'<p class="sub">Say what happened. The figures change to the complaints that match: against this company, and against '
-            f"all {adj} insurers in {esc(state)}.</p>"
-            f'<div class="card like"><div class="controls two"><div><label for="like-what">What happened</label>'
+            '<div class="card like" id="like"><h2>How complaints like yours ended</h2>'
+            f'{self.like_range(st, ln, co)}'
+            f'<div class="controls two"><div><label for="like-what">What happened</label>'
             f'<select id="like-what" disabled>{what}</select></div>{second}</div>'
             f'<div id="like-out" aria-live="polite"><h3 id="like-title">Every complaint against this company</h3>{rows}</div>'
             '<p class="note">These complaints are already closed. How they ended does not predict how yours will.</p>'
             + tick_note(f"Dashed line: all {adj} insurers in {state}, for the same kind of complaint.")
-            + f'<div class="cta"><a class="btn" id="like-write" href="{self.writer_link(cur, st, co["name"])}">'
-            "Write my summary with these answers</a></div>"
-            '<noscript><p class="note">Choosing needs JavaScript. The tables below give the same figures.</p></noscript>'
-            f'</div><script id="like-data" type="application/json">{data}</script></section>')
+            + '<noscript><p class="note">Choosing needs JavaScript. The tables below give the same figures.</p></noscript>'
+            f'<script id="like-data" type="application/json">{data}</script></div>')
+
+    def like_range(self, st, ln, co):
+        """One or two sentences above the questions that show, before anything is chosen, how far the answer moves
+        with the problem and with who filed. Each needs at least two groups big enough for a percentage."""
+        prim, like, out = st["primary"], st["like"], []
+        by = [(about(ln["key"], t), co["topics"][t]) for t in self.LOOKUP_PROBLEMS
+              if t in co["topics"] and co["topics"][t].n >= CELL_MIN]
+        if len(by) >= 2:
+            out.append("It depends on what went wrong: " + ", ".join(f"<b>{pc(t.rate(prim))}</b> for {esc(words)}" for words, t in by) + ".")
+        who = [(seg, co["segments"][seg]) for seg in like["options"] if seg in co["segments"] and co["segments"][seg].n >= CELL_MIN][:2]
+        if len(who) == 2 and abs(int(who[0][1].rate(prim) + 0.5) - int(who[1][1].rate(prim) + 0.5)) >= 5:
+            out.append(f"And on {like['by']}: " + ", ".join(f"<b>{pc(t.rate(prim))}</b> for {esc(seg[0].lower() + seg[1:])}" for seg, t in who) + ".")
+        return f'<p class="like-range">{" ".join(out)} Say what happened to see the complaints that match yours.</p>'
 
     def company_page(self, st, ln, co, rank):
         cur = self.p_company(st, ln, co)
@@ -1854,17 +1875,20 @@ class Site:
         # What sets this company's page apart from the next one: its rank, its last two years and its commonest problem.
         own = " ".join(x for x in (self.rank_text(cur, st, ln, co), year_change(st, co["years"]),
                                    self.problem_text(cur, st, ln, co)) if x)
+        lead = (f'<p class="lead">{num(a_.n)} {esc(state)} {adj} insurance complaints named this company'
+                + (f", whose policies are sold as {esc(brand)}" if brand else "")
+                + f'. <b>{pc(p)}</b> {st["primary_phrase"]}. That is {gap(p, P)} the {pc(P)} for all {adj} insurers in the state.</p>')
+        like = self.like_block(cur, st, ln, co)
         body = [
             f'<section class="head"><p class="kicker">{esc(state)} · {esc(ln["name"])} · {window(st)}</p>'
             f'<h1>{esc(co["name"])}</h1>'
             + (f'<p class="aka">Sold as <b>{esc(brand)}</b></p>' if brand else "")
-            + f'<p class="lead">{num(a_.n)} {esc(state)} {adj} insurance complaints named this company'
-            + (f", whose policies are sold as {esc(brand)}" if brand else "")
-            + f'. <b>{pc(p)}</b> {st["primary_phrase"]}. That is {gap(p, P)} the {pc(P)} for all {adj} insurers in the state.</p>'
-            + self.actions(cur, st, ln, co) + self.figures(cur, st, ln, co)
-            + '<div class="prose after">' + (f"<p>{own}</p>" if own else "")
+            # With enough complaints for percentages, the questions come first: the figure a reader meets is the one
+            # for complaints like theirs, not one average. The sentence with the overall share follows the figures.
+            + (like + self.actions(cur, st, ln, co) + self.figures(cur, st, ln, co) + '<div class="prose after">' + lead if like
+               else lead + self.actions(cur, st, ln, co) + self.figures(cur, st, ln, co) + '<div class="prose after">')
+            + (f"<p>{own}</p>" if own else "")
             + f'<p>{esc(extra_facts(st, a_, A))}</p>{self.family_link(cur, st, co)}</div></section>',
-            self.like_block(cur, st, ln, co),
             f'<section class="sec"><h2>How the complaints ended</h2><div class="card">{metric_list(st, a_, A, avg_label)}'
             f'{tick_note(f"Dashed line: all {adj} insurers in {state}.")}{self.words_key(cur, st)}</div></section>',
         ]
@@ -2274,8 +2298,9 @@ class Site:
             for st in self.states if st.get("families"))
         if not rows or self.preview:
             return ""
-        return ('<div class="fams"><p class="sub">Or start from the name on your card. One insurer often uses several companies '
-                f"in a state, and these pages add them up.</p>{rows}</div>")
+        return ('<section class="sec"><h2>Insurers by the name on your card</h2><div class="fams"><p class="sub">In Texas the company '
+                "on your policy is often a county mutual whose name differs from the brand on your card. One insurer often uses "
+                f"several companies in a state, and these pages add them up.</p>{rows}</div></section>")
 
     def line_families(self, cur, st, ln):
         """Above a line's table of companies: the insurers that appear in it under more than one name."""
@@ -3549,7 +3574,8 @@ class Site:
                "none": (f"An insurer gets a page once the records hold at least {floors}. "
                         "A smaller insurer, or one in another state, has none. The name on your policy can also differ from the "
                         "name on your card: check the first page of the policy."),
-               "apart": APART}
+               "apart": APART, "small": SMALL_SAMPLE,
+               "exact": "The exact company name is on the first page of your policy or on the adjuster's letter."}
         for st in self.states:
             prim = st["primary"]
             s = {"name": st["name"], "slug": st["slug"], "from": month_year(st["from"]), "to": long_date(st["to"]),
@@ -3564,8 +3590,10 @@ class Site:
                           for t in probs]
                     main = name_key(co["name"])
                     other = [n for n in co.get("aka", ()) if name_key(n) != main]      # the state's other spellings of the name
+                    fam = co.get("family")
                     cos.append([co["name"], co["slug"], co["all"].n, {k: co["all"].m[k] for k in st["metrics"]},
-                                round(m["median"]) if m and m["count"] >= 5 else None, co.get("brand") or None, by, other])
+                                round(m["median"]) if m and m["count"] >= 5 else None, co.get("brand") or None, by, other,
+                                [fam["name"], fam["slug"], fam["count"]] if fam else None])
                 s["lines"].append({"name": ln["name"], "slug": ln["slug"], "adj": ln["adj"],
                                    "avg": {k: round(ln["all"].rate(k), 2) for k in st["metrics"]},
                                    "probs": [[t, topic_label(ln["key"], t), about(ln["key"], t)] for t in probs], "companies": cos})
@@ -3589,36 +3617,33 @@ class Site:
         ln0 = next(iter(st0["lines"].values()))
         A, prim = ln0["all"], st0["primary"]
         body = [
-            '<section class="hero"><h1>Does complaining to the state get your claim paid?</h1>'
+            # The first screen: the question, the state's answer, and the search itself. The figure is said once.
+            '<section class="hero" id="lookup"><h1>Does complaining to the state get your claim paid?</h1>'
             f'<div class="answer"><div class="fig">{int(A.rate(prim) + 0.5)}<small>%</small></div>'
             f'<div class="stamp">{esc(st0["short"][prim])}<span>{st0["code"].upper()} · {ln0["adj"]} · {num(A.n)} complaints</span></div>'
             f'<p class="cap">{esc(st0["name"])} {ln0["adj"]} insurance complaints closed {month_year(st0["from"])} to '
             f'{long_date(st0["to"])}, from the {esc(st0["regulator"])}\'s records.</p></div>'
-            f'<p class="lead">The {esc(st0["regulator"])} closed {num(A.n)} {ln0["adj"]} insurance complaints against insurers between '
-            f'{month_year(st0["from"])} and {long_date(st0["to"])}. {pc(A.rate(prim))} {st0["primary_phrase"]}. That comes from the state\'s own '
-            "records. See how complaints against your insurer ended, then file yours. Filing costs nothing.</p>"
-            '<div class="cta"><a class="btn solid" href="#lookup">Find your insurer</a>'
-            + (f'<a class="btn" href="{self.rel(cur, "file-a-complaint/")}">File a complaint</a>' if not self.preview
-               else '<a class="btn" href="#file">File a complaint</a>') + "</div>"
-            + ("" if self.preview else
-               '<p class="elsewhere">' + " and ".join(esc(st["name"]) for st in self.states) + " publish a record of every complaint. "
-               '<a href="#states">Every other state has a page here too</a>.</p>') + "</section>",
-            '<section class="sec" id="lookup"><h2>Find your insurer</h2>'
-            '<p class="sub">Type the name on your insurance card or on the adjuster\'s letter. The search covers '
-            + " and ".join(esc(st["name"]) for st in self.states) + ", the states that publish a record of every complaint. "
-            "In Texas the company on your policy is often a county mutual whose name differs from the brand on your card. "
-            "Searching the brand finds both.</p>"
-            '<div class="finder"><label for="q">Insurance company</label>'
+            '<p class="lead">That is every insurer together. It depends on the insurer and on what went wrong, so find yours.</p>'
+            '<div class="finder"><label for="q">Your insurance company</label>'
             '<div class="combo"><input type="text" id="q" role="combobox" aria-autocomplete="list" aria-expanded="false" '
             'aria-controls="q-list" aria-describedby="q-status" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" disabled>'
             '<ul id="q-list" role="listbox" aria-label="Matching insurers" hidden></ul></div>'
             '<p class="hint" id="q-wait">The search needs JavaScript. Every insurer is also listed on each state\'s pages, below.</p>'
             f'{self.search_tries()}<p class="hint" id="q-status" role="status"></p></div>'
-            '<div class="card" id="result" aria-live="polite" hidden><p class="kicker" id="r-kicker"></p><h3 id="r-name"></h3>'
+            '<div class="card" id="result" aria-live="polite" hidden><p class="kicker" id="r-kicker"></p><h2 id="r-name"></h2>'
             '<p class="lead" id="r-lead"></p><div class="meters" id="r-meters"></div><p class="note" id="r-note"></p>'
-            '<div id="r-probs"></div><div class="cta" id="r-more"></div></div>'
-            f'<script id="lookup-data" type="application/json">{self.lookup_data()}</script>{self.home_families(cur)}</section>',
+            '<div id="r-probs"></div><p class="note" id="r-fam"></p><div class="cta" id="r-more"></div></div>'
+            '<div class="cta">'
+            + (f'<a class="btn" href="{self.rel(cur, "file-a-complaint/")}">File a complaint</a>' if not self.preview
+               else '<a class="btn" href="#file">File a complaint</a>') + "</div>"
+            '<p class="elsewhere">Independent. Counted from the states\' own records. Past results do not predict yours.'
+            + ("" if self.preview else
+               " The search covers " + " and ".join(esc(st["name"]) for st in self.states) + ", the states that publish a record of every "
+               'complaint. <a href="#states">Every other state has a page here too</a>.') + "</p>"
+            f'<script id="lookup-data" type="application/json">{self.lookup_data()}</script></section>',
+            self.home_families(cur),
         ]
+        body = [part for part in body if part]
         if not self.preview:
             body.append('<section class="sec" id="states"><h2>Every state has a page</h2>'
                         '<p class="sub">Where to file a complaint, the department\'s phone line and what the state publishes about '
@@ -3626,16 +3651,19 @@ class Site:
                         f'<div class="controls"><div><label for="go-state">Your state</label>{self.state_select(cur, "Choose a state", "go-state")}</div></div>'
                         '<p class="more">' + self.a(cur, "states/", "All states on one page") + "</p></section>")
             body.append(self.why_block(cur))
-        tiles = []
+        groups = []
         for st in self.states:
+            tiles = []
             for ln in st["lines"].values():
                 t = ln["all"]
-                inner = (f'<div class="t">{esc(st["name"])} · {esc(ln["name"])}</div><div class="v">{pc(t.rate(st["primary"]))}</div>'
-                         f'<div class="l">{esc(st["metrics"][st["primary"]].lower())}, out of {num(t.n)} complaints</div>')
+                inner = (f'<div class="t">{esc(ln["name"])}</div><div class="v">{pc(t.rate(st["primary"]))}</div>'
+                         f'<div class="l">out of {num(t.n)} complaints</div>')
                 tiles.append(f'<a class="tile" href="{self.rel(cur, self.p_line(st, ln))}">{inner}</a>' if not self.preview
                              else f'<div class="tile">{inner}</div>')
+            groups.append(f'<h3 class="apart">{esc(st["name"])}: the share that {st["primary_phrase"]}</h3>'
+                          f'<div class="tiles">{"".join(tiles)}</div>')
         body.append('<section class="sec"><h2>By state and type of insurance</h2><p class="sub">Each page covers every insurer with enough complaints to count, '
-                    'broken out by problem and type of claim.</p><div class="tiles">' + "".join(tiles) + "</div>"
+                    "broken out by problem and type of claim.</p>" + "".join(groups)
                     + (f'<p class="note">{APART} ' + self.a(cur, "method/", "Why") + ".</p>" if len(self.states) > 1 and not self.preview
                        else f'<p class="note">{APART}</p>' if len(self.states) > 1 else "") + "</section>")
         rows = self.topic_rows(cur, st0, ln0, {t: ln0["topics"][t] for t in HOME_TOPICS if t in ln0["topics"]})
@@ -3749,7 +3777,7 @@ class Site:
                                         f"{self.deadline_short(st)} The claim deadline check works out each date from yours.",
                                         f"Check a {st['name']} claim deadline")
             if lead_to:
-                body.insert(-1, lead_to)
+                body.insert(-1, lead_to.replace('<section class="sec">', f'<section class="sec" data-state="{esc(st["name"])}">', 1))
         self.emit(cur, "File a complaint about an insurance company",
                   "A free builder that turns your claim details into a short complaint summary for your state insurance department, plus where to file.",
                   "\n".join(body), [("File a complaint", cur)], scripts=("writer.js",), quiet=True)
@@ -3780,7 +3808,8 @@ class Site:
                  "Where an insurer names its companies on its own website, one page adds them up.</li>"
                  "<li>A complaint belongs to the year the state closed it. On the pages that set one year against another, a year "
                  "that is still running is counted through the newest day in the records, and the earlier years over the same days.</li>"
-                 f"<li>Percentages are shown only for groups of at least {CELL_MIN} complaints.</li></ul></div></section>"]
+                 f"<li>Percentages are shown only for groups of at least {CELL_MIN} complaints. A group of fewer than {SMALL_SAMPLE} "
+                 "is marked small sample: one complaint more or fewer moves its share by two points or more.</li></ul></div></section>"]
         for st in self.states:
             defs = "".join(f"<li><b>{esc(k)}.</b> {esc(v)}</li>" for k, v in st["definitions"])
             lines = ", ".join(ln["name"].lower() for ln in st["lines"].values())

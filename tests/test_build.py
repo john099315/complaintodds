@@ -1628,7 +1628,7 @@ class FamilyTests(Small):
         self.assertIn("One insurer, several companies", state)
         self.assertIn("State Farm 3 companies · 60 complaints", state)
         home = pages["index.html"]
-        self.assertIn("Or start from the name on your card.", text(home))
+        self.assertIn("Insurers by the name on your card", text(home))
         self.assertIn('href="texas/state-farm/"', home)
 
     def test_a_company_alone_or_a_look_alike_makes_no_family(self):
@@ -2703,22 +2703,28 @@ class LikeYoursTests(Small):
         self.assertIn("Denied claims 25 8%", table_)
 
     def test_the_block_arrives_showing_every_complaint_and_offers_both_questions(self):
-        block = self.page.split('<section class="sec" id="like">')[1].split("</section>")[0]
-        self.assertIn("<h2>Complaints like yours</h2>", block)
+        head = self.page.split('<section class="head">')[1].split("</section>")[0]
+        block = head.split('<div class="card like" id="like">')[1].split('<script id="like-data"')[0]
+        self.assertTrue(block.startswith("<h2>How complaints like yours ended</h2>"))
         self.assertIn('<label for="like-what">What happened</label><select id="like-what" disabled><option value="">Any problem</option>'
                       '<optgroup label="What went wrong"><option value="claim-delay">Claim delays</option>'
                       '<option value="claim-denied">Denied claims</option></optgroup></select>', block)
         self.assertIn('<label for="like-who">You are</label><select id="like-who" disabled><option value="">Anyone who filed</option>'
                       '<option value="Policyholders">The company&#x27;s policyholder</option>', block)
         said = text("<body>" + block)
+        # before anything is chosen, the card says how far the answer moves with the problem and with who filed
+        self.assertIn("It depends on what went wrong: 69% for a delayed claim, 8% for a denied claim. And on who filed: 38% for "
+                      "policyholders, 71% for third parties, claiming against someone else's insurer. Say what happened to see the "
+                      "complaints that match yours.", said)
         self.assertIn("Every complaint against this company This company 50% of 80 complaints ended with the claim settled, more "
                       "money paid or due, or both. All auto insurers in Texas 42% of 120 complaints.", said)
         self.assertIn("These complaints are already closed. How they ended does not predict how yours will.", said)
-        self.assertIn('<a class="btn" id="like-write" href="../../../file-a-complaint/#c=Acme+County+Mutual+Insurance+Company&amp;s=Texas">'
-                      "Write my summary with these answers</a>", block)
+        self.assertNotIn('id="like-write"', self.page)                   # the button under the card carries the answers
         self.assertIn("Choosing needs JavaScript. The tables below give the same figures.", block)
         self.assertRegex(self.page, r'<script src="\.\./\.\./\.\./assets/like\.js\?v=[0-9a-f]{8}" defer></script>')
-        # it sits right under the head, before the bars and the tables
+        # it is the first thing under the name: before the buttons, the cards, the overall sentence and the tables
+        order = [head.index(mark) for mark in ("</h1>", 'id="like"', '<div class="cta">', '<div class="tiles figs">', '<p class="lead">')]
+        self.assertEqual(order, sorted(order))
         self.assertLess(self.page.index('id="like"'), self.page.index("<h2>How the complaints ended</h2>"))
         # a company with too few complaints for a percentage gets neither the block nor its script
         rows = self.rows() + [tx_row(90000 + i, 12, "Gamma Lloyds", "Claim Settled") for i in range(5)]
@@ -2729,9 +2735,9 @@ class LikeYoursTests(Small):
 
     def test_the_two_actions_come_before_the_figures_and_the_figures_say_what_the_share_is_made_of(self):
         head = self.page.split('<section class="head">')[1].split("</section>")[0]
-        lead, cta, figs, after = (head.index('<p class="lead">'), head.index('<div class="cta">'), head.index('<div class="tiles figs">'),
-                                  head.index('<div class="prose after">'))
-        self.assertTrue(lead < cta < figs < after)
+        cta, figs, after, lead = (head.index('<div class="cta">'), head.index('<div class="tiles figs">'),
+                                  head.index('<div class="prose after">'), head.index('<p class="lead">'))
+        self.assertTrue(cta < figs < after < lead)                      # the overall sentence follows the figures
         self.assertIn('<a class="btn solid" id="act-write" href="../../../file-a-complaint/#c=Acme+County+Mutual+Insurance+Company&amp;s=Texas">'
                       "Write my complaint summary</a>", head)
         said = text("<body>" + head)
@@ -2824,7 +2830,7 @@ class InsurerSearchTests(Small):
     def test_the_home_page_has_one_search_box_and_no_menus_to_work_through(self):
         pages = built()
         home = pages["index.html"]
-        self.assertIn('<label for="q">Insurance company</label><div class="combo"><input type="text" id="q" role="combobox" '
+        self.assertIn('<label for="q">Your insurance company</label><div class="combo"><input type="text" id="q" role="combobox" '
                       'aria-autocomplete="list" aria-expanded="false" aria-controls="q-list" aria-describedby="q-status" autocomplete="off" '
                       'autocapitalize="off" spellcheck="false" enterkeyhint="search" disabled>'
                       '<ul id="q-list" role="listbox" aria-label="Matching insurers" hidden></ul></div>', home)
@@ -3253,7 +3259,7 @@ class AccessibilityTests(Small):
         self.assertIn('<div id="like-out" aria-live="polite">', self.pages[ACME_PAGE])
         self.assertIn('<div id="dl-out" aria-live="polite">', self.pages["texas/claim-deadline-check/index.html"])
         script = (ASSETS_DIR / "writer.js").read_text(encoding="utf-8")
-        self.assertIn('say(ok ? "Summary copied." : "Copying did not work. Select the text in the box and copy it.");', script)
+        self.assertIn('say(ok ? "Summary copied." + (left.length ? " Still blank in it: " + left.join(", ") + "." : "")', script)
         search = (ASSETS_DIR / "search.js").read_text(encoding="utf-8")
         for piece in ('box.setAttribute("aria-expanded", "true")', 'box.setAttribute("aria-activedescendant", list.children[i].id)',
                       'li.setAttribute("role", "option")', 'ev.key === "ArrowDown"', 'ev.key === "Escape"'):
@@ -3306,7 +3312,7 @@ class TrustPagesTests(Small):
         page = self.pages[ACME_PAGE]
         row = re.search(r"<tr><td class=\"name\".*?</tr>", page.split("<h2>By problem and type of claim</h2>")[1], re.S).group(0)
         self.assertEqual(len(re.findall(r'<td class="num x"', row)), 4)              # settled, more money, refund, confirmed
-        self.assertIn('<td class="num" data-l="Complaints" data-v="30">30</td><td class="bar"', row)        # the count and the leading share stay
+        self.assertIn('<td class="num few" data-l="Complaints" data-v="30">30</td><td class="bar"', row)    # the count and the leading share stay
         css = (ASSETS_DIR / "site.css").read_text(encoding="utf-8")
         phone = css.split("@media (max-width:640px){")[1]
         for rule in ("td.x{display:none}", "tr.open td.x{display:block}", "table.capped:not(.all) tbody tr:nth-child(n+9){display:none}"):
@@ -3329,6 +3335,115 @@ class TrustPagesTests(Small):
             self.assertRegex(params or "{}", r"^\{(?: state: e\.state\.name, line: (?:e\.line\.name|e\.kind) )?\}$")      # a state and a kind of insurance at most
         for name in ("writer.js", "deadline.js"):                                           # the tool pages count nothing
             self.assertNotIn("coCount", (ASSETS_DIR / name).read_text(encoding="utf-8"))
+
+
+class SecondReviewTests(Small):
+    """What the second outside review asked for: the picker first on an insurer's page, clearer search results, the
+    search on the home page's first screen, a small sample marked as one, each state's figures apart, and a
+    complaint writer that shows what is still blank."""
+
+    def setUp(self):
+        super().setUp()
+        self.pages = built()
+        self.home = self.pages["index.html"]
+
+    def test_the_home_page_says_its_figure_once_and_puts_the_search_on_the_first_screen(self):
+        hero = self.home.split('<section class="hero" id="lookup">')[1].split("</section>")[0]
+        said = text("<body>" + hero)
+        self.assertEqual(said.count("%"), 1)                             # the figure once, not three times
+        order = [hero.index(mark) for mark in ("</h1>", 'class="answer"', '<p class="lead">', 'id="q"', 'id="result"',
+                                               ">File a complaint</a>", 'class="elsewhere"')]
+        self.assertEqual(order, sorted(order))
+        self.assertIn("That is every insurer together. It depends on the insurer and on what went wrong, so find yours.", said)
+        self.assertIn("Independent. Counted from the states' own records. Past results do not predict yours. The search covers Texas "
+                      "and Connecticut, the states that publish a record of every complaint.", said)
+        self.assertNotIn(">Find your insurer</a>", hero)                 # the box itself is there, so no button that leads to it
+        self.assertIn('href="./#lookup">Find an insurer</a>', self.home)  # the menu's link lands on it
+
+    def test_each_states_figures_stand_in_their_own_group_with_what_they_measure(self):
+        part = self.home.split("<h2>By state and type of insurance</h2>")[1].split("</section>")[0]
+        self.assertEqual(re.findall(r'<h3 class="apart">(.*?)</h3>', part), [
+            "Texas: the share that ended with the claim settled, more money paid or due, or both",
+            "Connecticut: the share that ended with money recovered for the person who complained"])
+        groups = part.split('<h3 class="apart">')[1:]
+        self.assertIn("Auto insurance", groups[0])
+        self.assertNotIn("Connecticut", text("<body>" + groups[0].split("</h3>")[1].split('<p class="note">')[0]))
+        self.assertIn("a figure from one state cannot be set against a figure from another", part)
+
+    def test_a_small_sample_is_marked_wherever_its_share_is_shown(self):
+        self.assertEqual(config.SMALL_SAMPLE, 50)
+        page = self.pages[ACME_PAGE]                                      # 60 complaints: not small. Its problems, 30 each: small
+        rows = page.split("<h2>By problem and type of claim</h2>")[1].split("</table>")[0]
+        self.assertEqual(rows.count('<td class="num few" data-l="Complaints" data-v="30">30</td>'), 2)
+        self.assertNotIn("Small sample", text("<body>" + page.split('id="like-out"')[1].split("</div></div>")[0]))
+        beta = self.pages["texas/auto-insurance/beta-lloyds/index.html"]                    # 20 complaints
+        self.assertIn("of 20 complaints ended with the claim settled, more money paid or due, or both. Small sample: each complaint "
+                      "moves this figure by about 5 points.", text(beta))
+        css = (ASSETS_DIR / "site.css").read_text(encoding="utf-8")
+        self.assertIn('td.few::after{content:"small sample"', css)
+        self.assertIn('" Small sample: each complaint moves this figure by about " + Math.floor(100 / side.n + 0.5) + " points."',
+                      (ASSETS_DIR / "like.js").read_text(encoding="utf-8"))
+        data = json.loads(re.search(r'<script id="like-data" type="application/json">(.*?)</script>', page, re.S).group(1))
+        self.assertEqual(data["small"], 50)
+        look = json.loads(re.search(r'<script id="lookup-data" type="application/json">(.*?)</script>', self.home, re.S).group(1))
+        self.assertEqual(look["small"], 50)
+
+    def test_search_results_tell_an_insurer_from_one_of_its_companies(self):
+        look = json.loads(re.search(r'<script id="lookup-data" type="application/json">(.*?)</script>', self.home, re.S).group(1))
+        self.assertEqual(look["exact"], "The exact company name is on the first page of your policy or on the adjuster's letter.")
+        acme = look["states"][0]["lines"][0]["companies"][0]
+        self.assertEqual(len(acme), 9)
+        self.assertIsNone(acme[8])                                       # no insurer with several companies claims it
+        script = (ASSETS_DIR / "search.js").read_text(encoding="utf-8")
+        for piece in ('return "All " + e.count + " " + e.label + " companies together · "', 'return "One company · " + e.state.name',
+                      '"Several companies use this name. " + D.exact + " Not sure? Choose the line that says all companies together."',
+                      'tell.setAttribute("role", "presentation")', '"One of " + c[8][2] + " " + c[8][0] + " companies in " + s.name + ". "'):
+            self.assertIn(piece, script)
+        self.assertIn('<p class="note" id="r-fam"></p>', self.home)
+
+    @unittest.skipUnless(NODE, "needs Node to run the page's script")
+    def test_the_writer_names_what_is_still_blank(self):
+        got = run_node("require(data.file); const W = globalThis.ComplaintWriter;"
+                       "process.stdout.write(JSON.stringify([W.blanks(W.buildSummary({state: 'Texas'}, '2026-12-30')),"
+                       " W.blanks(W.buildSummary({state: 'Texas', insurer: 'Acme', claim: '1', delay: true, name: 'Pat'}, '2026-12-30')),"
+                       " W.blanks('edited by hand, [claim number] left in')]));", {"file": str(ASSETS_DIR / "writer.js")})
+        self.assertEqual(got, [["the insurance company", "the claim number", "what went wrong", "what you want the company to do", "your name"],
+                               [], ["the claim number"]])
+
+    def test_the_writer_keeps_the_summary_beside_the_answers_and_asks_for_less_at_first(self):
+        page = self.pages["file-a-complaint/index.html"]
+        builder = page.split('<div class="card" id="builder">')[1]
+        order = [builder.index(mark) for mark in ('<div class="lb-in">', '<div class="lb-side">', 'id="lb-out"', 'id="lb-count"',
+                                                  'id="lb-blanks"', 'id="lb-have"', 'id="lb-where"', '<p class="note">', 'id="lb-paper"')]
+        self.assertEqual(order, sorted(order))
+        self.assertEqual(builder.count('<div class="when-low">'), 2)     # the two amounts wait for "the offer is too low"
+        self.assertLess(builder.index('for="lb-reported"'), builder.index('for="lb-dol"'))        # the date that always matters comes first
+        for label in ("Date of the loss or service (optional)", "Anything else the department should know (optional)",
+                      "What you want the company to do (optional)", "Phone or email (optional)"):
+            self.assertIn(label, builder)
+        self.assertIn('<section class="sec" data-state="Texas"><h2>Texas: is the claim past a deadline?</h2>', page)
+        script = (ASSETS_DIR / "writer.js").read_text(encoding="utf-8")
+        for piece in ('sec.hidden = sec.getAttribute("data-state") !== f.state;', "box.hidden = !f.low;",
+                      'if (opened) say("Your saved draft was opened.");', '"Still to fill in: " + left.join(", ") + "."'):
+            self.assertIn(piece, script)
+        css = (ASSETS_DIR / "site.css").read_text(encoding="utf-8")
+        self.assertIn("@media (min-width:1040px){\n#builder{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)", css)
+        self.assertIn(".lb-side{position:sticky;top:14px", css)
+
+
+class StateCarriedTests(Small):
+    """A page about one state opens the complaint writer with that state chosen, from its menu and from its foot."""
+
+    def test_the_links_to_the_writer_carry_the_state_of_the_page(self):
+        pages = built()
+        for path, state in ((ACME_PAGE, "Texas"), (ANTHEM_PAGE, "Connecticut"), ("texas/index.html", "Texas")):
+            page = pages[path]
+            up = "../" * (path.count("/"))
+            self.assertEqual(page.count(f'href="{up}file-a-complaint/#s={state}">File a complaint</a>'), 2, path)        # menu and foot
+        for path in ("index.html", "method/index.html", "about/index.html"):                # no state: the writer opens as it is
+            self.assertNotIn("file-a-complaint/#s=", pages[path].split("<main>")[0], path)
+        self.assertIn("A group of fewer than 50 is marked small sample: one complaint more or fewer moves its share by two points or more.",
+                      text(pages["method/index.html"]))
 
 
 if __name__ == "__main__":

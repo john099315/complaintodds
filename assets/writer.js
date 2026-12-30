@@ -124,8 +124,15 @@
     return out;
   }
   var TICK = { "claim-delay": "lb-p-delay", "claim-denied": "lb-p-deny", "lowball-offer": "lb-p-low" };
+  /* The gaps the summary marks with square brackets, and what to call each one. */
+  var BLANKS = [["[insurance company]", "the insurance company"], ["[claim number]", "the claim number"],
+                ["[Say what went wrong, with dates.]", "what went wrong"], ["[Say what would resolve this.]", "what you want the company to do"],
+                ["[your name]", "your name"]];
+  function blanks(text) {
+    return BLANKS.filter(function (b) { return String(text).indexOf(b[0]) >= 0; }).map(function (b) { return b[1]; });
+  }
   root.ComplaintWriter = { longDate: longDate, daysBetween: daysBetween, money: money, cents: cents, buildSummary: buildSummary,
-                           checklist: checklist, fromAddress: fromAddress, TICK: TICK };
+                           checklist: checklist, fromAddress: fromAddress, blanks: blanks, TICK: TICK };
 
   /* ---- the page ---- */
   var doc = root.document;
@@ -178,6 +185,10 @@
     var f = answers();
     if (!edited) out.value = buildSummary(f, today());
     $("lb-edited").hidden = !edited;
+    var left = blanks(out.value);
+    $("lb-blanks").textContent = left.length ? "Still to fill in: " + left.join(", ") + "." : "";
+    [].forEach.call(doc.querySelectorAll(".when-low"), function (box) { box.hidden = !f.low; });           /* the two amounts, only for a low offer */
+    [].forEach.call(doc.querySelectorAll("section[data-state]"), function (sec) { sec.hidden = sec.getAttribute("data-state") !== f.state; });
     $("lb-count").textContent = out.value.length.toLocaleString("en-US") + " characters. You can change the wording in the box before you copy it.";
     var have = $("lb-have"); have.textContent = "";
     checklist(f, TOPICS).forEach(function (tip) { have.appendChild(el("li", null, tip)); });
@@ -185,8 +196,8 @@
   }
   /* What the address and the claim deadline check hand over. A draft kept on this device comes back first, unless the
      address names another insurer: then the page starts fresh and offers the draft. */
-  var asked = fromAddress(root.location.hash, root.location.search), draft = stored(), offered = false;
-  if (draft && draft.fields && (!asked.c || asked.c === draft.fields["lb-insurer"])) open(draft);
+  var asked = fromAddress(root.location.hash, root.location.search), draft = stored(), offered = false, opened = false;
+  if (draft && draft.fields && (!asked.c || asked.c === draft.fields["lb-insurer"])) { open(draft); opened = true; }
   else {
     if (draft && draft.fields) offered = true;
     if (asked.c) set("lb-insurer", asked.c);
@@ -227,7 +238,9 @@
   copyBtn.addEventListener("click", function () {
     var done = function (ok) {
       copyBtn.textContent = ok ? "Copied" : "Select the text and copy it";
-      say(ok ? "Summary copied." : "Copying did not work. Select the text in the box and copy it.");
+      var left = blanks(out.value);
+      say(ok ? "Summary copied." + (left.length ? " Still blank in it: " + left.join(", ") + "." : "")
+             : "Copying did not work. Select the text in the box and copy it.");
       root.setTimeout(function () { copyBtn.textContent = "Copy summary"; }, 2600);
     };
     var fallback = function () { out.focus(); out.select(); done(false); };
@@ -238,4 +251,5 @@
   root.addEventListener("beforeprint", sheet);
   $("lb-print").addEventListener("click", function () { sheet(); root.print(); });
   draw();
+  if (opened) say("Your saved draft was opened.");
 })(typeof window !== "undefined" ? window : globalThis);

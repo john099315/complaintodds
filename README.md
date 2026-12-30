@@ -225,6 +225,13 @@ of, how long complaints took, complaints per policy or the share the state confi
 - The answers go on to the complaint writer after the `#` of its address (`#c=...&s=...&p=...&r=...`). A browser does
   not send that part of an address to any server, so which insurer someone is writing about is recorded nowhere.
 
+A second outside review (December 30, 2026) asked that the picker be the first thing a reader meets. So, for an
+insurer with at least 20 complaints, the card with the two questions now sits right under the name. Above the
+questions it says how far the share moves with the problem (delay, denial, low offer) and with who filed, where each
+has at least two groups big enough for a percentage. The buttons and the cards follow, then the sentence with the
+overall share. A share that rests on fewer than `SMALL_SAMPLE` complaints (50) is marked small sample, in the picker,
+in the search result and in every table, with how far one complaint moves it.
+
 ## The insurer search
 
 The home page has one search box in place of three menus. `search.js` matches what is typed against every insurer
@@ -240,12 +247,20 @@ several companies, and the states by name.
 - Where two states' figures stand side by side the page says they cannot be compared (`APART` in `odds/render.py`),
   and the method page says why.
 
+The search box is in the first screen of the home page, in place of a button that led to it, and the page gives its
+headline figure once. In the list of matches an insurer with all its companies together is told apart from one
+company, and a line says the exact company name is on the policy or the adjuster's letter. Each state's tiles on
+the home page stand in their own group, under a heading that says what that state's figure measures.
+
 ## The complaint writer and the deadline check
 
 - `writer.js`: the date the claim was reported is always in the summary; dollar amounts are written one way and the
   gap between the offer and the documented amount is worked out; the summary is in a box that can be edited; it can
   be copied or printed alone; a list says what to have ready, from `odds/tips.py`.
 - A draft is kept in the browser only while "Keep this draft on this device" is ticked. It is off to begin with.
+- On a wide screen the summary stays beside the answers. A line names what is still blank, before and after copying.
+  The two dollar boxes appear only when "The offer is too low" is ticked, and a state's deadline link shows only
+  while that state is the one chosen.
 - `deadline.js` now opens with one sentence saying where the reader's dates stand, worded with the same care as the
   steps ("may have been late", never "was late"), and offers a calendar file for dates still to come.
 - These two pages are built with `quiet=True`: no visit counter and no advertising code. They are the pages where

@@ -34,6 +34,7 @@ QUOTE_LINKS = {}
 GOOGLE_TAG = "GTM-T6HGJ6M3"
 WINDOW_MONTHS = 48          # rolling window of closed complaints
 CELL_MIN = 20               # smallest group we print a percentage for
+SMALL_SAMPLE = 50           # a group below this is marked "small sample": each complaint moves its share by two points or more
 TITLE_MAX = 70              # longest page title we aim for; a very long company name can still push past it
 COMPANY_TITLE_MAX = 80      # a company page's title always says "complaints" after the name, so it may run this long
 
@@ -436,6 +437,7 @@ STATES = OrderedDict([
         "like": {
             "question": "You are",
             "any": "Anyone who filed",
+            "by": "who filed",
             "options": {
                 "Policyholders": ("The company's policyholder", "own"),
                 "Third parties, claiming against someone else's insurer": ("Not its customer. My claim is against someone it insures", "third"),
@@ -716,6 +718,7 @@ STATES = OrderedDict([
         "like": {
             "question": "The claim is under",
             "any": "Any coverage",
+            "by": "the coverage",
             "options": {
                 "Liability, a claim against another driver's policy": ("Another driver's liability coverage", "third"),
                 "Collision": ("My own collision coverage", "own"),

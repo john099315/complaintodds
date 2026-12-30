@@ -52,7 +52,7 @@
   var doc = root.document, dataEl = doc && doc.getElementById("like-data");
   if (!dataEl) return;
   var D = JSON.parse(dataEl.textContent), what = doc.getElementById("like-what"), who = doc.getElementById("like-who"),
-      out = doc.getElementById("like-out"), links = [doc.getElementById("like-write"), doc.getElementById("act-write")];
+      out = doc.getElementById("like-out"), links = [doc.getElementById("act-write")];
   var bases = links.map(function (a) { return a ? a.getAttribute("href") : ""; });
   var everyone = "All " + D.adj + " insurers in " + D.state, counted = false;
   function el(tag, cls, text) { var e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -72,7 +72,8 @@
       r.appendChild(box);
       r.appendChild(el("div", "like-val", p0(side.share)));
     }
-    r.appendChild(el("div", "like-said", said));
+    r.appendChild(el("div", "like-said", said + (side.enough && side.n < D.small
+      ? " Small sample: each complaint moves this figure by about " + Math.floor(100 / side.n + 0.5) + " points." : "")));
     return r;
   }
   function draw() {
